@@ -46,11 +46,12 @@
       </div>
     </transition>
     <BuildingInformation
-      :building="pickedBuilding"
+      :building="selectedFeature"
       :show="showBuildingInfo"
-      :visible-attributes="visibleAttributes"
-      :documentation-enabled="menu.documentation"
-      :feedback-enabled="menu.feedback"
+      :show-measurements="!pickedTile"
+      :visible-attributes="pickedTile ? null : visibleAttributes"
+      :documentation-enabled="!pickedTile && menu.documentation"
+      :feedback-enabled="!pickedTile && menu.feedback"
       @close-info="showBuildingInfo = false"
       @report-data="getReportDataIssuePathWithId( pickedBuilding.attributes.identificatie )"
     />
@@ -58,11 +59,13 @@
       v-if="tilesUrl"
       ref="threeviewer"
       :tiles-url="tilesUrl"
+      :tile-index-url="BAG3DVersionData.TILE_INDEX"
       :basemap-preset="basemapPreset"
       :colormap="colormap"
       :locations="locations"
       :documentation-enabled="menu.documentation"
       @object-picked="objectPicked"
+      @tile-picked="tilePicked"
       @cam-rotation-z="onCamRotationZ"
       @notice="onViewerNotice"
     />
@@ -176,6 +179,7 @@ export default {
 				attributes: []
 
 			},
+			pickedTile: null,
 
 			showBuildingInfo: false,
 			buildingSearchStatus: '',
@@ -189,6 +193,11 @@ export default {
 
 	},
 	computed: {
+		selectedFeature() {
+
+			return this.pickedTile || this.pickedBuilding;
+
+		},
 		viewerSelection() {
 
 			return getViewerSelection( this.$route.query, this.basemaps, this.lods,
@@ -474,12 +483,29 @@ export default {
 
 			if ( event ) {
 
+				this.pickedTile = null;
 				this.pickedBuilding = event;
 				this.showBuildingInfo = true;
 				if ( event.source !== 'search' ) this.cancelBuildingSearch();
 
 			} else {
 
+				this.pickedTile = null;
+				this.showBuildingInfo = false;
+
+			}
+
+		},
+		tilePicked( tile ) {
+
+			if ( tile ) {
+
+				this.pickedTile = tile;
+				this.showBuildingInfo = true;
+
+			} else if ( this.pickedTile ) {
+
+				this.pickedTile = null;
 				this.showBuildingInfo = false;
 
 			}

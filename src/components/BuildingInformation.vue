@@ -93,7 +93,7 @@
       </b-dropdown-item>
     </b-dropdown>
     <div
-      v-if="h_clicked !== null"
+      v-if="showMeasurements && h_clicked !== null"
       class="control"
     >
       <b-button
@@ -109,7 +109,7 @@
       </b-button>
     </div>
     <div
-      v-if="azimuthAngle !== null"
+      v-if="showMeasurements && azimuthAngle !== null"
       class="control"
     >
       <b-button
@@ -130,6 +130,10 @@ export default {
 	name: 'BuildingInformation',
 
 	props: {
+		showMeasurements: {
+			type: Boolean,
+			default: true
+		},
 		documentationEnabled: {
 			type: Boolean,
 			default: true

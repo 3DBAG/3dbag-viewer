@@ -1,0 +1,115 @@
+import { TileIndexOverlay } from '@/map/TileIndexOverlay';
+
+let mockFeatures = [];
+jest.mock( 'flatgeobuf', () => ( {
+	geojson: { deserialize: async function* () {
+
+		for ( const feature of mockFeatures ) yield await feature;
+
+	} },
+	generic: { GeometryType: { Polygon: 3 } }
+} ) );
+jest.mock( 'proj4', () => ( { __esModule: true, default: ( from, to, point ) => point } ) );
+
+function setup( ready = true ) {
+
+	const sources = {};
+	const layers = {};
+	const listeners = {};
+	const canvas = { getBoundingClientRect: () => ( { left: 10, top: 20 } ) };
+	const map = {
+		on: ( name, callback ) => listeners[ name ] = callback,
+		off: ( name, callback ) => { if ( listeners[ name ] === callback ) delete listeners[ name ]; },
+		isStyleLoaded: () => ready,
+		getStyle: () => ( {} ),
+		getSource: id => sources[ id ],
+		addSource: ( id, source ) => sources[ id ] = { ...source, setData: jest.fn() },
+		removeSource: id => delete sources[ id ],
+		getLayer: id => layers[ id ],
+		addLayer: layer => layers[ layer.id ] = layer,
+		removeLayer: id => delete layers[ id ],
+		moveLayer: jest.fn(),
+		setFilter: jest.fn(),
+		getZoom: () => 12,
+		getCanvas: () => canvas,
+		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } ),
+		queryRenderedFeatures: jest.fn( () => [] )
+	};
+	const picked = jest.fn();
+	return { map, sources, layers, listeners, picked, overlay: new TileIndexOverlay( map, '/index.fgb', picked ) };
+
+}
+
+beforeEach( () => { mockFeatures = [] } );
+
+it( 'waits for style readiness, restores layers after style changes, and cleans up', () => {
+
+	const { overlay, sources, layers, listeners } = setup( false );
+	overlay.loadTileIndex = jest.fn();
+	overlay.setTileIndexVisibility( true );
+	expect( Object.keys( layers ) ).toHaveLength( 0 );
+	listeners[ 'style.load' ]();
+	expect( Object.keys( layers ) ).toHaveLength( 4 );
+	for ( const id of Object.keys( layers ) ) delete layers[ id ];
+	for ( const id of Object.keys( sources ) ) delete sources[ id ];
+	listeners[ 'style.load' ]();
+	expect( Object.keys( layers ) ).toHaveLength( 4 );
+	listeners.moveend();
+	expect( overlay.loadTileIndex ).toHaveBeenCalledTimes( 3 );
+	overlay.destroy();
+	expect( Object.keys( listeners ) ).toHaveLength( 0 );
+	expect( Object.keys( sources ) ).toHaveLength( 0 );
+	expect( Object.keys( layers ) ).toHaveLength( 0 );
+
+} );
+
+it( 'picks tiles only in tile mode and clears the highlight on a miss', () => {
+
+	const { overlay, map, picked } = setup();
+	overlay.loadTileIndex = jest.fn();
+	map.queryRenderedFeatures.mockReturnValue( [ { properties: { tile_id: '1/2/3' } } ] );
+	expect( overlay.pickTileAt( 30, 40 ) ).toBe( false );
+	overlay.setTileIndexVisibility( true );
+	expect( overlay.pickTileAt( 30, 40 ) ).toBe( true );
+	expect( map.queryRenderedFeatures.mock.calls[ 0 ][ 0 ] ).toEqual( [ 20, 20 ] );
+	expect( picked ).toHaveBeenLastCalledWith( { tileID: '1-2-3', attributes: { tile_id: '1/2/3' } } );
+	map.queryRenderedFeatures.mockReturnValue( [] );
+	overlay.pickTileAt( 30, 40 );
+	expect( picked ).toHaveBeenLastCalledWith( null );
+	overlay.setTileIndexVisibility( false );
+	expect( overlay.pickTileAt( 30, 40 ) ).toBe( false );
+
+} );
+
+it( 'loads polygon features and clears the data below the index zoom threshold', async () => {
+
+	const { overlay, map } = setup();
+	mockFeatures = [ { properties: { tile_id: '1/2/3' }, geometry: { type: 'Polygon', coordinates: [[[ 4, 51 ], [ 5, 52 ], [ 4, 51 ]]] } } ];
+	overlay.showTileIndex = true;
+	map.addSource( '3dbag-tile-index-source', {} );
+	await overlay.loadTileIndex();
+	expect( overlay.tileIndexData.features ).toEqual( mockFeatures.map( feature => ( { type: 'Feature', ...feature } ) ) );
+	map.getZoom = () => 10;
+	await overlay.loadTileIndex();
+	expect( overlay.tileIndexData.features ).toHaveLength( 0 );
+	expect( overlay.tileIndexQueryRect ).toBeNull();
+
+} );
+
+it( 'ignores results still arriving after tile mode is disabled', async () => {
+
+	const { overlay, map } = setup();
+	let resolve;
+	mockFeatures = [ new Promise( done => { resolve = done } ) ];
+	overlay.showTileIndex = true;
+	map.addSource( '3dbag-tile-index-source', {} );
+	const loading = overlay.loadTileIndex();
+	// Let the lazy imports and iterator start before changing modes.
+	await new Promise( done => setTimeout( done, 0 ) );
+	overlay.setTileIndexVisibility( false );
+	resolve( { geometry: { type: 'Polygon', coordinates: [] } } );
+	await loading;
+	expect( overlay.tileIndexData.features ).toHaveLength( 0 );
+	expect( overlay.tileIndexQueryRect ).toBeNull();
+
+} );

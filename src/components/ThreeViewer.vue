@@ -19,6 +19,7 @@ import { Vector3 } from 'three';
 import mapPin from '@/assets/map-pin.svg';
 import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
+import { TileIndexOverlay } from '@/map/TileIndexOverlay';
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
 import { normalizePandId } from '@/utils/pdokSearch';
@@ -30,6 +31,7 @@ export default {
 	name: 'ThreeViewer',
 	components: { SearchOutline },
 	props: {
+		tileIndexUrl: { type: String, default: null },
 		tilesUrl: {
 			type: String,
 			default: appConfig.dataUrl + '/v20250903/cesium3dtiles/lod22/tileset.json'
@@ -67,6 +69,12 @@ export default {
 		}
 	},
 	watch: {
+		tileIndexUrl( value ) {
+
+			this.tileIndexOverlay.setUrl( value );
+			this.setTileIndexMode( this.showTileIndex );
+
+		},
 		tilesUrl( value ) {
 
 			this.viewer.setTilesUrl( value );
@@ -109,6 +117,8 @@ export default {
 	beforeCreate() {
 
 		this.viewer = null;
+		this.tileIndexOverlay = null;
+		this.showTileIndex = false;
 		this.ignoreRouteCameraUpdate = false;
 
 	},
@@ -139,9 +149,13 @@ export default {
 			}
 		} );
 		this.viewer.setMeshColor( '#f2efea' );
+		this.tileIndexOverlay = new TileIndexOverlay( this.viewer.map, this.tileIndexUrl,
+			value => this.$emit( 'tile-picked', value ) );
+		this.setTileIndexMode( false );
 		this.viewer.on( 'tiles-error', error => this.tilesError = error );
 		this.viewer.on( 'object-picked', value => {
 
+			if ( this.tileIndexOverlay.showTileIndex ) return;
 			const fromSearch = value?.source === 'programmatic';
 			if ( fromSearch ) this.viewer.removeMarker();
 			this.$emit( 'object-picked', fromSearch ? { ...value, source: 'search' } : value );
@@ -156,6 +170,7 @@ export default {
 	beforeDestroy() {
 
 		this.$refs.searchOutline?.clear();
+		if ( this.tileIndexOverlay ) this.tileIndexOverlay.destroy();
 		if ( this.viewer ) this.viewer.destroy();
 		this.viewer = null;
 
@@ -217,6 +232,15 @@ export default {
 
 			this.viewer?.cancelFeatureSelection();
 			this.$refs.searchOutline?.clear();
+
+		},
+		setTileIndexMode( enabled ) {
+
+			const tiles = Boolean( enabled && this.tileIndexUrl );
+			this.showTileIndex = tiles;
+			this.tileIndexOverlay.setTileIndexVisibility( tiles );
+			this.viewer.setPickingEnabled( ! tiles );
+			this.$emit( 'object-picked', undefined );
 
 		},
 		pointCameraToNorth() {
