@@ -81,18 +81,19 @@ it( 'picks tiles only in tile mode and clears the highlight on a miss', () => {
 
 } );
 
-it( 'loads polygon features and clears the data below the index zoom threshold', async () => {
+it( 'loads polygon features below zoom 11 and keeps them when zooming out', async () => {
 
 	const { overlay, map } = setup();
+	map.getZoom = () => 10;
 	mockFeatures = [ { properties: { tile_id: '1/2/3' }, geometry: { type: 'Polygon', coordinates: [[[ 4, 51 ], [ 5, 52 ], [ 4, 51 ]]] } } ];
 	overlay.showTileIndex = true;
 	map.addSource( '3dbag-tile-index-source', {} );
 	await overlay.loadTileIndex();
 	expect( overlay.tileIndexData.features ).toEqual( mockFeatures.map( feature => ( { type: 'Feature', ...feature } ) ) );
-	map.getZoom = () => 10;
+	map.getZoom = () => 8;
 	await overlay.loadTileIndex();
-	expect( overlay.tileIndexData.features ).toHaveLength( 0 );
-	expect( overlay.tileIndexQueryRect ).toBeNull();
+	expect( overlay.tileIndexData.features ).toHaveLength( 1 );
+	expect( overlay.tileIndexQueryRect ).not.toBeNull();
 
 } );
 

@@ -3,7 +3,6 @@ const TILE_INDEX_FILL_LAYER_ID = '3dbag-tile-index-fill';
 const TILE_INDEX_SELECTED_FILL_LAYER_ID = '3dbag-tile-index-selected-fill';
 const TILE_INDEX_SELECTED_LINE_LAYER_ID = '3dbag-tile-index-selected-line';
 const TILE_INDEX_LAYER_ID = '3dbag-tile-index';
-const MIN_TILE_INDEX_ZOOM = 11;
 const RD_PROJECTION = '+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +towgs84=565.417,50.3319,465.552,-0.398957,0.343988,-1.8774,4.0725 +units=m +no_defs';
 const EMPTY_TILE_INDEX = { type: 'FeatureCollection', features: [] };
 
@@ -168,16 +167,6 @@ export class TileIndexOverlay {
 	async loadTileIndex() {
 
 		if ( ! this.showTileIndex || ! this.tileIndexUrl || ! this.map || ! this.map.getSource( TILE_INDEX_SOURCE_ID ) ) return;
-		if ( this.map.getZoom() < MIN_TILE_INDEX_ZOOM ) {
-
-			this.clearTileSelection();
-			this.tileIndexRequestId ++;
-			this.tileIndexQueryRect = null;
-			this.tileIndexData = EMPTY_TILE_INDEX;
-			this.map.getSource( TILE_INDEX_SOURCE_ID ).setData( this.tileIndexData );
-			return;
-
-		}
 		const requestId = ++ this.tileIndexRequestId;
 		const url = this.tileIndexUrl;
 		try {

@@ -19,6 +19,7 @@ import { Vector3 } from 'three';
 import mapPin from '@/assets/map-pin.svg';
 import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
+import { TileIndexDebugControl } from '@/map/TileIndexDebugControl';
 import { TileIndexOverlay } from '@/map/TileIndexOverlay';
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
@@ -118,6 +119,7 @@ export default {
 
 		this.viewer = null;
 		this.tileIndexOverlay = null;
+		this.tileIndexDebugControl = null;
 		this.showTileIndex = false;
 		this.ignoreRouteCameraUpdate = false;
 
@@ -151,6 +153,12 @@ export default {
 		this.viewer.setMeshColor( '#f2efea' );
 		this.tileIndexOverlay = new TileIndexOverlay( this.viewer.map, this.tileIndexUrl,
 			value => this.$emit( 'tile-picked', value ) );
+		if ( this.viewer.debugContainer ) {
+
+			this.tileIndexDebugControl = new TileIndexDebugControl( this.viewer,
+				enabled => this.setTileIndexMode( enabled ) );
+
+		}
 		this.setTileIndexMode( false );
 		this.viewer.on( 'tiles-error', error => this.tilesError = error );
 		this.viewer.on( 'object-picked', value => {
@@ -170,6 +178,7 @@ export default {
 	beforeDestroy() {
 
 		this.$refs.searchOutline?.clear();
+		if ( this.tileIndexDebugControl ) this.tileIndexDebugControl.destroy();
 		if ( this.tileIndexOverlay ) this.tileIndexOverlay.destroy();
 		if ( this.viewer ) this.viewer.destroy();
 		this.viewer = null;
@@ -241,6 +250,7 @@ export default {
 			this.tileIndexOverlay.setTileIndexVisibility( tiles );
 			this.viewer.setPickingEnabled( ! tiles );
 			this.$emit( 'object-picked', undefined );
+			if ( this.tileIndexDebugControl ) this.tileIndexDebugControl.setState( tiles, Boolean( this.tileIndexUrl ) );
 
 		},
 		pointCameraToNorth() {
