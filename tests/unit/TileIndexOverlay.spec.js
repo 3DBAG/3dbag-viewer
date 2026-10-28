@@ -1,4 +1,4 @@
-import { TileIndexOverlay } from '@/map/TileIndexOverlay';
+import { TileIndexOverlay, containsTilePoint } from '@/map/TileIndexOverlay';
 
 let mockFeatures = [];
 jest.mock( 'flatgeobuf', () => ( {
@@ -32,6 +32,8 @@ function setup( ready = true ) {
 		setFilter: jest.fn(),
 		getZoom: () => 12,
 		getCanvas: () => canvas,
+		unproject: jest.fn( () => ( { lng: 4, lat: 51 } ) ),
+		project: jest.fn( () => ( { x: 20, y: 20 } ) ),
 		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } ),
 		queryRenderedFeatures: jest.fn( () => [] )
 	};
@@ -67,17 +69,32 @@ it( 'picks tiles only in tile mode and clears the highlight on a miss', () => {
 
 	const { overlay, map, picked } = setup();
 	overlay.loadTileIndex = jest.fn();
-	map.queryRenderedFeatures.mockReturnValue( [ { properties: { tile_id: '1/2/3' } } ] );
+	overlay.tileIndexData = { features: [ { properties: { tile_id: '1/2/3' }, geometry: {
+		type: 'Polygon', coordinates: [[[ 3, 50 ], [ 5, 50 ], [ 5, 52 ], [ 3, 52 ], [ 3, 50 ]]]
+	} } ] };
 	expect( overlay.pickTileAt( 30, 40 ) ).toBe( false );
 	overlay.setTileIndexVisibility( true );
 	expect( overlay.pickTileAt( 30, 40 ) ).toBe( true );
-	expect( map.queryRenderedFeatures.mock.calls[ 0 ][ 0 ] ).toEqual( [ 20, 20 ] );
+	expect( map.unproject ).toHaveBeenCalledWith( [ 20, 20 ] );
+	expect( map.queryRenderedFeatures ).not.toHaveBeenCalled();
 	expect( picked ).toHaveBeenLastCalledWith( { tileID: '1-2-3', attributes: { tile_id: '1/2/3' } } );
-	map.queryRenderedFeatures.mockReturnValue( [] );
+	map.unproject.mockReturnValue( { lng: 10, lat: 60 } );
 	overlay.pickTileAt( 30, 40 );
 	expect( picked ).toHaveBeenLastCalledWith( null );
 	overlay.setTileIndexVisibility( false );
 	expect( overlay.pickTileAt( 30, 40 ) ).toBe( false );
+
+} );
+
+it( 'handles polygon holes, edges and multipolygons', () => {
+
+	const outer = [[ 0, 0 ], [ 4, 0 ], [ 4, 4 ], [ 0, 4 ], [ 0, 0 ]];
+	const hole = [[ 1, 1 ], [ 2, 1 ], [ 2, 2 ], [ 1, 2 ], [ 1, 1 ]];
+	const geometry = { type: 'MultiPolygon', coordinates: [[ outer, hole ]] };
+	expect( containsTilePoint( geometry, [ 3, 3 ] ) ).toBe( true );
+	expect( containsTilePoint( geometry, [ 1.5, 1.5 ] ) ).toBe( false );
+	expect( containsTilePoint( geometry, [ 0, 2 ] ) ).toBe( true );
+	expect( containsTilePoint( geometry, [ 5, 5 ] ) ).toBe( false );
 
 } );
 

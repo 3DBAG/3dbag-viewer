@@ -6,6 +6,34 @@ const TILE_INDEX_LAYER_ID = '3dbag-tile-index';
 const RD_PROJECTION = '+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +towgs84=565.417,50.3319,465.552,-0.398957,0.343988,-1.8774,4.0725 +units=m +no_defs';
 const EMPTY_TILE_INDEX = { type: 'FeatureCollection', features: [] };
 
+function pointInRing( point, ring ) {
+
+	let inside = false;
+	for ( let i = 0, j = ring.length - 1; i < ring.length; j = i ++ ) {
+
+		const a = ring[ i ];
+		const b = ring[ j ];
+		const cross = ( point[ 0 ] - a[ 0 ] ) * ( b[ 1 ] - a[ 1 ] ) - ( point[ 1 ] - a[ 1 ] ) * ( b[ 0 ] - a[ 0 ] );
+		if ( Math.abs( cross ) < 1e-12 &&
+			point[ 0 ] >= Math.min( a[ 0 ], b[ 0 ] ) && point[ 0 ] <= Math.max( a[ 0 ], b[ 0 ] ) &&
+			point[ 1 ] >= Math.min( a[ 1 ], b[ 1 ] ) && point[ 1 ] <= Math.max( a[ 1 ], b[ 1 ] ) ) return 2;
+		if ( ( a[ 1 ] > point[ 1 ] ) !== ( b[ 1 ] > point[ 1 ] ) &&
+			point[ 0 ] < ( b[ 0 ] - a[ 0 ] ) * ( point[ 1 ] - a[ 1 ] ) / ( b[ 1 ] - a[ 1 ] ) + a[ 0 ] ) inside = ! inside;
+
+	}
+	return inside ? 1 : 0;
+
+}
+
+export function containsTilePoint( geometry, point ) {
+
+	const polygons = geometry.type === 'Polygon' ? [ geometry.coordinates ] :
+		geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+	return polygons.some( rings => rings.length && pointInRing( point, rings[ 0 ] ) &&
+		! rings.slice( 1 ).some( ring => pointInRing( point, ring ) === 1 ) );
+
+}
+
 function transformTileIndexGeometry( geometry, project ) {
 
 	if ( geometry.type === 'Polygon' ) {
@@ -258,7 +286,16 @@ export class TileIndexOverlay {
 		if ( ! this.showTileIndex || ! this.map || ! this.map.getLayer( TILE_INDEX_FILL_LAYER_ID ) ) return false;
 		const rect = this.map.getCanvas().getBoundingClientRect();
 		const point = [ clientX - rect.left, clientY - rect.top ];
-		const feature = this.map.queryRenderedFeatures( point, { layers: [ TILE_INDEX_FILL_LAYER_ID ] } )[ 0 ];
+		const location = this.map.unproject( point );
+		// Above-horizon rays can be clamped by unproject. Reject those by
+		// checking that the resulting ground position projects back to the click.
+		const projected = location && this.map.project( location );
+		const onGround = location && Number.isFinite( location.lng ) && Number.isFinite( location.lat ) &&
+			projected && Math.hypot( projected.x - point[ 0 ], projected.y - point[ 1 ] ) < 2;
+		// Query the original polygons: rendered-feature queries can miss these
+		// fills at steep camera pitches even though their data is loaded.
+		const feature = onGround && this.tileIndexData.features.find( candidate =>
+			containsTilePoint( candidate.geometry, [ location.lng, location.lat ] ) );
 		if ( ! feature ) {
 
 			this.clearTileSelection();
