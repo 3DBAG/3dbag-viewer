@@ -74,7 +74,7 @@ On vector basemaps, hillshade is drawn below the `water` and `waterway` geometry
 
 ## Route compatibility
 
-Shared links, address searches, and manifest locations use `rdx` and `rdy` (EPSG:28992). The Vue adapter converts those targets to WGS84 `lng` and `lat` for the geographic 3DToML camera API and converts camera updates back to RD for the URL. The `ox`, `oy`, and `oz` offsets keep their east, up, and south meanings in metres.
+Shared links, address searches, and manifest locations use `rdx` and `rdy` (EPSG:28992). The Vue adapter converts those targets to WGS84 `lng` and `lat` for the geographic vimoc camera API and converts camera updates back to RD for the URL. The `ox`, `oy`, and `oz` offsets keep their east, up, and south meanings in metres.
 
 Without route camera parameters, a configured manifest location is selected at random. If the manifest root has no valid `locations`, the viewer targets the root 3D Tiles bounding-sphere center from a capped 100-500 metre distance so large tilesets still open near building level.
 

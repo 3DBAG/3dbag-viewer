@@ -2,9 +2,13 @@
 
 This is the repository for the components of the website and viewer of the 3DBAG. For general 3DBAG or data-related questions, issues see https://docs.3dbag.nl/en/contact/ . 
 
-The 3D Tiles on MapLibre engine lives in the separate [3dtoml repository](https://github.com/3DBAG/3DToML). The Vue viewer pins an engine commit in `package.json`, and `npm install` fetches it from GitHub. The package's [React example](https://github.com/3DBAG/3DToML/tree/main/examples/react) shows how to use the engine in a React application.
+The Vue viewer imports its 3D Tiles on MapLibre engine from
+`vimoc/maplibre/3dtiles`. The app pins a vimoc commit in `package.json` and
+`package-lock.json`. See the [vimoc usage guide](https://github.com/3DGI/vimoc#streaming-3d-tiles).
 
-To test a local engine checkout alongside this app, run `npm install --no-save ../3DToML` before starting the dev server. The Vue adapter converts RD camera targets to WGS84 longitude and latitude for the engine.
+To test a local vimoc checkout alongside this app, run `npm install --no-save ../vimoc`
+before starting the dev server. The Vue adapter converts RD camera targets to WGS84
+longitude and latitude for the engine.
 
 ## Installation
 

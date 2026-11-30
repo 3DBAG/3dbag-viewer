@@ -20,7 +20,6 @@
     "@vuedoc/md": "^3.0.0",
     "@vuedoc/parser": "^3.0.0",
     "3d-tiles-renderer": "0.5.3",
-    "3dtoml": "github:3DBAG/3DToML#ad9a2d6ac83eaca71f3dbf31dd57c8b46a13bd48",
     "buefy": "^0.9.29",
     "core-js": "^3.6.5",
     "debounce": "^1.2.0",
@@ -40,6 +39,7 @@
     "vue-inline-svg": "^2.0.0",
     "vue-json-pretty": "^1.9.4",
     "vue-router": "^3.4.5",
+    "vimoc": "git+https://github.com/3DGI/vimoc.git#6606e6a6b81acad4efcda07fcbd7895907191d3f",
     "vuese": "^1.1.1",
     "x2js": "^3.4.0"
   },

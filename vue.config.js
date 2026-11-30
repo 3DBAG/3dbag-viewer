@@ -31,7 +31,7 @@ module.exports = {
 	configureWebpack: {
 		devtool: 'source-map',
 		resolve: {
-			// Resolve peer dependencies from this app for the linked 3dtoml package.
+			// Resolve peer dependencies from this app for the linked vimoc package.
 			symlinks: false,
 			alias: {
 				'@manifest': manifestPath

@@ -12,7 +12,7 @@
 </template>
 
 <script>
-import { MapTilesViewer } from '3dtoml';
+import { MapTilesViewer } from 'vimoc/maplibre/3dtiles';
 import { bgLayer } from '@geo-frontend/nlmaps-maplibre';
 import { appConfig } from '@/config';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
