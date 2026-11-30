@@ -15,6 +15,9 @@
 import { MapTilesViewer } from '3dtoml';
 import { bgLayer } from '@geo-frontend/nlmaps-maplibre';
 import { appConfig } from '@/config';
+import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
+
+const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter( Boolean );
 
 export default {
 	name: 'ThreeViewer',
@@ -73,7 +76,7 @@ export default {
 		},
 		locations( value ) {
 
-			this.viewer.setLocations( value );
+			this.viewer.setLocations( toEngineLocations( value ) );
 
 		},
 		viewerAttribution( value ) {
@@ -85,7 +88,12 @@ export default {
 
 			const cameraChanged = [ 'rdx', 'rdy', 'ox', 'oy', 'oz', 'placeMarker' ]
 				.some( key => to.query[ key ] !== from.query[ key ] );
-			if ( cameraChanged && ! this.ignoreRouteCameraUpdate ) this.viewer.setCameraPosition( to.query );
+			if ( cameraChanged && ! this.ignoreRouteCameraUpdate ) {
+
+				const position = rdCameraToLngLat( to.query );
+				if ( position ) this.viewer.setCameraPosition( position );
+
+			}
 			if ( to.params.locale !== from.params.locale ) this.viewer.setLocale( to.params.locale );
 
 		}
@@ -108,10 +116,10 @@ export default {
 				openfreemap: appConfig.mapStyleUrl
 			},
 			colormap: this.colormap,
-			locations: this.locations,
+			locations: toEngineLocations( this.locations ),
 			attribution: this.viewerAttribution,
 			locale: this.$route.params.locale,
-			initialCamera: this.$route.query,
+			initialCamera: rdCameraToLngLat( this.$route.query ),
 			debugContainer: process.env.NODE_ENV === 'development' ? document.getElementById( 'debug-panel' ) : null,
 			config: appConfig
 		} );
@@ -138,7 +146,7 @@ export default {
 		updateRouteFromCamera( camera ) {
 
 			const route = this.$router.currentRoute;
-			const query = { ...route.query, ...camera };
+			const query = { ...route.query, ...lngLatCameraToRd( camera ) };
 			delete query.placeMarker;
 			this.ignoreRouteCameraUpdate = true;
 			this.$router.push( { path: route.path, hash: route.hash, query } )

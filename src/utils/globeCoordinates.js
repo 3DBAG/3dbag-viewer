@@ -15,9 +15,33 @@ Proj4.defs( [
 	]
 ] );
 
+const rdProjection = Proj4( RD_CRS, WGS84_CRS );
+
+export function rdCameraToLngLat( camera ) {
+
+	const { rdx, rdy, ox, oy, oz } = camera;
+	const [ x, y, east, up, south ] = [ rdx, rdy, ox, oy, oz ].map( Number.parseFloat );
+	if ( ! [ x, y, east, up, south ].every( Number.isFinite ) ) return null;
+
+	const [ lng, lat ] = rdProjection.forward( [ x, y ] );
+	if ( ! Number.isFinite( lng ) || ! Number.isFinite( lat ) ) return null;
+	const position = { lng, lat, ox: east, oy: up, oz: south };
+	if ( typeof camera.name === 'string' ) position.name = camera.name;
+	if ( camera.placeMarker === true || camera.placeMarker === 'true' ) position.placeMarker = true;
+	return position;
+
+}
+
+export function lngLatCameraToRd( { lng, lat, ox, oy, oz } ) {
+
+	const [ rdx, rdy ] = rdProjection.inverse( [ lng, lat ] );
+	return { rdx, rdy, ox, oy, oz };
+
+}
+
 export function rdToCartographic( x, y ) {
 
-	const [ lon, lat ] = Proj4( RD_CRS, WGS84_CRS, [ x, y ] );
+	const [ lon, lat ] = rdProjection.forward( [ x, y ] );
 	return {
 		lat: MathUtils.degToRad( lat ),
 		lon: MathUtils.degToRad( lon )
@@ -27,7 +51,7 @@ export function rdToCartographic( x, y ) {
 
 export function cartographicToRd( lat, lon ) {
 
-	return Proj4( WGS84_CRS, RD_CRS, [ MathUtils.radToDeg( lon ), MathUtils.radToDeg( lat ) ] );
+	return rdProjection.inverse( [ MathUtils.radToDeg( lon ), MathUtils.radToDeg( lat ) ] );
 
 }
 
