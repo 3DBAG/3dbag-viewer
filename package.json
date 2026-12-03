@@ -39,7 +39,7 @@
     "vue-inline-svg": "^2.0.0",
     "vue-json-pretty": "^1.9.4",
     "vue-router": "^3.4.5",
-    "vimoc": "git+https://github.com/3DGI/vimoc.git#6606e6a6b81acad4efcda07fcbd7895907191d3f",
+    "vimoc": "git+https://github.com/3DGI/vimoc.git#e1e3ab1846143fdcd35e79da95a2a5847ec88b53",
     "vuese": "^1.1.1",
     "x2js": "^3.4.0"
   },
