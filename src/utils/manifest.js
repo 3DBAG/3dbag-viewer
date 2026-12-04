@@ -259,6 +259,13 @@ export function getTileFormats( versionData = {} ) {
 
 }
 
+export function getTileDownloadUrl( pattern, tileID ) {
+
+	const [ level, x, y ] = tileID.split( '-' );
+	return pattern.replaceAll( '{TID_X}', level ).replaceAll( '{TID_Y}', x ).replaceAll( '{TID_Z}', y );
+
+}
+
 export function getGpkgDump( versionData = {} ) {
 
 	const dump = asRecord( versionData ).GPKG_DUMP;

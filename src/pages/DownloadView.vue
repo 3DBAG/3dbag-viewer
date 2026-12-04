@@ -469,15 +469,16 @@ import { click as OLclick } from 'ol/events/condition';
 import { register as olproj4register } from 'ol/proj/proj4';
 import { get as olproj4get } from 'ol/proj';
 import { bbox as bboxStrategy } from 'ol/loadingstrategy';
-import { generic as FlatGeoBufGeneric, ol as FlatGeoBuf } from 'flatgeobuf';
 
 import VueJsonPretty from 'vue-json-pretty';
 import 'vue-json-pretty/lib/styles.css';
 import { appConfig } from '@/config';
+import { readDownloadTileIndex } from '@/utils/downloadTiles';
 import {
 	getArchivedVersions,
 	getAuxiliaryFiles,
 	getGpkgDump,
+	getTileDownloadUrl,
 	getTileFormats,
 	getWebServiceRows,
 	isDefinedUrl
@@ -737,9 +738,8 @@ export default {
 
 			const pattern = this.versionData[ format ];
 			if ( ! this.selectedTile || ! isDefinedUrl( pattern ) ) return;
-			let tilecoords = this.selectedTile.split( "-" );
 			const formatData = {
-				fileURL: pattern.replaceAll( "{TID_X}", tilecoords[ 0 ] ).replaceAll( "{TID_Y}", tilecoords[ 1 ] ).replaceAll( "{TID_Z}", tilecoords[ 2 ] ),
+				fileURL: getTileDownloadUrl( pattern, this.selectedTile ),
 			};
 			const format_lower = format.toLowerCase();
 			if ( this.menu.documentation ) {
@@ -820,12 +820,7 @@ export default {
 
 						try {
 
-							// The tile index declares Unknown at collection level, but its features are Polygons.
-							const tileIndex = FlatGeoBuf.deserialize( that.TileIndexFileURL, rect, ( header ) => {
-
-								header.geometryType = FlatGeoBufGeneric.GeometryType.Polygon;
-
-							} );
+							const tileIndex = readDownloadTileIndex( that.TileIndexFileURL, rect );
 
 							for await ( const feature of tileIndex ) {
 
