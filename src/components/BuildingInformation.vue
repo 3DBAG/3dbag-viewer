@@ -5,6 +5,7 @@
     class="field has-addons"
   >
     <b-dropdown
+      ref="attributes"
       aria-role="list"
       :can-close="['escape']"
       :mobile-modal="false"
@@ -91,7 +92,10 @@
         </p>
       </b-dropdown-item>
     </b-dropdown>
-    <div class="control">
+    <div
+      v-if="h_clicked !== null"
+      class="control"
+    >
       <b-button
         type="is-static"
         :icon-left="'arrow-expand-vertical'"
@@ -104,7 +108,10 @@
         >({{ $t('BuildingInfo.ellipsoid') }})</span>
       </b-button>
     </div>
-    <div class="control">
+    <div
+      v-if="azimuthAngle !== null"
+      class="control"
+    >
       <b-button
         type="is-static"
         :icon-left="'angle-acute'"
@@ -190,7 +197,7 @@ export default {
 
 			}
 
-			return '-';
+			return null;
 
 		},
 
@@ -201,6 +208,18 @@ export default {
 
 		}
 
+	},
+	watch: {
+		building( value ) {
+
+			if ( value.source === 'search' ) this.$refs.attributes.isActive = true;
+
+		},
+		show( value ) {
+
+			if ( ! value ) this.$refs.attributes.isActive = false;
+
+		}
 	},
 
 	methods: {

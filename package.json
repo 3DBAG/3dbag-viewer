@@ -34,12 +34,12 @@
     "sass-loader": "^17.0.0",
     "three": "0.185.1",
     "tweakpane": "^1.6.1",
+    "vimoc": "github:3DGI/vimoc#71016bfb71ed26d894629ffb93d0471ee6a2dde1",
     "vue": "^2.6.11",
     "vue-i18n": "^8.22.2",
     "vue-inline-svg": "^2.0.0",
     "vue-json-pretty": "^1.9.4",
     "vue-router": "^3.4.5",
-    "vimoc": "git+https://github.com/3DGI/vimoc.git#e1e3ab1846143fdcd35e79da95a2a5847ec88b53",
     "vuese": "^1.1.1",
     "x2js": "^3.4.0"
   },

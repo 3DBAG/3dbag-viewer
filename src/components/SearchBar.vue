@@ -1,189 +1,420 @@
 <template>
   <div class="control">
     <b-button
+      ref="trigger"
       icon-left="magnify"
       class="is-primary"
+      :aria-label="$t('SearchBar.search')"
       @click="isModalActive = true"
     >
-      <span class="is-hidden-mobile">{{ $t("SearchBar.search") }}</span>
+      <span class="is-hidden-mobile">{{ $t('SearchBar.search') }}</span>
     </b-button>
-
 
     <b-modal
       v-model="isModalActive"
-      has-modal-card
+      aria-role="dialog"
+      aria-modal
+      aria-labelledby="viewer-search-label"
+      custom-class="viewer-search-modal"
+      custom-content-class="viewer-search-content"
+      width="min(500px, calc(100% - 2rem))"
+      :can-cancel="['outside']"
       trap-focus
-      @after-enter="focusSearchBar"
+      @after-enter="focusInput"
+      @after-leave="restoreFocus"
     >
-      <b-autocomplete
-        id="search-input"
-        field="display_name"
-        :autofocus="true"
-        :data="geocodeResult"
-        :loading="isGeocoding"
-        :placeholder="$t('SearchBar.search')"
-        icon-right="magnify"
-        @typing="doGeocode"
-        @select="selectPlace"
+      <section
+        class="viewer-search message is-primary"
+        @keydown.esc.stop.prevent="escapeSearch"
       >
-        <template slot="empty">
-          {{ $t("SearchBar.empty") }}
-        </template>
-        <template slot-scope="props">
-          <div class="media">
-            <div class="media-left">
-              <b-icon
-                icon="map-marker"
-                size="is-small"
-              />
-            </div>
-            <div class="media-content">
-              <p class="has-text-left">
-                {{ props.option.display_name }} <br>
-                <small>
-                  {{ props.option.type }} ({{ props.option.class }})
-                </small>
-              </p>
+        <header class="message-header">
+          <label
+            id="viewer-search-label"
+            for="viewer-search-input"
+          >{{ $t('SearchBar.search') }}</label>
+          <button
+            type="button"
+            class="delete"
+            :aria-label="$t('SearchBar.close')"
+            @click="isModalActive = false"
+          />
+        </header>
+        <div class="message-body">
+          <div
+            class="control has-icons-right viewer-search-field"
+            :class="{ 'is-loading': isWaiting }"
+          >
+            <input
+              id="viewer-search-input"
+              ref="input"
+              class="input"
+              role="combobox"
+              autocomplete="off"
+              aria-autocomplete="list"
+              aria-describedby="viewer-search-hint"
+              aria-controls="viewer-search-results"
+              :aria-expanded="String(expanded)"
+              :aria-activedescendant="activeId"
+              :value="query"
+              @input="onInput"
+              @compositionend="onInput"
+              @keydown.down="moveActive($event, 1)"
+              @keydown.up="moveActive($event, -1)"
+              @keydown.enter="confirmActive"
+            >
+          </div>
+          <p
+            id="viewer-search-hint"
+            class="help"
+          >
+            {{ $t('SearchBar.hint') }}
+          </p>
+
+          <div
+            v-show="expanded"
+            id="viewer-search-results"
+            class="viewer-search-results"
+            role="listbox"
+            :aria-busy="String(isWaiting)"
+            aria-labelledby="viewer-search-label"
+          >
+            <div
+              v-for="group in groups"
+              :key="group.type"
+              role="group"
+              :aria-labelledby="'viewer-search-group-' + group.type"
+            >
+              <div
+                :id="'viewer-search-group-' + group.type"
+                class="viewer-search-group"
+              >
+                {{ $t('SearchBar.groups.' + group.type) }}
+              </div>
+              <div
+                v-for="option in group.options"
+                :id="optionId(option)"
+                :key="option.id"
+                class="viewer-search-option"
+                role="option"
+                :aria-disabled="isWaiting ? 'true' : undefined"
+                :aria-selected="String(activeOption === option)"
+                @mousedown.prevent
+                @click="selectPlace(option)"
+              >
+                {{ option.label }}
+              </div>
             </div>
           </div>
-        </template>
-      </b-autocomplete>
+
+          <p
+            class="help"
+            role="status"
+          >
+            {{ statusMessage }}
+          </p>
+          <button
+            v-if="status === 'error'"
+            type="button"
+            class="button is-small"
+            @click="retry"
+          >
+            {{ $t('SearchBar.retry') }}
+          </button>
+        </div>
+      </section>
     </b-modal>
   </div>
 </template>
 
 <script>
-import { appConfig } from '@/config';
-import debounce from 'debounce';
-import Proj4 from 'proj4';
+import { groupSearchResults, resolvePdokPlace, searchPdok } from '@/utils/pdokSearch';
 
-
-Proj4.defs( [
-	[
-		"EPSG:28992",
-		"+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +towgs84=565.417,50.3319,465.552,-0.398957,0.343988,-1.8774,4.0725 +units=m +no_defs"
-	],
-	[
-		'EPSG:4326',
-		'+title=WGS 84 (long/lat) +proj=longlat +ellps=WGS84 +datum=WGS84 +units=degrees'
-	]
-] );
-
-/**
- * A search bar that conduct geocoding to PDOK service.
- *
- * @author 3D geoinformation group
- */
 export default {
 	name: 'SearchBar',
-	data: function () {
+	data() {
 
 		return {
-			/**
-			* The result of the geocoding request
-			*/
-			geocodeResult: [],
-			// Flag to indicate that geocoding is underway
-	  	isGeocoding: false,
+			query: '',
+			results: [],
+			status: '',
+			activeIndex: - 1,
+			showResults: false,
 			isModalActive: false
-	  };
+		};
 
 	},
-	methods: {
-		focusSearchBar: function () {
+	computed: {
+		groups() {
 
-			document.getElementById( 'search-input' ).focus();
-
-		},
-		/**
-		 * Select the specified location.
-		 *
-		 * @argument {object} res - An object containing the location information.
-		 */
-		selectPlace: function ( res ) {
-
-			/**
-       * Emitted when a location is selected.
-			 *
-			 * @argument {object} res - An object containing the location information.
-       */
-
-			this.$emit( 'select-place', res );
-			this.isModalActive = false;
+			return groupSearchResults( this.results );
 
 		},
-		/**
-		 * Make the geocoding request to the server.
-		 *
-		 * @argument {string} name - The search term to look for.
-		 * @returns {void}
-		 */
-		doGeocode: debounce( function ( name ) {
+		options() {
 
-			if ( ! name.length ) {
+			return this.groups.flatMap( group => group.options );
 
-				this.geocodeResult = [];
+		},
+		expanded() {
+
+			return this.showResults && this.options.length > 0;
+
+		},
+		isWaiting() {
+
+			return this.status === 'loading' || this.status === 'locating';
+
+		},
+		activeOption() {
+
+			return this.expanded ? this.options[ this.activeIndex ] : undefined;
+
+		},
+		activeId() {
+
+			return this.activeOption ? this.optionId( this.activeOption ) : undefined;
+
+		},
+		statusMessage() {
+
+			if ( this.status === 'ready' ) return this.$tc( 'SearchBar.results', this.results.length );
+			return this.status ? this.$t( 'SearchBar.' + this.status ) : '';
+
+		}
+	},
+	watch: {
+		isModalActive( open ) {
+
+			if ( open ) {
+
+				this.$emit( 'search-open' );
 				return;
 
 			}
 
-			this.isGeocoding = true;
-			fetch( appConfig.nominatimUrl + '?q=' + name + '&format=json&countrycodes=nl&accept-language=nl' )
-				.then( res => {
+			this.cancelRequest();
+			this.query = '';
+			this.results = [];
+			this.showResults = false;
+			this.activeIndex = - 1;
+			this.status = '';
 
-					const contentType = res.headers.get( "content-type" );
-					if ( res.ok && contentType && contentType.indexOf( "application/json" ) !== - 1 ) {
+		}
+	},
+	beforeDestroy() {
 
-						return res.json();
+		this.cancelRequest();
 
-					}
+	},
+	methods: {
+		focusInput() {
 
-				} )
-				.catch( ( error ) => {
+			this.$refs.input?.focus();
 
-					this.geocodeResult = [];
-					throw error;
+		},
+		restoreFocus() {
 
-				} )
-				.then( json => {
+			this.$refs.trigger?.$el.focus();
 
-					this.geocodeResult = json.map( a => {
+		},
+		optionId( option ) {
 
-						let rd_coords = Proj4( "EPSG:4326", "EPSG:28992", [ parseFloat( a.lon ), parseFloat( a.lat ) ] );
-						a.rd_x = rd_coords[ 0 ];
-						a.rd_y = rd_coords[ 1 ];
-						return a;
+			return 'viewer-search-option-' + option.id;
 
-					} );
+		},
+		cancelRequest() {
 
-				} )
-				.catch( ( error ) => {
+			clearTimeout( this.searchTimer );
+			this.request?.abort();
+			this.request = null;
+			this.failedOption = null;
 
-					this.geocodeResult = [];
-					throw error;
+		},
+		onInput( event ) {
 
-				} )
-				.finally( () => {
+			if ( event.isComposing || event.target.value === this.query ) return;
+			this.query = event.target.value;
+			this.cancelRequest();
+			this.activeIndex = - 1;
+			const canSearch = this.query.trim().length >= 2;
+			if ( ! canSearch || ! this.expanded ) this.results = [];
+			this.showResults = canSearch;
+			this.status = canSearch ? 'loading' : '';
+			if ( canSearch ) this.searchTimer = setTimeout( this.search, 300 );
 
-					this.isGeocoding = false;
+		},
+		async runRequest( action, onSuccess, failedOption = null ) {
 
-				} );
+			this.cancelRequest();
+			const request = new AbortController();
+			this.request = request;
+			this.status = failedOption ? 'locating' : 'loading';
+			try {
 
+				const result = await action( request.signal );
+				if ( ! request.signal.aborted && this.isModalActive ) onSuccess( result );
 
-		}, 300 )
+			} catch ( error ) {
+
+				if ( request.signal.aborted || ! this.isModalActive ) return;
+				if ( ! failedOption ) this.results = [];
+				this.failedOption = failedOption;
+				this.status = 'error';
+
+			} finally {
+
+				if ( this.request === request ) this.request = null;
+
+			}
+
+		},
+		search() {
+
+			const query = this.query;
+			return this.runRequest( signal => searchPdok( query, signal ), results => {
+
+				this.results = results;
+				this.status = results.length ? 'ready' : 'empty';
+
+			} );
+
+		},
+		selectPlace( option ) {
+
+			if ( this.isWaiting || ! this.options.includes( option ) ) return;
+			return this.runRequest( signal => resolvePdokPlace( option, signal ), result => {
+
+				this.$emit( 'select-place', result );
+				this.isModalActive = false;
+
+			}, option );
+
+		},
+		retry() {
+
+			this.focusInput();
+			if ( this.failedOption ) {
+
+				this.selectPlace( this.failedOption );
+
+			} else {
+
+				this.showResults = true;
+				this.search();
+
+			}
+
+		},
+		moveActive( event, direction ) {
+
+			if ( event.isComposing || this.isWaiting || ! this.options.length ) return;
+			event.preventDefault();
+			this.showResults = true;
+			const last = this.options.length - 1;
+			this.activeIndex = this.activeIndex < 0 && direction < 0 ? last :
+				Math.max( 0, Math.min( last, this.activeIndex + direction ) );
+			this.$nextTick( () => document.getElementById( this.activeId )?.scrollIntoView( { block: 'nearest' } ) );
+
+		},
+		confirmActive( event ) {
+
+			if ( event.isComposing || ! this.activeOption ) return;
+			event.preventDefault();
+			this.selectPlace( this.activeOption );
+
+		},
+		escapeSearch() {
+
+			if ( this.expanded ) {
+
+				this.showResults = false;
+				this.activeIndex = - 1;
+				if ( this.status === 'locating' ) {
+
+					this.cancelRequest();
+					this.status = 'ready';
+
+				}
+
+			} else {
+
+				this.isModalActive = false;
+
+			}
+
+		}
 	}
 };
 </script>
 
-<style>
-	#map-options .animation-content {
-		width: 80%;
-		margin-top: 10%;
-	}
-	#map-options .modal {
-		justify-content: unset;
-	}
-	#map-options .dropdown-content {
-		max-height: 100%;
-	}
+<style scoped>
+.viewer-search-modal {
+  justify-content: flex-start;
+  padding: clamp(2rem, 10vh, 7rem) 0;
+}
+
+.viewer-search-modal ::v-deep .viewer-search-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+}
+
+.viewer-search {
+  text-align: left;
+}
+
+.viewer-search,
+.viewer-search .message-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.viewer-search .message-header,
+.viewer-search-field,
+.viewer-search .help,
+.viewer-search .button {
+  flex-shrink: 0;
+}
+
+.viewer-search .button {
+  align-self: flex-start;
+}
+
+.viewer-search-field.is-loading::after {
+  pointer-events: none;
+}
+
+.viewer-search-results {
+  margin-top: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #dbdbdb;
+  border-radius: 0.25rem;
+}
+
+.viewer-search-group {
+  padding: 0.3rem 0.75rem;
+  background: #f5f5f5;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.viewer-search-option {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.viewer-search-option[aria-disabled="true"] {
+  cursor: default;
+}
+
+.viewer-search-option:not([aria-disabled="true"]):hover,
+.viewer-search-option[aria-selected="true"] {
+  background: #e8f3fc;
+  color: #142b48;
+}
 </style>

@@ -43,9 +43,26 @@
     "objectHeight": "Height above the lowest object vertex"
   },
   "SearchBar": {
-    "search": "Search for a place",
-    "empty": "No results found"
-    },
+    "search": "Search the map",
+    "close": "Close search",
+    "hint": "Enter an address, postcode, place, or BAG ID.",
+    "loading": "Searching…",
+    "locating": "Locating result…",
+    "results": "One result | {count} results",
+    "empty": "No results found.",
+    "error": "Search could not be completed.",
+    "retry": "Retry",
+    "selectingBuilding": "Looking for the building in the 3D view…",
+    "buildingUnavailable": "Building found in BAG, but unavailable in this 3D view.",
+    "groups": {
+      "adres": "Addresses",
+      "weg": "Streets",
+      "postcode": "Postcodes",
+      "woonplaats": "Localities",
+      "gemeente": "Municipalities",
+      "pand": "Buildings"
+    }
+  },
   "download": {
     "webservicespar": "These allow you to explore the entire dataset in another software (eg. QGIS) without having to download anything beforehand. Note that only the 2D projection of the models is served via WMS/WFS.",
     "webservicespar_layers": "Available layers",

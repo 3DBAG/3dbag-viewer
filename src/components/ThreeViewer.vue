@@ -138,6 +138,16 @@ export default {
 
 	},
 	methods: {
+		selectBuildingById( identificatie ) {
+
+			return this.viewer.selectBuildingById( identificatie );
+
+		},
+		cancelBuildingSelection() {
+
+			this.viewer?.cancelBuildingSelection();
+
+		},
 		pointCameraToNorth() {
 
 			if ( this.viewer ) this.viewer.pointCameraToNorth();

@@ -26,6 +26,7 @@
         :options="colormapSelectorOptions"
       />
       <search-bar
+        @search-open="cancelBuildingSearch"
         @select-place="moveToPlace"
       />
       <Compass
@@ -53,6 +54,13 @@
       @close-info="showBuildingInfo = false"
       @report-data="getReportDataIssuePathWithId( pickedBuilding.attributes.identificatie )"
     />
+    <div
+      v-if="buildingSearchStatus"
+      class="building-search-status"
+      role="status"
+    >
+      {{ $t('SearchBar.' + buildingSearchStatus) }}
+    </div>
     <ThreeViewer
       v-if="tilesUrl"
       ref="threeviewer"
@@ -184,6 +192,7 @@ export default {
 			},
 
 			showBuildingInfo: false,
+			buildingSearchStatus: '',
 			colormapConfig,
 			selectedColormap: colormapConfig ? colormapConfig.default : null,
 			attributionClearance: null,
@@ -315,6 +324,11 @@ export default {
 
 	watch: {
 
+		tilesUrl() {
+
+			this.cancelBuildingSearch();
+
+		},
 		$route( to ) {
 
 			if ( to.name === 'Viewer' ) this.updateViewerQuery( {}, true );
@@ -407,23 +421,51 @@ export default {
 
 		},
 
-		moveToPlace: function ( res ) {
+		cancelBuildingSearch() {
 
-			if ( res ) {
+			this.buildingSearch = null;
+			this.buildingSearchStatus = '';
+			this.$refs.threeviewer?.cancelBuildingSelection();
 
-				this.$router.push( {
-					path: '/' + this.$route.params.locale + '/viewer',
+		},
+
+		async moveToPlace( { rd_x, rd_y, pandId } ) {
+
+			this.cancelBuildingSearch();
+			const search = {};
+			this.buildingSearch = search;
+			const { x, y, z } = this.camOffset;
+			// At regional zoom levels the renderer suppresses building tiles.
+			const scale = pandId ? Math.min( 1, 700 / Math.hypot( x, y, z ) ) : 1;
+			try {
+
+				await this.$router.push( {
+					path: this.$route.path,
 					query: getViewerQuery( {
-						rdx: res.rd_x,
-						rdy: res.rd_y,
-						ox: this.camOffset.x,
-						oy: this.camOffset.y,
-						oz: this.camOffset.z,
+						rdx: rd_x,
+						rdy: rd_y,
+						ox: x * scale,
+						oy: y * scale,
+						oz: z * scale,
 						placeMarker: true
 					}, this.viewerSelection )
 				} );
 
+			} catch ( error ) {
+
+				if ( error.name !== 'NavigationDuplicated' ) return;
+
 			}
+
+			if ( ! pandId || this.buildingSearch !== search ) return;
+			await this.$nextTick();
+			const viewer = this.$refs.threeviewer;
+			if ( ! viewer || this.buildingSearch !== search ) return;
+			this.buildingSearchStatus = 'selectingBuilding';
+			const status = await viewer.selectBuildingById( pandId );
+			if ( this.buildingSearch !== search ) return;
+			this.buildingSearch = null;
+			this.buildingSearchStatus = status === 'unavailable' ? 'buildingUnavailable' : '';
 
 		},
 
@@ -433,6 +475,7 @@ export default {
 
 				this.pickedBuilding = event;
 				this.showBuildingInfo = true;
+				if ( event.source !== 'search' ) this.cancelBuildingSearch();
 
 			} else {
 
@@ -505,6 +548,16 @@ export default {
 	background: rgba(255, 255, 255, 0.9);
 	border-radius: 0.25rem;
 	transform: translate(-50%, -50%);
+}
+.building-search-status {
+	position: absolute;
+	top: 3.5rem;
+	left: 0.5rem;
+	z-index: 2;
+	max-width: calc(100% - 1rem);
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.25rem;
+	background: rgba(255,255,255,0.95);
 }
 #locationbox {
 	z-index: 2;

@@ -34,8 +34,14 @@ export function rdCameraToLngLat( camera ) {
 
 export function lngLatCameraToRd( { lng, lat, ox, oy, oz } ) {
 
-	const [ rdx, rdy ] = rdProjection.inverse( [ lng, lat ] );
+	const [ rdx, rdy ] = lngLatToRd( lng, lat );
 	return { rdx, rdy, ox, oy, oz };
+
+}
+
+export function lngLatToRd( lng, lat ) {
+
+	return rdProjection.inverse( [ lng, lat ] );
 
 }
 

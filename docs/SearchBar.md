@@ -1,51 +1,9 @@
-# SearchBar
+# Viewer search
 
-**Author:** 3D geoinformation group
+The viewer uses [PDOK Locatieserver](https://www.pdok.nl/introductie/-/article/pdok-locatieserver-1) to suggest and locate addresses, streets, postcodes, localities, and municipalities. It also resolves exact BAG nummeraanduiding and adresseerbaar object IDs. Suggestions are grouped by type in relevance order.
 
-A search bar that conduct geocoding to PDOK service.
+Search for a building with its 16-digit BAG pand ID or full `NL.IMBAG.Pand.…` identifier. The [PDOK BAG Features API](https://api.pdok.nl/kadaster/bag/ogc/v2) returns its footprint. The viewer moves to the footprint center and selects the matching building by `identificatie` as its 3D tile loads. If the building is unavailable in the active dataset, the viewer shows a location marker and a status message.
 
-## Data
+Use Up and Down to move through suggestions, Enter to select, and Escape to dismiss the results or dialog. Search labels and status messages are available in Dutch and English.
 
-| Name            | Type      | Description                                 | Initial value |
-| --------------- | --------- | ------------------------------------------- | ------------- |
-| `geocodeResult` | `array`   | The result of the geocoding request         | `[]`          |
-| `isGeocoding`   | `boolean` | Flag to indicate that geocoding is underway | `false`       |
-
-## Events
-
-| Name           | Description                                                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `select-place` | Emitted when a location is selected.<br>**Arguments**<br><ul><li>**`res: object`** — An object containing the location information.</li></ul> |
-
-## Methods
-
-### selectPlace()
-
-Select the specified location.
-
-**Syntax**
-
-```typescript
-selectPlace(res: object): void
-```
-
-**Parameters**
-
-- `res: object`<br>
-  An object containing the location information.
-
-### doGeocode()
-
-Make the geocoding request to the server.
-
-**Syntax**
-
-```typescript
-doGeocode(name: string): void
-```
-
-**Parameters**
-
-- `name: string`<br>
-  The search term to look for.
-
+The optional environment variables `VUE_APP_PDOK_LOCATIESERVER_URL` and `VUE_APP_PDOK_BAG_URL` override the two service base URLs. See [the environment example](../.env.example) for their defaults.
