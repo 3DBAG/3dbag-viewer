@@ -102,26 +102,59 @@ it( 'preserves polygon parts and holes for the outline', async () => {
 
 } );
 
-it( 'uses the linked BAG footprints for an address result', async () => {
+it( 'links an address result to its BAG pand ID and footprint', async () => {
 
 	const objectId = '0363010003761571';
-	const pandId = 'd901f28c-00ff-5eac-9815-f1d7147cb9cf';
+	const pandItemId = 'd901f28c-00ff-5eac-9815-f1d7147cb9cf';
+	const pandFeature = {
+		properties: { identificatie: '0363100012168052' },
+		geometry: bagFeature.geometry
+	};
 	fetch.mockResolvedValueOnce( reply( response( [ {
 		id: 'adr-a', centroide_rd: 'POINT(121394 487383)', adresseerbaarobject_id: objectId
 	} ] ) ) );
 	fetch.mockResolvedValueOnce( reply( { features: [ { properties: {
 		identificatie: objectId,
-		'pand.href': [ 'https://api.pdok.nl/kadaster/bag/ogc/v2/collections/pand/items/' + pandId ]
+		'pand.href': [ 'https://api.pdok.nl/kadaster/bag/ogc/v2/collections/pand/items/' + pandItemId ]
 	} } ] } ) );
-	fetch.mockResolvedValueOnce( reply( bagFeature ) );
+	fetch.mockResolvedValueOnce( reply( pandFeature ) );
 
 	const location = await resolvePdokPlace( { id: 'adr-a', type: 'adres' } );
-	expect( location ).toMatchObject( { rd_x: 121394, rd_y: 487383, outline: bagFeature.geometry } );
-	expect( location.pandId ).toBeUndefined();
+	expect( location ).toMatchObject( {
+		rd_x: 121394,
+		rd_y: 487383,
+		pandId: '0363100012168052',
+		outline: pandFeature.geometry
+	} );
 	expect( location.bounds ).toHaveLength( 4 );
 	const [ , objectUrl, pandUrl ] = fetch.mock.calls.map( ( [ url ] ) => new URL( url ) );
 	expect( objectUrl.searchParams.get( 'identificatie' ) ).toBe( objectId );
-	expect( pandUrl.pathname ).toContain( '/collections/pand/items/' + pandId );
+	expect( pandUrl.pathname ).toContain( '/collections/pand/items/' + pandItemId );
+
+} );
+
+it( 'combines footprints without picking one pand when an address links to multiple panden', async () => {
+
+	const objectId = '0363010003761571';
+	const firstItemId = 'd901f28c-00ff-5eac-9815-f1d7147cb9cf';
+	const secondItemId = 'e901f28c-00ff-5eac-9815-f1d7147cb9cf';
+	fetch.mockResolvedValueOnce( reply( response( [ {
+		id: 'adr-a', centroide_rd: 'POINT(121394 487383)', adresseerbaarobject_id: objectId
+	} ] ) ) );
+	fetch.mockResolvedValueOnce( reply( { features: [ { properties: {
+		identificatie: objectId,
+		'pand.href': [
+			'https://api.pdok.nl/kadaster/bag/ogc/v2/collections/pand/items/' + firstItemId,
+			'https://api.pdok.nl/kadaster/bag/ogc/v2/collections/pand/items/' + secondItemId
+		]
+	} } ] } ) );
+	fetch.mockResolvedValueOnce( reply( bagFeature ) );
+	fetch.mockResolvedValueOnce( reply( { ...bagFeature, properties: { identificatie: '0363100012168052' } } ) );
+
+	const location = await resolvePdokPlace( { id: 'adr-a', type: 'adres' } );
+	expect( location.pandId ).toBeUndefined();
+	expect( location.outline.type ).toBe( 'MultiPolygon' );
+	expect( location.outline.coordinates ).toHaveLength( 2 );
 
 } );
 

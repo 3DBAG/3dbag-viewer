@@ -108,7 +108,7 @@ function getFootprintLocation( geometry ) {
 
 }
 
-async function getAddressFootprint( objectId, signal ) {
+async function getAddressBuilding( objectId, signal ) {
 
 	if ( typeof objectId !== 'string' || ! /^\d{4}01\d{10}$/.test( objectId ) ) return {};
 	const pandUrl = appConfig.pdokBagUrl + '/collections/pand/items';
@@ -125,6 +125,8 @@ async function getAddressFootprint( objectId, signal ) {
 			typeof link === 'string' && /\/collections\/pand\/items\/([\da-f-]{36})(?:[?#].*)?$/i.exec( link )?.[ 1 ]
 		).filter( Boolean ) );
 		const buildings = await Promise.allSettled( Array.from( ids, id => getJson( pandUrl + '/' + id, { f: 'json' }, signal ) ) );
+		const pandIds = buildings.map( result => normalizePandId( result.value?.properties?.identificatie ) ).filter( Boolean );
+		const pandId = ids.size === 1 && pandIds.length === 1 ? pandIds[ 0 ] : null;
 		const polygons = buildings.flatMap( result => {
 
 			const geometry = result.value?.geometry;
@@ -133,17 +135,20 @@ async function getAddressFootprint( objectId, signal ) {
 			return [];
 
 		} );
-		if ( ! polygons.length ) return {};
 		const outline = polygons.length === 1 ?
 			{ type: 'Polygon', coordinates: polygons[ 0 ] } :
-			{ type: 'MultiPolygon', coordinates: polygons };
-		const { bounds } = getFootprintLocation( outline );
-		return { outline, bounds };
+			polygons.length > 1 ? { type: 'MultiPolygon', coordinates: polygons } : null;
+		const bounds = outline && getFootprintLocation( outline ).bounds;
+		return {
+			...( pandId && { pandId } ),
+			...( outline && { outline } ),
+			...( bounds && { bounds } )
+		};
 
 	} catch ( error ) {
 
 		if ( signal?.aborted ) throw error;
-		// If the footprint is unavailable, the address can still place a marker.
+		// If the linked building is unavailable, the address can still place a marker.
 		return {};
 
 	}
@@ -221,7 +226,7 @@ export async function resolvePdokPlace( option, signal ) {
 	const rd_x = Number( coords[ 1 ] );
 	const rd_y = Number( coords[ 2 ] );
 	if ( ! Number.isFinite( rd_x ) || ! Number.isFinite( rd_y ) ) throw new Error( 'Invalid PDOK location' );
-	const footprint = option.type === 'adres' ? await getAddressFootprint( place.adresseerbaarobject_id, signal ) : {};
-	return { rd_x, rd_y, ...details, ...footprint };
+	const building = option.type === 'adres' ? await getAddressBuilding( place.adresseerbaarobject_id, signal ) : {};
+	return { rd_x, rd_y, ...details, ...building };
 
 }

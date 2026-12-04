@@ -2,7 +2,7 @@
 
 The viewer uses [PDOK Locatieserver](https://www.pdok.nl/introductie/-/article/pdok-locatieserver-1) to suggest and locate addresses, streets, postcodes, localities, and municipalities. It also resolves exact BAG nummeraanduiding and adresseerbaar object IDs. Suggestions are grouped by type in relevance order.
 
-Search for a building with its 16-digit BAG pand ID or full `NL.IMBAG.Pand.…` identifier. The [PDOK BAG Features API](https://api.pdok.nl/kadaster/bag/ogc/v2) returns its footprint. The viewer moves to the footprint center and selects the matching building by `identificatie` as its 3D tile loads. If the building is unavailable in the active dataset, the viewer shows a location marker and a status message.
+Search for a building with its 16-digit BAG pand ID or full `NL.IMBAG.Pand.…` identifier, or select an address linked to a single BAG verblijfsobject pand. The [PDOK BAG Features API](https://api.pdok.nl/kadaster/bag/ogc/v2) resolves the building identifier and footprint, and the viewer selects the matching building by `identificatie` as its 3D tile loads. If the building is unavailable in the active dataset, the viewer shows a location marker and a status message.
 
 Use Up and Down to move through suggestions, Enter to select, and Escape to dismiss the results or dialog. Search labels and status messages are available in Dutch and English.
 
