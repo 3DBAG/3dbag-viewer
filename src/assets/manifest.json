@@ -243,9 +243,9 @@
 
       "OBJ" : "https://data.3dbag.nl/v20250903/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}-obj.zip",
 
-      "CityJSON" : "https://data.3dbag.nl/v20250903/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.city.json",
+      "CityJSON" : "https://data.3dbag.nl/v20250903/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.city.json.gz",
 
-      "GPKG" : "https://data.3dbag.nl/v20250903/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.gpkg",
+      "GPKG" : "https://data.3dbag.nl/v20250903/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.gpkg.gz",
 
       "IFC" : "https://data.3dbag.nl/v20250903/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.ifc.zip",
 

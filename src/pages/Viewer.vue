@@ -104,6 +104,7 @@ import ThreeViewer from '@/components/ThreeViewer.vue';
 import Compass from '@/components/Compass.vue';
 import { appConfig } from '@/config';
 import { getViewerSelection, getViewerQuery } from '@/utils/viewerRoute';
+import { findBuildingDownloadTile } from '@/utils/downloadTiles';
 import {
 	getAttributeLegend,
 	resolveColormapTitle,
@@ -330,6 +331,7 @@ export default {
 	},
 	beforeDestroy() {
 
+		this.downloadTileLookup?.abort();
 		if ( this.attributionResizeObserver ) this.attributionResizeObserver.disconnect();
 		if ( this.attributionMutationObserver ) this.attributionMutationObserver.disconnect();
 
@@ -427,16 +429,24 @@ export default {
 
 		},
 
-		objectPicked: function ( event ) {
+		async objectPicked( event ) {
 
-			if ( event ) {
+			this.downloadTileLookup?.abort();
+			this.showBuildingInfo = Boolean( event );
+			if ( ! event ) return;
+			this.pickedBuilding = event;
+			if ( event.tileID ) return;
 
-				this.pickedBuilding = event;
-				this.showBuildingInfo = true;
+			const lookup = new AbortController();
+			this.downloadTileLookup = lookup;
+			try {
 
-			} else {
+				const tileID = await findBuildingDownloadTile( this.BAG3DVersionData, event.attributes?.identificatie, lookup.signal );
+				if ( tileID && ! lookup.signal.aborted ) this.pickedBuilding = { ...event, tileID };
 
-				this.showBuildingInfo = false;
+			} catch ( error ) {
+
+				if ( ! lookup.signal.aborted ) console.warn( 'Could not resolve the building download tile.', error );
 
 			}
 
