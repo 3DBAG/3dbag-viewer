@@ -70,7 +70,6 @@
       :locations="locations"
       :documentation-enabled="menu.documentation"
       @object-picked="objectPicked"
-      @cam-offset="onCamOffset"
       @cam-rotation-z="onCamRotationZ"
       @notice="onViewerNotice"
     />
@@ -151,11 +150,6 @@ export default {
 			menu: this.$root.$data.menu,
 			BAG3DVersionData: versionData,
 
-			camOffset: {
-				x: 400,
-				y: 400,
-				z: 400
-			},
 			camRotationZ: 0,
 
 			basemaps: {
@@ -395,12 +389,6 @@ export default {
 
 		},
 
-		onCamOffset: function ( event ) {
-
-			this.camOffset = event;
-
-		},
-
 		onCamRotationZ: function ( value ) {
 
 			this.$refs.compass.setRotation( value );
@@ -429,24 +417,21 @@ export default {
 
 		},
 
-		async moveToPlace( { rd_x, rd_y, pandId } ) {
+		async moveToPlace( location ) {
 
 			this.cancelBuildingSearch();
+			const viewer = this.$refs.threeviewer;
+			if ( ! viewer ) return;
+			const { pandId, outline } = location;
 			const search = {};
 			this.buildingSearch = search;
-			const { x, y, z } = this.camOffset;
-			// At regional zoom levels the renderer suppresses building tiles.
-			const scale = pandId ? Math.min( 1, 700 / Math.hypot( x, y, z ) ) : 1;
+			const camera = viewer.getSearchCamera( location );
 			try {
 
 				await this.$router.push( {
 					path: this.$route.path,
 					query: getViewerQuery( {
-						rdx: rd_x,
-						rdy: rd_y,
-						ox: x * scale,
-						oy: y * scale,
-						oz: z * scale,
+						...camera,
 						placeMarker: true
 					}, this.viewerSelection )
 				} );
@@ -457,15 +442,22 @@ export default {
 
 			}
 
-			if ( ! pandId || this.buildingSearch !== search ) return;
 			await this.$nextTick();
-			const viewer = this.$refs.threeviewer;
-			if ( ! viewer || this.buildingSearch !== search ) return;
+			if ( this.$refs.threeviewer !== viewer || this.buildingSearch !== search ) return;
+			if ( outline ) viewer.showSearchOutline( outline );
+			if ( ! pandId ) {
+
+				this.buildingSearch = null;
+				return;
+
+			}
+
 			this.buildingSearchStatus = 'selectingBuilding';
 			const status = await viewer.selectBuildingById( pandId );
 			if ( this.buildingSearch !== search ) return;
 			this.buildingSearch = null;
 			this.buildingSearchStatus = status === 'unavailable' ? 'buildingUnavailable' : '';
+			if ( status === 'selected' ) viewer.refitSelectedBuilding( location, camera, this.pickedBuilding.featureId );
 
 		},
 
@@ -524,6 +516,10 @@ export default {
 	margin: 0px;
 	top: 0.5rem;
 	margin: 0 0.5rem;
+}
+
+#map-options:has(.viewer-search-modal) {
+	z-index: 4;
 }
 
 #viewer {

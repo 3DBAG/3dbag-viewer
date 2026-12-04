@@ -1,5 +1,6 @@
 <template>
   <div id="canvas">
+    <SearchOutline ref="searchOutline" />
     <div
       v-if="tilesError"
       class="tiles-error"
@@ -14,13 +15,18 @@
 <script>
 import { MapTilesViewer } from 'vimoc/maplibre/3dtiles';
 import { bgLayer } from '@geo-frontend/nlmaps-maplibre';
+import { Vector3 } from 'three';
+import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
+import { normalizePandId } from '@/utils/pdokSearch';
+import { getSearchCamera } from '@/utils/searchCamera';
 
 const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter( Boolean );
 
 export default {
 	name: 'ThreeViewer',
+	components: { SearchOutline },
 	props: {
 		tilesUrl: {
 			type: String,
@@ -108,6 +114,7 @@ export default {
 
 		this.viewer = new MapTilesViewer( this.$el, {
 			tilesUrl: this.tilesUrl,
+			minTilesZoom: 13,
 			basemapPreset: this.basemapPreset,
 			basemapStyles: {
 				standaard: () => bgLayer( 'standaard' ),
@@ -120,11 +127,22 @@ export default {
 			attribution: this.viewerAttribution,
 			locale: this.$route.params.locale,
 			initialCamera: rdCameraToLngLat( this.$route.query ),
+			initialMapView: { center: [ 5.3876389, 52.1561606 ], zoom: 7, pitch: 45 },
 			debugContainer: process.env.NODE_ENV === 'development' ? document.getElementById( 'debug-panel' ) : null,
-			config: appConfig
+			config: {
+				mapStyleUrl: appConfig.mapStyleUrl,
+				terrainTileJsonUrl: appConfig.terrainTileJsonUrl,
+				terrainEncoding: appConfig.terrainEncoding
+			}
 		} );
 		this.viewer.on( 'tiles-error', error => this.tilesError = error );
-		this.viewer.on( 'object-picked', value => this.$emit( 'object-picked', value ) );
+		this.viewer.on( 'object-picked', value => {
+
+			const fromSearch = value?.source === 'programmatic';
+			if ( fromSearch ) this.viewer.removeMarker();
+			this.$emit( 'object-picked', fromSearch ? { ...value, source: 'search' } : value );
+
+		} );
 		this.viewer.on( 'cam-offset', value => this.$emit( 'cam-offset', value ) );
 		this.viewer.on( 'cam-rotation-z', value => this.$emit( 'cam-rotation-z', value ) );
 		this.viewer.on( 'camera-change', this.updateRouteFromCamera );
@@ -133,19 +151,60 @@ export default {
 	},
 	beforeDestroy() {
 
+		this.$refs.searchOutline?.clear();
 		if ( this.viewer ) this.viewer.destroy();
 		this.viewer = null;
 
 	},
 	methods: {
-		selectBuildingById( identificatie ) {
+		showSearchOutline( geometry ) {
 
-			return this.viewer.selectBuildingById( identificatie );
+			this.$refs.searchOutline.show( geometry, this.viewer.map );
+
+		},
+		getSearchCamera( location, modelRadius ) {
+
+			return getSearchCamera( location, {
+				width: this.$el.clientWidth,
+				height: this.$el.clientHeight,
+				fov: this.viewer?.map?.getVerticalFieldOfView() ?? 37
+			}, modelRadius );
+
+		},
+		refitSelectedBuilding( location, initialCamera, featureId ) {
+
+			const mesh = this.viewer.selectedObject;
+			if ( ! mesh ) return;
+			const material = Array.isArray( mesh.material ) ? mesh.material[ 0 ] : mesh.material;
+			const featureIds = mesh.geometry.getAttribute( material.userData.highlightAttribute );
+			const positions = mesh.geometry.getAttribute( 'position' );
+			const origin = this.viewer.getViewPivot();
+			if ( ! featureIds || ! positions || ! origin ) return;
+
+			// Measure the picked feature in the renderer's metre-based world frame.
+			const vertex = new Vector3();
+			let radiusSquared = 0;
+			for ( let index = 0; index < positions.count; index ++ ) {
+
+				if ( featureIds.getX( index ) !== featureId ) continue;
+				vertex.fromBufferAttribute( positions, index ).applyMatrix4( mesh.matrixWorld );
+				radiusSquared = Math.max( radiusSquared, vertex.distanceToSquared( origin ) );
+
+			}
+
+			const camera = this.getSearchCamera( location, Math.sqrt( radiusSquared ) );
+			if ( camera.oy > initialCamera.oy ) this.viewer.setCameraPosition( rdCameraToLngLat( camera ) );
+
+		},
+		selectBuildingById( pandId ) {
+
+			return this.viewer.selectFeature( ( { attributes } ) => normalizePandId( attributes.identificatie ) === pandId );
 
 		},
 		cancelBuildingSelection() {
 
-			this.viewer?.cancelBuildingSelection();
+			this.viewer?.cancelFeatureSelection();
+			this.$refs.searchOutline?.clear();
 
 		},
 		pointCameraToNorth() {

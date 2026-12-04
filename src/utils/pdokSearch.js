@@ -1,5 +1,5 @@
 import { appConfig } from '@/config';
-import { lngLatToRd } from '@/utils/globeCoordinates';
+import { lngLatToRd, rdToLngLat } from '@/utils/globeCoordinates';
 
 const PLACE_TYPES = [ 'adres', 'weg', 'postcode', 'woonplaats', 'gemeente' ];
 const RESULT_FIELDS = 'id,type,weergavenaam';
@@ -57,31 +57,96 @@ function toOptions( docs ) {
 
 }
 
-function getFootprintLocation( geometry ) {
+function getBounds( positions ) {
 
-	let positions;
-	if ( geometry?.type === 'Polygon' ) positions = geometry.coordinates[ 0 ];
-	if ( geometry?.type === 'MultiPolygon' ) positions = geometry.coordinates.flatMap( polygon => polygon[ 0 ] );
-	if ( ! positions?.length ) throw new Error( 'Missing BAG footprint' );
 	let west = Infinity, east = - Infinity, south = Infinity, north = - Infinity;
-	for ( const [ lng, lat ] of positions ) {
+	for ( const [ x, y ] of positions ) {
 
-		if ( ! Number.isFinite( lng ) || ! Number.isFinite( lat ) || Math.abs( lng ) > 180 || Math.abs( lat ) > 90 ) {
-
-			throw new Error( 'Invalid BAG footprint' );
-
-		}
-
-		west = Math.min( lng, west );
-		east = Math.max( lng, east );
-		south = Math.min( lat, south );
-		north = Math.max( lat, north );
+		if ( ! Number.isFinite( x ) || ! Number.isFinite( y ) ) return null;
+		west = Math.min( x, west );
+		east = Math.max( x, east );
+		south = Math.min( y, south );
+		north = Math.max( y, north );
 
 	}
 
-	const [ rd_x, rd_y ] = lngLatToRd( ( west + east ) / 2, ( south + north ) / 2 );
-	if ( ! Number.isFinite( rd_x ) || ! Number.isFinite( rd_y ) ) throw new Error( 'Invalid BAG location' );
-	return { rd_x, rd_y };
+	return [ west, south, east, north ].every( Number.isFinite ) ? [ west, south, east, north ] : null;
+
+}
+
+function getWktBounds( geometry ) {
+
+	const match = typeof geometry === 'string' &&
+		/^(?:MULTI)?(?:LINESTRING|POLYGON)\s*\(([\dEe+.,()\s-]+)\)$/i.exec( geometry.trim() );
+	if ( ! match ) return null;
+	return getBounds( match[ 1 ].replace( /[()]/g, '' ).split( ',' )
+		.map( point => point.trim().split( /\s+/ ).map( Number ) ) );
+
+}
+
+function getWktPolygon( geometry ) {
+
+	const match = typeof geometry === 'string' && /^(MULTIPOLYGON|POLYGON)\s*(\([\dEe+.,()\s-]+\))$/i.exec( geometry.trim() );
+	if ( ! match ) return null;
+	const type = match[ 1 ].toUpperCase() === 'POLYGON' ? 'Polygon' : 'MultiPolygon';
+	const body = match[ 2 ].replace( /\s*([(),])\s*/g, '$1' );
+	const parts = type === 'Polygon' ? [ body ] : body.slice( 1, - 1 ).split( ')),((' );
+	const coordinates = parts.map( part => part.replace( /^\(+|\)+$/g, '' ).split( '),(' )
+		.map( ring => ring.split( ',' ).map( point => rdToLngLat( ...point.split( /\s+/ ).map( Number ) ) ) ) );
+	return { type, coordinates: type === 'Polygon' ? coordinates[ 0 ] : coordinates };
+
+}
+
+function getFootprintLocation( geometry ) {
+
+	const positions = geometry?.type === 'Polygon' ? geometry.coordinates[ 0 ] :
+		geometry?.type === 'MultiPolygon' ? geometry.coordinates.flatMap( polygon => polygon[ 0 ] ) : null;
+	const bounds = positions && getBounds( positions.map( ( [ lng, lat ] ) => lngLatToRd( lng, lat ) ) );
+	if ( ! bounds ) throw new Error( 'Invalid BAG footprint' );
+	const [ west, south, east, north ] = bounds;
+	return { rd_x: ( west + east ) / 2, rd_y: ( south + north ) / 2, bounds };
+
+}
+
+async function getAddressFootprint( objectId, signal ) {
+
+	if ( typeof objectId !== 'string' || ! /^\d{4}01\d{10}$/.test( objectId ) ) return {};
+	const pandUrl = appConfig.pdokBagUrl + '/collections/pand/items';
+	try {
+
+		const { features } = await getJson( appConfig.pdokBagUrl + '/collections/verblijfsobject/items', {
+			identificatie: objectId, f: 'json'
+		}, signal );
+		const object = features?.find( feature => feature.properties?.identificatie === objectId );
+		const links = object?.properties?.[ 'pand.href' ];
+		if ( ! Array.isArray( links ) ) return {};
+		// Use the linked item ID with the configured BAG service.
+		const ids = new Set( links.map( link =>
+			typeof link === 'string' && /\/collections\/pand\/items\/([\da-f-]{36})(?:[?#].*)?$/i.exec( link )?.[ 1 ]
+		).filter( Boolean ) );
+		const buildings = await Promise.allSettled( Array.from( ids, id => getJson( pandUrl + '/' + id, { f: 'json' }, signal ) ) );
+		const polygons = buildings.flatMap( result => {
+
+			const geometry = result.value?.geometry;
+			if ( geometry?.type === 'Polygon' ) return [ geometry.coordinates ];
+			if ( geometry?.type === 'MultiPolygon' ) return geometry.coordinates;
+			return [];
+
+		} );
+		if ( ! polygons.length ) return {};
+		const outline = polygons.length === 1 ?
+			{ type: 'Polygon', coordinates: polygons[ 0 ] } :
+			{ type: 'MultiPolygon', coordinates: polygons };
+		const { bounds } = getFootprintLocation( outline );
+		return { outline, bounds };
+
+	} catch ( error ) {
+
+		if ( signal?.aborted ) throw error;
+		// If the footprint is unavailable, the address can still place a marker.
+		return {};
+
+	}
 
 }
 
@@ -99,7 +164,10 @@ export async function searchPdok( input, signal ) {
 		const match = features.find( feature => feature.properties?.identificatie === pandId );
 		if ( ! match ) return [];
 		const label = 'NL.IMBAG.Pand.' + pandId;
-		return [ { id: label, label, type: 'pand', location: { ...getFootprintLocation( match.geometry ), pandId } } ];
+		return [ {
+			id: label, label, type: 'pand',
+			location: { ...getFootprintLocation( match.geometry ), pandId, outline: match.geometry }
+		} ];
 
 	}
 
@@ -134,13 +202,26 @@ export async function searchPdok( input, signal ) {
 export async function resolvePdokPlace( option, signal ) {
 
 	if ( option.location ) return option.location;
-	const { docs } = await getPlaces( 'lookup', { id: option.id, fl: 'id,centroide_rd' }, signal );
-	const point = docs.find( doc => doc.id === option.id )?.centroide_rd;
+	const { docs } = await getPlaces( 'lookup', {
+		id: option.id, fl: 'id,centroide_rd,boundingbox_rd,geometrie_rd,adresseerbaarobject_id'
+	}, signal );
+	const place = docs.find( doc => doc.id === option.id );
+	const bounds = getWktBounds( place?.boundingbox_rd ) || getWktBounds( place?.geometrie_rd );
+	const outline = option.type === 'adres' ? null : getWktPolygon( place?.geometrie_rd );
+	const details = { ...( bounds && { bounds } ), ...( outline && { outline } ) };
+	const point = place?.centroide_rd;
 	const coords = typeof point === 'string' && /^POINT\s*\(\s*([^\s()]+)\s+([^\s()]+)\s*\)$/i.exec( point );
+	if ( ! coords && bounds ) {
+
+		const [ west, south, east, north ] = bounds;
+		return { rd_x: ( west + east ) / 2, rd_y: ( south + north ) / 2, ...details };
+
+	}
 	if ( ! coords ) throw new Error( 'Missing PDOK location' );
 	const rd_x = Number( coords[ 1 ] );
 	const rd_y = Number( coords[ 2 ] );
 	if ( ! Number.isFinite( rd_x ) || ! Number.isFinite( rd_y ) ) throw new Error( 'Invalid PDOK location' );
-	return { rd_x, rd_y };
+	const footprint = option.type === 'adres' ? await getAddressFootprint( place.adresseerbaarobject_id, signal ) : {};
+	return { rd_x, rd_y, ...details, ...footprint };
 
 }

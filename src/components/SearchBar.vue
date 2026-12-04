@@ -50,6 +50,9 @@
               class="input"
               role="combobox"
               autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
               aria-autocomplete="list"
               aria-describedby="viewer-search-hint"
               aria-controls="viewer-search-results"
@@ -317,9 +320,11 @@ export default {
 		},
 		confirmActive( event ) {
 
-			if ( event.isComposing || ! this.activeOption ) return;
+			if ( event.isComposing || this.isWaiting || ! this.expanded ) return;
+			const option = this.activeOption || ( this.options.length === 1 ? this.options[ 0 ] : null );
+			if ( ! option ) return;
 			event.preventDefault();
-			this.selectPlace( this.activeOption );
+			this.selectPlace( option );
 
 		},
 		escapeSearch() {

@@ -45,9 +45,15 @@ export function lngLatToRd( lng, lat ) {
 
 }
 
+export function rdToLngLat( x, y ) {
+
+	return rdProjection.forward( [ x, y ] );
+
+}
+
 export function rdToCartographic( x, y ) {
 
-	const [ lon, lat ] = rdProjection.forward( [ x, y ] );
+	const [ lon, lat ] = rdToLngLat( x, y );
 	return {
 		lat: MathUtils.degToRad( lat ),
 		lon: MathUtils.degToRad( lon )

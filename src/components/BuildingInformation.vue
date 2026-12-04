@@ -3,6 +3,7 @@
     v-show="show"
     id="building-info"
     class="field has-addons"
+    :class="{ 'search-building': building.source === 'search' }"
   >
     <b-dropdown
       ref="attributes"
@@ -251,6 +252,24 @@ export default {
 #building-info .table-container {
 	max-height: 350px;
 	overflow: auto;
+}
+
+#building-info.search-building .dropdown-menu {
+	max-height: 22vh;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+#building-info.search-building .table-container {
+	max-height: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+	#building-info.search-building .dropdown-menu {
+		width: 28vw;
+		min-width: 0;
+		max-height: 45vh;
+	}
 }
 
 @media screen and (max-width: 768px) {
