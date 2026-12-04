@@ -34,7 +34,7 @@
     "sass-loader": "^17.0.0",
     "three": "0.185.1",
     "tweakpane": "^1.6.1",
-    "vimoc": "github:3DGI/vimoc#611d4f5ceeca1b75d793e913d6d0748625fa0504",
+    "vimoc": "github:3DGI/vimoc#1bf9fac301d5ccb03f201c56e8289e1de7a77b1c",
     "vue": "^2.6.11",
     "vue-i18n": "^8.22.2",
     "vue-inline-svg": "^2.0.0",

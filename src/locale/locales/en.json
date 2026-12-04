@@ -45,6 +45,7 @@
   "SearchBar": {
     "search": "Search the map",
     "close": "Close search",
+    "clear": "Clear search",
     "hint": "Enter an address, postcode, place, or BAG ID.",
     "loading": "Searching…",
     "locating": "Locating result…",

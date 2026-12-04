@@ -16,6 +16,7 @@
 import { MapTilesViewer } from 'vimoc/maplibre/3dtiles';
 import { bgLayer } from '@geo-frontend/nlmaps-maplibre';
 import { Vector3 } from 'three';
+import mapPin from '@/assets/map-pin.svg';
 import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
@@ -128,6 +129,7 @@ export default {
 			locale: this.$route.params.locale,
 			initialCamera: rdCameraToLngLat( this.$route.query ),
 			initialMapView: { center: [ 5.3876389, 52.1561606 ], zoom: 7, pitch: 45 },
+			markerUrl: mapPin,
 			debugContainer: process.env.NODE_ENV === 'development' ? document.getElementById( 'debug-panel' ) : null,
 			config: {
 				mapStyleUrl: appConfig.mapStyleUrl,
