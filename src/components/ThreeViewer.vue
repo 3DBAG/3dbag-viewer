@@ -201,6 +201,14 @@ export default {
 			return this.viewer.selectFeature( ( { attributes } ) => normalizePandId( attributes.identificatie ) === pandId );
 
 		},
+		clearSelection() {
+
+			if ( ! this.viewer ) return;
+			this.viewer.clearSelection();
+			this.viewer.requestRender();
+			this.$emit( 'object-picked', undefined );
+
+		},
 		cancelBuildingSelection() {
 
 			this.viewer?.cancelFeatureSelection();

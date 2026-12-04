@@ -422,6 +422,7 @@ export default {
 			this.cancelBuildingSearch();
 			const viewer = this.$refs.threeviewer;
 			if ( ! viewer ) return;
+			viewer.clearSelection();
 			const { pandId, outline } = location;
 			const search = {};
 			this.buildingSearch = search;
