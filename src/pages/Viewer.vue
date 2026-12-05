@@ -40,6 +40,7 @@
         v-if="showLocationBox"
         id="locationbox"
         class="box"
+        role="status"
         @click="toggleLocationBox"
       >
         {{ locationBoxText }}
@@ -54,13 +55,6 @@
       @close-info="showBuildingInfo = false"
       @report-data="getReportDataIssuePathWithId( pickedBuilding.attributes.identificatie )"
     />
-    <div
-      v-if="buildingSearchStatus"
-      class="building-search-status"
-      role="status"
-    >
-      {{ $t('SearchBar.' + buildingSearchStatus) }}
-    </div>
     <ThreeViewer
       v-if="tilesUrl"
       ref="threeviewer"
@@ -171,8 +165,7 @@ export default {
 				}
 			},
 
-			showLocationBox: false,
-			locationBoxText: "",
+			viewerNoticeText: "",
 
 			lods: getLodOptions( versionData ),
 			locations: this.$root.$data.viewerLocations,
@@ -201,6 +194,17 @@ export default {
 
 			return getViewerSelection( this.$route.query, this.basemaps, this.lods,
 				this.$root.$data.settings.defaultBasemap, getDefaultLod( this.BAG3DVersionData ) );
+
+		},
+		locationBoxText() {
+
+			if ( this.buildingSearchStatus ) return this.$t( 'SearchBar.' + this.buildingSearchStatus );
+			return this.viewerNoticeText;
+
+		},
+		showLocationBox() {
+
+			return Boolean( this.locationBoxText );
 
 		},
 		basemapPreset: {
@@ -403,9 +407,14 @@ export default {
 
 		onViewerNotice( notice ) {
 
-			this.showLocationBox = notice.visible;
-			if ( notice.text ) this.locationBoxText = notice.text;
-			if ( notice.key ) this.locationBoxText = this.$t( notice.key );
+			if ( ! notice.visible ) {
+
+				this.viewerNoticeText = '';
+				return;
+
+			}
+			if ( notice.text ) this.viewerNoticeText = notice.text;
+			if ( notice.key ) this.viewerNoticeText = this.$t( notice.key );
 
 		},
 
@@ -486,7 +495,8 @@ export default {
 
 		toggleLocationBox: function () {
 
-			this.showLocationBox = ! this.showLocationBox;
+			this.viewerNoticeText = '';
+			this.buildingSearchStatus = '';
 
 		}
 
@@ -546,22 +556,11 @@ export default {
 	border-radius: 0.25rem;
 	transform: translate(-50%, -50%);
 }
-.building-search-status {
-	position: absolute;
-	top: 3.5rem;
-	left: 0.5rem;
-	z-index: 2;
-	max-width: calc(100% - 1rem);
-	padding: 0.5rem 0.75rem;
-	border-radius: 0.25rem;
-	background: rgba(255,255,255,0.95);
-}
 #locationbox {
 	z-index: 2;
 	text-align: center;
-	position: relative;
 	bottom: 2rem;
-	padding: 0.5rem;
+	padding: 0.5rem 0.75rem;
 	background: rgba(255,255,255,0.8);
 	border: 0;
 	transition: opacity 0.3s;
@@ -571,6 +570,7 @@ export default {
 	margin-left: auto;
 	margin-right: auto;
 	width: fit-content;
+	max-width: calc(100% - 1rem);
 }
 #attribute-legend {
 	position: absolute;
