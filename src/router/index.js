@@ -92,12 +92,7 @@ router.beforeEach( ( to, from, next )=> {
 	if ( Object.keys( from.query ).length != 0 ) {
 
 		const query = { ...from.query };
-		if ( from.name === 'Viewer' ) {
-
-			delete query.download;
-			delete query.tid;
-
-		}
+		if ( from.name === 'Viewer' ) delete query.download;
 		previousQuery[ from.name ] = query;
 
 	}

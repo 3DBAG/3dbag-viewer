@@ -28,6 +28,23 @@ import { getSearchCamera } from '@/utils/searchCamera';
 
 const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter( Boolean );
 
+class PaddedMapTilesViewer extends MapTilesViewer {
+
+	updateTilesetBoundary() {
+
+		super.updateTilesetBoundary();
+		const boundary = this.tilesetBoundary?.features.find( feature => feature.properties.kind === 'boundary' );
+		if ( ! boundary ) return;
+		const [[ west, south ], , [ east, north ]] = boundary.geometry.coordinates;
+		// Leave room to zoom out and pan the dataset above the download sheet.
+		const padLng = ( east - west ) / 2;
+		const padLat = ( north - south ) / 2;
+		this.map.setMaxBounds( [[ west - padLng, south - padLat ], [ east + padLng, north + padLat ]] );
+
+	}
+
+}
+
 export default {
 	name: 'ThreeViewer',
 	components: { SearchOutline },
@@ -136,8 +153,9 @@ export default {
 	},
 	mounted() {
 
-		this.viewer = new MapTilesViewer( this.$el, {
+		this.viewer = new PaddedMapTilesViewer( this.$el, {
 			tilesUrl: this.tilesUrl,
+			constrainToTileset: false,
 			minTilesZoom: 13,
 			basemapPreset: this.basemapPreset,
 			basemapStyles: {

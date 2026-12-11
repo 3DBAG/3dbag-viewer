@@ -233,7 +233,6 @@ export default {
 			if ( this.currentRouteName !== 'Viewer' ) return {};
 			const query = { ...this.$route.query };
 			delete query.download;
-			delete query.tid;
 			return query;
 
 		}

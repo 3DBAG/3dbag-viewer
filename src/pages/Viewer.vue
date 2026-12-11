@@ -409,10 +409,17 @@ export default {
 		updateDownloadQuery( tab, tid ) {
 
 			const query = { ...this.$route.query };
-			if ( tab ) query.download = tab;
-			else delete query.download;
-			if ( tab && tid ) query.tid = tid;
-			else delete query.tid;
+			if ( tab ) {
+
+				query.download = tab;
+				if ( tid ) query.tid = tid;
+				else delete query.tid;
+
+			} else {
+
+				delete query.download;
+
+			}
 			this.$router.replace( { query } ).catch( () => {} );
 
 		},
