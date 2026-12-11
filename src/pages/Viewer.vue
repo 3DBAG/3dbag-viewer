@@ -6,7 +6,6 @@
     <section
       v-if="tilesUrl"
       id="map-options"
-      class="field has-addons"
     >
       <DropDownSelector
         v-model="basemapPreset"
@@ -26,7 +25,7 @@
         :options="colormapSelectorOptions"
       />
       <search-bar
-        @search-open="cancelBuildingSearch"
+        @search-start="cancelBuildingSearch"
         @select-place="moveToPlace"
       />
       <Compass
@@ -523,14 +522,13 @@ export default {
 
 #map-options {
 	position: absolute;
-	z-index: 3;
-	margin: 0px;
-	top: 0.5rem;
-	margin: 0 0.5rem;
-}
-
-#map-options:has(.viewer-search-modal) {
 	z-index: 4;
+	top: 0.5rem;
+	left: 0.5rem;
+	display: flex;
+	align-items: flex-start;
+	gap: 0.25rem;
+	max-width: calc(100% - 1rem);
 }
 
 #viewer {
@@ -613,6 +611,13 @@ export default {
 	#attribute-legend {
 		bottom: calc(var(--attribution-clearance, 3rem) + 3.25rem);
 		max-width: calc(100vw - 1rem);
+	}
+}
+
+@media screen and (max-width: 480px) {
+	#map-options {
+		width: calc(100% - 1rem);
+		flex-wrap: wrap;
 	}
 }
 </style>

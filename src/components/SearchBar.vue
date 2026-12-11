@@ -1,189 +1,157 @@
 <template>
-  <div class="control">
-    <b-button
-      ref="trigger"
-      icon-left="magnify"
-      class="is-primary"
-      :aria-label="$t('SearchBar.search')"
-      @click="isModalActive = true"
+  <section
+    class="viewer-search"
+    @focusout="onFocusOut"
+    @keydown.esc="escapeSearch"
+  >
+    <label
+      id="viewer-search-label"
+      class="is-sr-only"
+      for="viewer-search-input"
+    >{{ $t('SearchBar.search') }}</label>
+    <p
+      id="viewer-search-hint"
+      class="is-sr-only"
     >
-      <span class="is-hidden-mobile">{{ $t('SearchBar.search') }}</span>
-    </b-button>
-
-    <b-modal
-      v-model="isModalActive"
-      aria-role="dialog"
-      aria-modal
-      aria-labelledby="viewer-search-label"
-      custom-class="viewer-search-modal"
-      custom-content-class="viewer-search-content"
-      width="min(520px, calc(100% - 1.5rem))"
-      :can-cancel="['outside']"
-      trap-focus
-      @after-enter="focusInput"
-      @after-leave="restoreFocus"
+      {{ $t('SearchBar.hint') }}
+    </p>
+    <div
+      class="control has-icons-left viewer-search-field"
+      :class="{ 'has-icons-right': query, 'is-loading': isWaiting }"
     >
-      <section
-        class="viewer-search"
-        @keydown.esc.stop.prevent="escapeSearch"
+      <input
+        id="viewer-search-input"
+        ref="input"
+        class="input viewer-search-input"
+        role="combobox"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+        spellcheck="false"
+        :placeholder="$t('SearchBar.hint')"
+        aria-autocomplete="list"
+        aria-describedby="viewer-search-hint"
+        aria-controls="viewer-search-results"
+        :aria-expanded="String(expanded)"
+        :aria-activedescendant="activeId"
+        :value="query"
+        @focus="openResults"
+        @click="openResults"
+        @input="onInput"
+        @compositionend="onInput"
+        @keydown.down="moveActive($event, 1)"
+        @keydown.up="moveActive($event, -1)"
+        @keydown.enter="confirmActive"
       >
-        <header class="viewer-search-header">
-          <label
-            id="viewer-search-label"
-            class="viewer-search-title"
-            for="viewer-search-input"
-          >{{ $t('SearchBar.search') }}</label>
-          <button
-            type="button"
-            class="delete"
-            :aria-label="$t('SearchBar.close')"
-            @click="isModalActive = false"
-          />
-        </header>
-        <div class="viewer-search-bar">
+      <span class="icon is-left viewer-search-leading">
+        <b-icon
+          icon="magnify"
+          size="is-small"
+          aria-hidden="true"
+        />
+      </span>
+      <button
+        v-if="query && ! isWaiting"
+        type="button"
+        class="icon is-right viewer-search-clear"
+        :aria-label="$t('SearchBar.clear')"
+        @mousedown.prevent
+        @click="clearQuery(true)"
+      >
+        <b-icon
+          icon="close-circle"
+          size="is-small"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+    <div
+      v-show="showResults"
+      class="viewer-search-panel"
+    >
+      <div
+        v-show="expanded"
+        id="viewer-search-results"
+        class="viewer-search-results"
+        role="listbox"
+        tabindex="-1"
+        :aria-busy="String(isWaiting)"
+        aria-labelledby="viewer-search-label"
+      >
+        <div
+          v-for="group in groups"
+          :key="group.type"
+          class="viewer-search-section"
+          role="group"
+          :aria-labelledby="'viewer-search-group-' + group.type"
+        >
           <div
-            class="control has-icons-left has-icons-right viewer-search-field"
-            :class="{ 'is-loading': isWaiting }"
+            :id="'viewer-search-group-' + group.type"
+            class="viewer-search-group"
           >
-            <input
-              id="viewer-search-input"
-              ref="input"
-              class="input viewer-search-input"
-              role="combobox"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-              :placeholder="$t('SearchBar.hint')"
-              aria-autocomplete="list"
-              aria-describedby="viewer-search-hint"
-              aria-controls="viewer-search-results"
-              :aria-expanded="String(expanded)"
-              :aria-activedescendant="activeId"
-              :value="query"
-              @input="onInput"
-              @compositionend="onInput"
-              @keydown.down="moveActive($event, 1)"
-              @keydown.up="moveActive($event, -1)"
-              @keydown.enter="confirmActive"
+            {{ $t('SearchBar.groups.' + group.type) }}
+          </div>
+          <div
+            v-for="option in group.options"
+            :id="optionId(option)"
+            :key="option.id"
+            class="viewer-search-option"
+            role="option"
+            :aria-disabled="isWaiting ? 'true' : undefined"
+            :aria-selected="String(activeOption === option)"
+            @mousedown.prevent
+            @click="selectPlace(option)"
+          >
+            <span
+              class="viewer-search-option-icon"
+              aria-hidden="true"
             >
-            <span class="icon is-left viewer-search-leading">
               <b-icon
-                icon="magnify"
+                :icon="groupIcon(option.type)"
                 size="is-small"
-                aria-hidden="true"
               />
             </span>
-            <button
-              v-if="query && ! isWaiting"
-              type="button"
-              class="icon is-right viewer-search-clear"
-              :aria-label="$t('SearchBar.clear')"
-              @mousedown.prevent
-              @click="clearQuery"
+            <span class="viewer-search-option-label">{{ option.label }}</span>
+            <span
+              class="viewer-search-option-arrow"
+              aria-hidden="true"
             >
               <b-icon
-                icon="close-circle"
+                icon="chevron-right"
                 size="is-small"
-                aria-hidden="true"
               />
-            </button>
-          </div>
-          <p
-            id="viewer-search-hint"
-            class="viewer-search-hint"
-            :class="{ 'is-sr-only': expanded }"
-          >
-            {{ $t('SearchBar.hint') }}
-          </p>
-        </div>
-
-        <div
-          v-show="expanded"
-          id="viewer-search-results"
-          class="viewer-search-results"
-          role="listbox"
-          :aria-busy="String(isWaiting)"
-          aria-labelledby="viewer-search-label"
-        >
-          <div
-            v-for="group in groups"
-            :key="group.type"
-            class="viewer-search-section"
-            role="group"
-            :aria-labelledby="'viewer-search-group-' + group.type"
-          >
-            <div
-              :id="'viewer-search-group-' + group.type"
-              class="viewer-search-group"
-            >
-              {{ $t('SearchBar.groups.' + group.type) }}
-            </div>
-            <div
-              v-for="option in group.options"
-              :id="optionId(option)"
-              :key="option.id"
-              class="viewer-search-option"
-              role="option"
-              :aria-disabled="isWaiting ? 'true' : undefined"
-              :aria-selected="String(activeOption === option)"
-              @mousedown.prevent
-              @click="selectPlace(option)"
-            >
-              <span
-                class="viewer-search-option-icon"
-                aria-hidden="true"
-              >
-                <b-icon
-                  :icon="groupIcon(option.type)"
-                  size="is-small"
-                />
-              </span>
-              <span class="viewer-search-option-label">{{ option.label }}</span>
-              <span
-                class="viewer-search-option-arrow"
-                aria-hidden="true"
-              >
-                <b-icon
-                  icon="chevron-right"
-                  size="is-small"
-                />
-              </span>
-            </div>
+            </span>
           </div>
         </div>
+      </div>
 
-        <div
-          class="viewer-search-footer"
-          :class="{
-            'is-empty': ! statusMessage && status !== 'error',
-            'is-error': status === 'error'
-          }"
+      <div
+        class="viewer-search-footer"
+        :class="{ 'is-error': status === 'error' }"
+      >
+        <p
+          class="viewer-search-status"
+          role="status"
         >
-          <p
-            class="viewer-search-status"
-            role="status"
-          >
-            <b-icon
-              v-if="status === 'error'"
-              icon="alert-circle-outline"
-              size="is-small"
-              aria-hidden="true"
-            />
-            <span>{{ statusMessage }}</span>
-          </p>
-          <button
+          <b-icon
             v-if="status === 'error'"
-            type="button"
-            class="button is-small is-primary is-outlined"
-            @click="retry"
-          >
-            {{ $t('SearchBar.retry') }}
-          </button>
-        </div>
-      </section>
-    </b-modal>
-  </div>
+            icon="alert-circle-outline"
+            size="is-small"
+            aria-hidden="true"
+          />
+          <span>{{ statusMessage }}</span>
+        </p>
+        <button
+          v-if="status === 'error'"
+          type="button"
+          class="button is-small is-primary is-outlined"
+          @click="retry"
+        >
+          {{ $t('SearchBar.retry') }}
+        </button>
+      </div>
+    </div>
+  </section>
 </template>
 
 <script>
@@ -207,8 +175,7 @@ export default {
 			results: [],
 			status: '',
 			activeIndex: - 1,
-			showResults: false,
-			isModalActive: false
+			showResults: false
 		};
 
 	},
@@ -250,27 +217,14 @@ export default {
 
 		}
 	},
-	watch: {
-		isModalActive( open ) {
+	mounted() {
 
-			if ( open ) {
+		document.addEventListener( 'pointerdown', this.onPointerDown, true );
 
-				this.$emit( 'search-open' );
-				return;
-
-			}
-
-			this.cancelRequest();
-			this.query = '';
-			this.results = [];
-			this.showResults = false;
-			this.activeIndex = - 1;
-			this.status = '';
-
-		}
 	},
 	beforeDestroy() {
 
+		document.removeEventListener( 'pointerdown', this.onPointerDown, true );
 		this.cancelRequest();
 
 	},
@@ -280,9 +234,25 @@ export default {
 			this.$refs.input?.focus();
 
 		},
-		restoreFocus() {
+		onPointerDown( event ) {
 
-			this.$refs.trigger?.$el.focus();
+			if ( ! this.$el.contains( event.target ) ) this.dismissResults();
+
+		},
+		onFocusOut( event ) {
+
+			if ( ! this.$el.contains( event.relatedTarget ) ) this.dismissResults();
+
+		},
+		openResults() {
+
+			this.showResults = Boolean( this.status );
+
+		},
+		dismissResults() {
+
+			this.showResults = false;
+			this.activeIndex = - 1;
 
 		},
 		optionId( option ) {
@@ -295,15 +265,14 @@ export default {
 			return GROUP_ICONS[ type ] || 'map-marker';
 
 		},
-		clearQuery() {
+		clearQuery( focus = false ) {
 
 			this.cancelRequest();
 			this.query = '';
 			this.results = [];
-			this.showResults = false;
-			this.activeIndex = - 1;
 			this.status = '';
-			this.focusInput();
+			this.dismissResults();
+			if ( focus ) this.focusInput();
 
 		},
 		cancelRequest() {
@@ -324,7 +293,12 @@ export default {
 			if ( ! canSearch || ! this.expanded ) this.results = [];
 			this.showResults = canSearch;
 			this.status = canSearch ? 'loading' : '';
-			if ( canSearch ) this.searchTimer = setTimeout( this.search, 300 );
+			if ( canSearch ) {
+
+				this.$emit( 'search-start' );
+				this.searchTimer = setTimeout( this.search, 300 );
+
+			}
 
 		},
 		async runRequest( action, onSuccess, failedOption = null ) {
@@ -336,11 +310,11 @@ export default {
 			try {
 
 				const result = await action( request.signal );
-				if ( ! request.signal.aborted && this.isModalActive ) onSuccess( result );
+				if ( ! request.signal.aborted ) onSuccess( result );
 
 			} catch ( error ) {
 
-				if ( request.signal.aborted || ! this.isModalActive ) return;
+				if ( request.signal.aborted ) return;
 				if ( ! failedOption ) this.results = [];
 				this.failedOption = failedOption;
 				this.status = 'error';
@@ -368,8 +342,8 @@ export default {
 			if ( this.isWaiting || ! this.options.includes( option ) ) return;
 			return this.runRequest( signal => resolvePdokPlace( option, signal ), result => {
 
+				this.clearQuery();
 				this.$emit( 'select-place', result );
-				this.isModalActive = false;
 
 			}, option );
 
@@ -409,22 +383,17 @@ export default {
 			this.selectPlace( option );
 
 		},
-		escapeSearch() {
+		escapeSearch( event ) {
 
-			if ( this.expanded ) {
+			if ( event.isComposing || ! this.showResults ) return;
+			event.preventDefault();
+			event.stopPropagation();
+			if ( this.$refs.input !== document.activeElement ) this.focusInput();
+			this.dismissResults();
+			if ( this.status === 'locating' ) {
 
-				this.showResults = false;
-				this.activeIndex = - 1;
-				if ( this.status === 'locating' ) {
-
-					this.cancelRequest();
-					this.status = 'ready';
-
-				}
-
-			} else {
-
-				this.isModalActive = false;
+				this.cancelRequest();
+				this.status = 'ready';
 
 			}
 
@@ -434,50 +403,22 @@ export default {
 </script>
 
 <style scoped>
-.viewer-search-modal {
-  justify-content: flex-start;
-  padding: clamp(1.5rem, 9vh, 6rem) 0;
-}
-
-.viewer-search-modal ::v-deep .viewer-search-content {
-  display: flex;
-  flex-direction: column;
-  max-height: 100%;
-  overflow: visible;
-}
-
 .viewer-search {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+  position: relative;
+  width: 22rem;
+  min-width: 0;
+}
+
+.viewer-search-panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.25rem);
+  inset-inline: 0;
   overflow: hidden;
-  text-align: left;
   background: #ffffff;
-  border-radius: 0.75rem;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.08);
-}
-
-.viewer-search-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-  padding: 0.8rem 1rem 0.75rem;
-  background: #2c3e50;
-  color: #ffffff;
-}
-
-.viewer-search-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: inherit;
-}
-
-.viewer-search-bar {
-  flex-shrink: 0;
-  padding: 0.9rem 1rem 0.75rem;
-  background: #ffffff;
+  border: 1px solid #d6dde6;
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
 }
 
 .viewer-search-field.is-loading::after {
@@ -486,18 +427,15 @@ export default {
 }
 
 .viewer-search-input {
-  height: 2.75rem;
   border-color: #d6dde6;
-  border-radius: 0.5rem;
-  background: #f8fafc;
   color: #1e293b;
-  font-size: 0.95rem;
   box-shadow: none;
   transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .viewer-search-input::placeholder {
-  color: #94a3b8;
+  color: #64748b;
+  text-overflow: ellipsis;
 }
 
 .viewer-search-input:focus {
@@ -507,12 +445,10 @@ export default {
 }
 
 .viewer-search-field.has-icons-left .viewer-search-leading {
-  height: 2.75rem;
   color: #64748b;
 }
 
 .viewer-search-field.has-icons-right .viewer-search-clear {
-  height: 2.75rem;
   border: 0;
   background: transparent;
   color: #94a3b8;
@@ -524,16 +460,10 @@ export default {
   color: #475569;
 }
 
-.viewer-search-hint {
-  margin-top: 0.45rem;
-  font-size: 0.78rem;
-  color: #64748b;
-}
-
 .viewer-search-results {
+  max-height: min(20rem, 45vh);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-top: 1px solid #e2e8f0;
   background: #ffffff;
 }
 
@@ -561,6 +491,7 @@ export default {
   gap: 0.75rem;
   min-height: 2.85rem;
   padding: 0.5rem 1rem;
+  scroll-margin-top: 2rem;
   color: #1e293b;
   cursor: pointer;
   transition: background-color 110ms ease, color 110ms ease;
@@ -626,17 +557,9 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  flex-shrink: 0;
   padding: 0.55rem 1rem;
   background: #f8fafc;
   border-top: 1px solid #eef2f6;
-}
-
-.viewer-search-footer.is-empty {
-  height: 0;
-  padding: 0;
-  border-top: 0;
-  overflow: hidden;
 }
 
 .viewer-search-status {
@@ -649,5 +572,11 @@ export default {
 
 .viewer-search-footer.is-error .viewer-search-status {
   color: #da2a2a;
+}
+
+@media screen and (max-width: 480px) {
+  .viewer-search {
+    flex: 1 1 calc(100% - 3.25rem);
+  }
 }
 </style>
