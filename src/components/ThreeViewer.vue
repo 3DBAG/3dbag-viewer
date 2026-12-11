@@ -196,7 +196,8 @@ export default {
 		if ( this.viewer.debugContainer ) {
 
 			this.tileIndexDebugControl = new TileIndexDebugControl( this.viewer,
-				enabled => this.setTileIndexMode( this.tileIndexEnabled || enabled ) );
+				enabled => this.setTileIndexMode( this.tileIndexEnabled || enabled ),
+				colors => this.tileIndexOverlay.setColors( colors ) );
 
 		}
 		this.setTileIndexMode( this.tileIndexEnabled );

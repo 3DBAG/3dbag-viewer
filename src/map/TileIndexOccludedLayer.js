@@ -1,4 +1,5 @@
 export const TILE_INDEX_OCCLUDED_LAYER_ID = '3dbag-tile-index-occluded';
+export const DEFAULT_TILE_INDEX_COLORS = { boundaryColor: '#6a94bf', highlightColor: '#224d7c' };
 
 const EARTH_CIRCUMFERENCE = 2 * Math.PI * 6371008.8;
 const OCCLUDED_LINE_OPACITY = 0.18;
@@ -9,8 +10,6 @@ const FLOATS_PER_VERTEX = 8;
 const VERTICES_PER_SEGMENT = 6;
 const QUAD_CORNERS = [[ 0, - 1 ], [ 0, 1 ], [ 1, 1 ], [ 0, - 1 ], [ 1, 1 ], [ 1, - 1 ]];
 
-const REGULAR_COLOR = [ 64 / 255, 86 / 255, 108 / 255, OCCLUDED_LINE_OPACITY ];
-const SELECTED_COLOR = [ 1, 230 / 255, 0, OCCLUDED_LINE_OPACITY ];
 const REGULAR_LINE_WIDTH = 2;
 const SELECTED_LINE_WIDTH = 5;
 
@@ -284,6 +283,13 @@ function translateMatrix64( mainMatrix, [ ox, oy, oz ] ) {
 
 }
 
+function occludedColor( hex ) {
+
+	const rgb = Number.parseInt( hex.slice( 1 ), 16 );
+	return [ ( rgb >> 16 ) / 255, ( ( rgb >> 8 ) & 255 ) / 255, ( rgb & 255 ) / 255, OCCLUDED_LINE_OPACITY ];
+
+}
+
 export class TileIndexOccludedLayer {
 
 	constructor() {
@@ -302,6 +308,13 @@ export class TileIndexOccludedLayer {
 		this.features = [];
 		this.selectedTileId = null;
 		this.dirty = true;
+		this.setColors( DEFAULT_TILE_INDEX_COLORS );
+
+	}
+	setColors( { boundaryColor, highlightColor } ) {
+
+		this.regularColor = occludedColor( boundaryColor );
+		this.selectedColor = occludedColor( highlightColor );
 
 	}
 	setData( features, selectedTileId ) {
@@ -418,8 +431,8 @@ export class TileIndexOccludedLayer {
 		gl.enable( gl.POLYGON_OFFSET_FILL );
 		gl.polygonOffset( - 4, - 32 );
 
-		this.drawBuffer( gl, this.regularBuffer, this.regularVertexCount, REGULAR_COLOR, REGULAR_LINE_WIDTH, pixelRatio );
-		this.drawBuffer( gl, this.selectedBuffer, this.selectedVertexCount, SELECTED_COLOR, SELECTED_LINE_WIDTH, pixelRatio );
+		this.drawBuffer( gl, this.regularBuffer, this.regularVertexCount, this.regularColor, REGULAR_LINE_WIDTH, pixelRatio );
+		this.drawBuffer( gl, this.selectedBuffer, this.selectedVertexCount, this.selectedColor, SELECTED_LINE_WIDTH, pixelRatio );
 
 		gl.disable( gl.POLYGON_OFFSET_FILL );
 

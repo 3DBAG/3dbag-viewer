@@ -52,6 +52,7 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null ) {
 
 		},
 		moveLayer: ( id, beforeId ) => insertLayer( id, beforeId ),
+		setPaintProperty: jest.fn(),
 		setFeatureState: jest.fn(),
 		removeFeatureState: jest.fn(),
 		getTerrain: () => null,
@@ -138,6 +139,30 @@ it( 'picks tiles from map clicks in tile mode and clears the highlight above the
 	listeners.click( { ...event, point: { x: 20, y: 5 } } );
 	expect( picked ).toHaveBeenLastCalledWith( null );
 	expect( map.removeFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/4' }, 'selected' );
+
+} );
+
+it( 'updates the draped and occluded colors and retains them when the overlay is hidden', () => {
+
+	const { overlay, map, layers } = setup();
+	overlay.loadTileIndex = jest.fn();
+	map.getTerrain = () => ( { source: 'dem' } );
+	overlay.tileIndexData = { features: [ { properties: { tile_id: '1/2/3' } } ] };
+	overlay.setTileIndexVisibility( true );
+	const colors = { boundaryColor: '#0000ff', highlightColor: '#ff0000' };
+	overlay.setColors( colors );
+	expect( map.setPaintProperty.mock.calls ).toEqual( [
+		[ '3dbag-tile-index-selected-fill', 'fill-color', colors.highlightColor ],
+		[ '3dbag-tile-index', 'line-color', colors.boundaryColor ],
+		[ '3dbag-tile-index-selected-line', 'line-color', colors.highlightColor ]
+	] );
+	expect( map.setFeatureState ).toHaveBeenCalledWith( { source: '3dbag-tile-index-source', id: '1/2/3' }, colors );
+	expect( overlay.occludedLayer.regularColor.slice( 0, 3 ) ).toEqual( [ 0, 0, 1 ] );
+	expect( overlay.occludedLayer.selectedColor.slice( 0, 3 ) ).toEqual( [ 1, 0, 0 ] );
+	overlay.setTileIndexVisibility( false );
+	overlay.setTileIndexVisibility( true );
+	expect( layers[ '3dbag-tile-index' ].paint[ 'line-color' ] ).toBe( colors.boundaryColor );
+	expect( layers[ '3dbag-tile-index-selected-fill' ].paint[ 'fill-color' ] ).toBe( colors.highlightColor );
 
 } );
 

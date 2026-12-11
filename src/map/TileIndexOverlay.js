@@ -1,4 +1,4 @@
-import { TILE_INDEX_OCCLUDED_LAYER_ID, TileIndexOccludedLayer } from '@/map/TileIndexOccludedLayer';
+import { DEFAULT_TILE_INDEX_COLORS, TILE_INDEX_OCCLUDED_LAYER_ID, TileIndexOccludedLayer } from '@/map/TileIndexOccludedLayer';
 import { lngLatToRd, rdToLngLat } from '@/utils/globeCoordinates';
 
 const TILE_INDEX_SOURCE_ID = '3dbag-tile-index-source';
@@ -13,17 +13,31 @@ const DRAPED_LAYERS = [
 	{
 		id: TILE_INDEX_SELECTED_FILL_LAYER_ID,
 		type: 'fill',
-		paint: { 'fill-color': '#ffe600', 'fill-opacity': [ 'case', IS_SELECTED, 0.22, 0 ] }
+		paint: {
+			'fill-color': DEFAULT_TILE_INDEX_COLORS.highlightColor,
+			'fill-color-transition': { duration: 0 },
+			'fill-opacity': [ 'case', IS_SELECTED, 0.22, 0 ]
+		}
 	},
 	{
 		id: TILE_INDEX_LAYER_ID,
 		type: 'line',
-		paint: { 'line-color': '#40566c', 'line-width': 2, 'line-opacity': 0.9 }
+		paint: {
+			'line-color': DEFAULT_TILE_INDEX_COLORS.boundaryColor,
+			'line-color-transition': { duration: 0 },
+			'line-width': 2,
+			'line-opacity': 0.9
+		}
 	},
 	{
 		id: TILE_INDEX_SELECTED_LINE_LAYER_ID,
 		type: 'line',
-		paint: { 'line-color': '#ffe600', 'line-width': 5, 'line-opacity': [ 'case', IS_SELECTED, 1, 0 ] }
+		paint: {
+			'line-color': DEFAULT_TILE_INDEX_COLORS.highlightColor,
+			'line-color-transition': { duration: 0 },
+			'line-width': 5,
+			'line-opacity': [ 'case', IS_SELECTED, 1, 0 ]
+		}
 	}
 ];
 
@@ -104,6 +118,7 @@ export class TileIndexOverlay {
 		this.onPicked = onPicked;
 		this.modelsLayerId = modelsLayerId;
 		this.occludedLayer = new TileIndexOccludedLayer();
+		this.drapedLayers = DRAPED_LAYERS.map( layer => ( { ...layer, paint: { ...layer.paint } } ) );
 		this.showTileIndex = false;
 		this.tileIndexData = EMPTY_TILE_INDEX;
 		this.tileIndexQueryRect = null;
@@ -166,6 +181,26 @@ export class TileIndexOverlay {
 		this.setTileIndexVisibility( false );
 
 	}
+	setColors( { boundaryColor, highlightColor } ) {
+
+		this.occludedLayer.setColors( { boundaryColor, highlightColor } );
+		for ( const layer of this.drapedLayers ) {
+
+			const property = layer.type + '-color';
+			const color = layer.id === TILE_INDEX_LAYER_ID ? boundaryColor : highlightColor;
+			layer.paint[ property ] = color;
+			if ( this.styleReady && this.map.getLayer( layer.id ) ) this.map.setPaintProperty( layer.id, property, color );
+
+		}
+		// Paint edits alone do not invalidate cached terrain textures in MapLibre.
+		const feature = this.tileIndexData.features[ 0 ];
+		if ( this.styleReady && feature && this.map.getTerrain() && this.map.getLayer( TILE_INDEX_LAYER_ID ) ) {
+
+			this.map.setFeatureState( { source: TILE_INDEX_SOURCE_ID, id: feature.properties.tile_id }, { boundaryColor, highlightColor } );
+
+		}
+
+	}
 	setSelectedTile( tileId ) {
 
 		if ( this.selectedTileId === tileId ) return;
@@ -207,7 +242,7 @@ export class TileIndexOverlay {
 
 			for ( const id of [
 				TILE_INDEX_OCCLUDED_LAYER_ID,
-				...DRAPED_LAYERS.map( layer => layer.id )
+				...this.drapedLayers.map( layer => layer.id )
 			] ) {
 
 				if ( this.map.getLayer( id ) ) this.map.removeLayer( id );
@@ -239,7 +274,7 @@ export class TileIndexOverlay {
 
 		}
 		const beforeModelsId = this.modelsLayerId && this.map.getLayer( this.modelsLayerId ) ? this.modelsLayerId : undefined;
-		for ( const layer of DRAPED_LAYERS ) {
+		for ( const layer of this.drapedLayers ) {
 
 			if ( this.map.getLayer( layer.id ) ) this.map.moveLayer( layer.id, beforeModelsId );
 			else this.map.addLayer( { ...layer, source: TILE_INDEX_SOURCE_ID }, beforeModelsId );
