@@ -14,6 +14,8 @@ const SETTINGS_DEFAULTS = Object.freeze( {
 	cjloupe: false,
 } );
 
+export const DEFAULT_BASEMAP = 'openfreemap';
+
 const LOD_DEFINITIONS = Object.freeze( [
 	{ key: 'lod22', name: 'LoD 2.2', icon: 'home' },
 	{ key: 'lod13', name: 'LoD 1.3', icon: 'home' },
@@ -62,7 +64,7 @@ export function normalizeSettings( manifest = {} ) {
 
 	}, {} );
 	settings.defaultBasemap = [ 'standaard', 'grijs', 'luchtfoto', 'openfreemap' ].includes( configured.defaultBasemap ) ?
-		configured.defaultBasemap : 'standaard';
+		configured.defaultBasemap : DEFAULT_BASEMAP;
 	return settings;
 
 }

@@ -41,9 +41,9 @@ describe( 'manifest configuration', () => {
 
 	it( 'defaults optional root settings off and accepts explicit feature flags', () => {
 
-		expect( normalizeSettings() ).toEqual( { cjloupe: false, defaultBasemap: 'standaard' } );
-		expect( normalizeSettings( { settings: { cjloupe: true } } ) ).toEqual( { cjloupe: true, defaultBasemap: 'standaard' } );
-		expect( normalizeSettings( { settings: { cjloupe: 'true' } } ) ).toEqual( { cjloupe: false, defaultBasemap: 'standaard' } );
+		expect( normalizeSettings() ).toEqual( { cjloupe: false, defaultBasemap: 'openfreemap' } );
+		expect( normalizeSettings( { settings: { cjloupe: true } } ) ).toEqual( { cjloupe: true, defaultBasemap: 'openfreemap' } );
+		expect( normalizeSettings( { settings: { cjloupe: 'true' } } ) ).toEqual( { cjloupe: false, defaultBasemap: 'openfreemap' } );
 
 	} );
 
@@ -77,10 +77,10 @@ describe( 'manifest configuration', () => {
 		}
 		for ( const defaultBasemap of [ undefined, null, '', 'unknown', true, {} ] ) {
 
-			expect( normalizeSettings( { settings: { defaultBasemap } } ).defaultBasemap ).toBe( 'standaard' );
+			expect( normalizeSettings( { settings: { defaultBasemap } } ).defaultBasemap ).toBe( 'openfreemap' );
 
 		}
-		expect( normalizeSettings( { settings: null } ).defaultBasemap ).toBe( 'standaard' );
+		expect( normalizeSettings( { settings: null } ).defaultBasemap ).toBe( 'openfreemap' );
 
 	} );
 

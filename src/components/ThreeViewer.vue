@@ -19,6 +19,7 @@ import { Vector3 } from 'three';
 import mapPin from '@/assets/map-pin.svg';
 import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
+import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
 import { normalizePandId } from '@/utils/pdokSearch';
 import { getSearchCamera } from '@/utils/searchCamera';
@@ -35,7 +36,7 @@ export default {
 		},
 		basemapPreset: {
 			type: String,
-			default: 'standaard',
+			default: DEFAULT_BASEMAP,
 			validator: value => [ 'openfreemap', 'standaard', 'grijs', 'luchtfoto' ].includes( value )
 		},
 		colormap: {
@@ -137,6 +138,7 @@ export default {
 				terrainEncoding: appConfig.terrainEncoding
 			}
 		} );
+		this.viewer.setMeshColor( '#f2efea' );
 		this.viewer.on( 'tiles-error', error => this.tilesError = error );
 		this.viewer.on( 'object-picked', value => {
 
