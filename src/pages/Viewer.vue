@@ -46,19 +46,20 @@
       </div>
     </transition>
     <BuildingInformation
-      :building="selectedFeature"
-      :show="showBuildingInfo"
-      :visible-attributes="pickedTile ? null : visibleAttributes"
-      :documentation-enabled="!pickedTile && menu.documentation"
-      :feedback-enabled="!pickedTile && menu.feedback"
-      @close-info="showBuildingInfo = false"
+      v-if="pickedBuilding"
+      :building="pickedBuilding"
+      :visible-attributes="visibleAttributes"
+      :documentation-enabled="menu.documentation"
+      :feedback-enabled="menu.feedback"
       @report-data="getReportDataIssuePathWithId( pickedBuilding.attributes.identificatie )"
     />
     <ThreeViewer
       v-if="tilesUrl"
       ref="threeviewer"
       :tiles-url="tilesUrl"
-      :tile-index-url="BAG3DVersionData.TILE_INDEX"
+      :tile-index-url="tileIndexUrl"
+      :tile-index-enabled="tileDownloadPicking"
+      :selected-tile-id="selectedDownloadTile"
       :basemap-preset="basemapPreset"
       :colormap="colormap"
       :locations="locations"
@@ -95,6 +96,19 @@
       </div>
     </div>
     <div id="debug-panel" />
+    <transition name="download-sheet">
+      <DownloadView
+        v-if="downloadTab"
+        :tab="downloadTab"
+        :tile-index-url="tileIndexUrl"
+        :tile-formats="tileFormats"
+        :selected-tile="selectedDownloadTile"
+        :tile-attributes="pickedTile && pickedTile.tileID === selectedDownloadTile ? pickedTile.attributes : null"
+        :can-pick-tile="tileDownloadPicking"
+        @tab-change="updateDownloadQuery( $event, selectedDownloadTile )"
+        @close="updateDownloadQuery( null )"
+      />
+    </transition>
   </div>
 </template>
 
@@ -104,6 +118,7 @@ import DropDownSelector from '@/components/DropDownSelector.vue';
 import SearchBar from '@/components/SearchBar.vue';
 import ThreeViewer from '@/components/ThreeViewer.vue';
 import Compass from '@/components/Compass.vue';
+import DownloadView from '@/pages/DownloadView.vue';
 import { appConfig } from '@/config';
 import { getViewerSelection, getViewerQuery } from '@/utils/viewerRoute';
 import {
@@ -116,8 +131,10 @@ import {
 	getColormapConfig,
 	getDefaultLod,
 	getLodOptions,
+	getTileFormats,
 	getTilesetSources,
-	getVisibleAttributes
+	getVisibleAttributes,
+	isDefinedUrl
 } from '@/utils/manifest';
 
 const NO_COLORMAP = '__none__';
@@ -129,6 +146,7 @@ export default {
 	components: {
 		BuildingInformation,
 		DropDownSelector,
+		DownloadView,
 		SearchBar,
 		ThreeViewer,
 		Compass
@@ -136,7 +154,7 @@ export default {
 
 	data() {
 
-		const versionData = this.$root.$data[ 'version_data' ] || {};
+		const versionData = this.$root.$data.version_data;
 		const colormapConfig = getColormapConfig( versionData );
 
 		return {
@@ -144,6 +162,7 @@ export default {
 			config: appConfig,
 			menu: this.$root.$data.menu,
 			BAG3DVersionData: versionData,
+			tileFormats: getTileFormats( versionData ),
 
 			camRotationZ: 0,
 
@@ -172,15 +191,9 @@ export default {
 			locations: this.$root.$data.viewerLocations,
 			visibleAttributes: getVisibleAttributes( versionData ),
 
-			pickedBuilding: {
-
-				featureId: null,
-				attributes: []
-
-			},
+			pickedBuilding: null,
 			pickedTile: null,
 
-			showBuildingInfo: false,
 			buildingSearchStatus: '',
 			colormapConfig,
 			selectedColormap: colormapConfig ? colormapConfig.default : null,
@@ -192,9 +205,29 @@ export default {
 
 	},
 	computed: {
-		selectedFeature() {
+		downloadTab() {
 
-			return this.pickedTile || this.pickedBuilding;
+			const tab = this.$route.query.download;
+			return [ 'tiles', 'webservices', 'other' ].includes( tab ) ? tab : null;
+
+		},
+		tileIndexUrl() {
+
+			const url = this.BAG3DVersionData.TILE_INDEX;
+			return isDefinedUrl( url ) ? url : null;
+
+		},
+		tileDownloadPicking() {
+
+			return this.downloadTab === 'tiles' && Boolean(
+				this.tilesUrl && this.tileIndexUrl && this.tileFormats.length
+			);
+
+		},
+		selectedDownloadTile() {
+
+			const tid = this.$route.query.tid;
+			return this.downloadTab && typeof tid === 'string' && /^\d+-\d+-\d+$/.test( tid ) ? tid : null;
 
 		},
 		viewerSelection() {
@@ -329,6 +362,25 @@ export default {
 
 	watch: {
 
+		async downloadTab( tab, previousTab ) {
+
+			if ( tab && ! previousTab ) {
+
+				this.buildingBeforeDownloads = this.pickedBuilding;
+				return;
+
+			}
+			if ( tab || ! this.buildingBeforeDownloads ) return;
+			const building = this.buildingBeforeDownloads;
+			this.buildingBeforeDownloads = null;
+			await this.$nextTick();
+			if ( ! this.downloadTab && this.pickedBuilding !== building ) {
+
+				this.$refs.threeviewer?.restoreBuildingSelection( building );
+
+			}
+
+		},
 		tilesUrl() {
 
 			this.cancelBuildingSearch();
@@ -354,6 +406,16 @@ export default {
 
 	},
 	methods: {
+		updateDownloadQuery( tab, tid ) {
+
+			const query = { ...this.$route.query };
+			if ( tab ) query.download = tab;
+			else delete query.download;
+			if ( tab && tid ) query.tid = tid;
+			else delete query.tid;
+			this.$router.replace( { query } ).catch( () => {} );
+
+		},
 		updateViewerQuery( changes = {}, replace = false ) {
 
 			const route = this.$router.currentRoute;
@@ -447,7 +509,9 @@ export default {
 
 				await this.$router.push( {
 					path: this.$route.path,
+					hash: this.$route.hash,
 					query: getViewerQuery( {
+						...this.$route.query,
 						...camera,
 						placeMarker: true
 					}, this.viewerSelection )
@@ -462,7 +526,7 @@ export default {
 			await this.$nextTick();
 			if ( this.$refs.threeviewer !== viewer || this.buildingSearch !== search ) return;
 			if ( outline ) viewer.showSearchOutline( outline );
-			if ( ! pandId ) {
+			if ( ! pandId || this.tileDownloadPicking ) {
 
 				this.buildingSearch = null;
 				return;
@@ -474,40 +538,25 @@ export default {
 			if ( this.buildingSearch !== search ) return;
 			this.buildingSearch = null;
 			this.buildingSearchStatus = status === 'unavailable' ? 'buildingUnavailable' : '';
-			if ( status === 'selected' ) viewer.refitSelectedBuilding( location, camera, this.pickedBuilding.featureId );
+			if ( status === 'selected' && this.pickedBuilding ) {
+
+				viewer.refitSelectedBuilding( location, camera, this.pickedBuilding.featureId );
+
+			}
 
 		},
 
-		objectPicked: function ( event ) {
+		objectPicked( building ) {
 
-			if ( event ) {
-
-				this.pickedTile = null;
-				this.pickedBuilding = event;
-				this.showBuildingInfo = true;
-				if ( event.source !== 'search' ) this.cancelBuildingSearch();
-
-			} else {
-
-				this.pickedTile = null;
-				this.showBuildingInfo = false;
-
-			}
+			this.pickedBuilding = building ?? null;
+			if ( building && building.source !== 'search' ) this.cancelBuildingSearch();
 
 		},
 		tilePicked( tile ) {
 
-			if ( tile ) {
-
-				this.pickedTile = tile;
-				this.showBuildingInfo = true;
-
-			} else if ( this.pickedTile ) {
-
-				this.pickedTile = null;
-				this.showBuildingInfo = false;
-
-			}
+			if ( this.downloadTab !== 'tiles' ) return;
+			this.pickedTile = tile;
+			this.updateDownloadQuery( 'tiles', tile?.tileID );
 
 		},
 

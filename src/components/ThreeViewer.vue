@@ -33,6 +33,8 @@ export default {
 	components: { SearchOutline },
 	props: {
 		tileIndexUrl: { type: String, default: null },
+		tileIndexEnabled: Boolean,
+		selectedTileId: { type: String, default: null },
 		tilesUrl: {
 			type: String,
 			default: appConfig.dataUrl + '/v20250903/cesium3dtiles/lod22/tileset.json'
@@ -73,6 +75,16 @@ export default {
 		tileIndexUrl() {
 
 			this.setTileIndexMode( this.tileIndexOverlay.showTileIndex );
+
+		},
+		tileIndexEnabled( enabled ) {
+
+			this.setTileIndexMode( enabled );
+
+		},
+		selectedTileId( id ) {
+
+			if ( this.tileIndexEnabled ) this.tileIndexOverlay.setSelectedTile( id?.replaceAll( '-', '/' ) ?? null );
 
 		},
 		tilesUrl( value ) {
@@ -154,15 +166,25 @@ export default {
 		if ( this.viewer.debugContainer ) {
 
 			this.tileIndexDebugControl = new TileIndexDebugControl( this.viewer,
-				enabled => this.setTileIndexMode( enabled ) );
+				enabled => this.setTileIndexMode( this.tileIndexEnabled || enabled ) );
 
 		}
-		this.setTileIndexMode( false );
+		this.setTileIndexMode( this.tileIndexEnabled );
 		this.viewer.on( 'tiles-error', error => this.tilesError = error );
 		this.viewer.on( 'object-picked', value => {
 
 			if ( this.tileIndexOverlay.showTileIndex ) return;
 			const fromSearch = value?.source === 'programmatic';
+			if ( fromSearch && this.restoringBuilding ) {
+
+				this.$emit( 'object-picked', {
+					...this.restoringBuilding,
+					featureId: value.featureId,
+					batchID: value.batchID
+				} );
+				return;
+
+			}
 			if ( fromSearch ) this.viewer.removeMarker();
 			this.$emit( 'object-picked', fromSearch ? { ...value, source: 'search' } : value );
 
@@ -227,6 +249,15 @@ export default {
 			return this.viewer.selectFeature( ( { attributes } ) => normalizePandId( attributes.identificatie ) === pandId );
 
 		},
+		async restoreBuildingSelection( building ) {
+
+			const pandId = normalizePandId( building.attributes.identificatie );
+			if ( ! pandId ) return;
+			this.restoringBuilding = building;
+			await this.selectBuildingById( pandId );
+			if ( this.restoringBuilding === building ) this.restoringBuilding = null;
+
+		},
 		clearSelection() {
 
 			if ( ! this.viewer ) return;
@@ -245,8 +276,13 @@ export default {
 
 			this.tileIndexOverlay.setTileIndexVisibility( enabled, this.tileIndexUrl );
 			const tiles = this.tileIndexOverlay.showTileIndex;
+			if ( tiles && this.tileIndexEnabled && this.selectedTileId ) {
+
+				this.tileIndexOverlay.setSelectedTile( this.selectedTileId.replaceAll( '-', '/' ) );
+
+			}
 			this.viewer.setPickingEnabled( ! tiles );
-			this.$emit( 'object-picked', undefined );
+			if ( tiles ) this.$emit( 'object-picked', undefined );
 			if ( this.tileIndexDebugControl ) this.tileIndexDebugControl.setState( tiles, Boolean( this.tileIndexUrl ) );
 
 		},

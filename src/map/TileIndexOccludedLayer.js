@@ -9,7 +9,7 @@ const FLOATS_PER_VERTEX = 8;
 const VERTICES_PER_SEGMENT = 6;
 const QUAD_CORNERS = [[ 0, - 1 ], [ 0, 1 ], [ 1, 1 ], [ 0, - 1 ], [ 1, 1 ], [ 1, - 1 ]];
 
-const REGULAR_COLOR = [ 1, 0, 200 / 255, OCCLUDED_LINE_OPACITY ];
+const REGULAR_COLOR = [ 64 / 255, 86 / 255, 108 / 255, OCCLUDED_LINE_OPACITY ];
 const SELECTED_COLOR = [ 1, 230 / 255, 0, OCCLUDED_LINE_OPACITY ];
 const REGULAR_LINE_WIDTH = 2;
 const SELECTED_LINE_WIDTH = 5;

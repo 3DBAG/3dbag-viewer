@@ -2,7 +2,6 @@ import Vue from 'vue';
 import Router from 'vue-router';
 import ThreeViewer from '@/pages/Viewer';
 import Documentation from '@/pages/Documentation';
-import DownloadView from '@/pages/DownloadView';
 import DashboardView from '@/pages/DashboardView';
 import i18n from "@/locale/i18n";
 
@@ -31,7 +30,16 @@ const router = new Router( {
 				{
 					path: 'download',
 					name: 'Download',
-					component: DownloadView
+					redirect: ( { params, query, hash } ) => ( {
+						name: 'Viewer',
+						params,
+						query: {
+							...query,
+							download: hash === '#webservices' ? 'webservices' :
+								[ '#downloads-gpkg-dump', '#metadata', '#downloads-versions-dump' ].includes( hash ) ? 'other' : 'tiles'
+						},
+						hash
+					} )
 				},
 				{
 					path: 'dashboard',
@@ -83,7 +91,14 @@ router.beforeEach( ( to, from, next )=> {
 
 	if ( Object.keys( from.query ).length != 0 ) {
 
-		previousQuery[ from.name ] = from.query;
+		const query = { ...from.query };
+		if ( from.name === 'Viewer' ) {
+
+			delete query.download;
+			delete query.tid;
+
+		}
+		previousQuery[ from.name ] = query;
 
 	}
 
@@ -110,13 +125,9 @@ router.beforeEach( ( to, from, next )=> {
 
 	} else if ( from.name != to.name && to.name in previousQuery ) {
 
-		var queryCopy = JSON.parse( JSON.stringify( previousQuery[ to.name ] ) );
+		const query = { ...previousQuery[ to.name ], ...to.query };
 		delete previousQuery[ to.name ];
-
-		// use new parameters
-		Object.assign( queryCopy, to.query );
-
-		next( { name: to.name, query: queryCopy, params: { locale: i18n.locale } } );
+		next( { name: to.name, query, hash: to.hash, params: { locale: to.params.locale } } );
 
 	}	else {
 

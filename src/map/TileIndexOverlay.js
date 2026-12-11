@@ -18,7 +18,7 @@ const DRAPED_LAYERS = [
 	{
 		id: TILE_INDEX_LAYER_ID,
 		type: 'line',
-		paint: { 'line-color': '#ff00c8', 'line-width': 2, 'line-opacity': 0.9 }
+		paint: { 'line-color': '#40566c', 'line-width': 2, 'line-opacity': 0.9 }
 	},
 	{
 		id: TILE_INDEX_SELECTED_LINE_LAYER_ID,
@@ -306,11 +306,6 @@ export class TileIndexOverlay {
 			}
 			if ( requestId !== this.tileIndexRequestId || this.map.getSource( TILE_INDEX_SOURCE_ID ) !== source ) return;
 			projectTilePolygons( features );
-			if ( this.selectedTileId && ! features.some( feature => feature.properties.tile_id === this.selectedTileId ) ) {
-
-				this.clearTileSelection();
-
-			}
 			this.tileIndexData = { type: 'FeatureCollection', features };
 			this.tileIndexQueryRect = rect;
 			source.setData( this.tileIndexData );

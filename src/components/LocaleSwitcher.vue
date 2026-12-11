@@ -57,11 +57,10 @@ export default {
 		createRoute( localeCode ) {
 
 			var routeParams = this.$route.path.split( "/" );
-			const hash = this.$route.hash;
 
 			routeParams[ 1 ] = localeCode;
 
-			return routeParams.join( "/" ) + hash;
+			return { path: routeParams.join( "/" ), query: this.$route.query, hash: this.$route.hash };
 
 		},
 		localeName( locale ) {

@@ -108,16 +108,22 @@
           </div>
           <div class="navbar-end">
             <router-link
-              to="/viewer"
-              :class="{'is-active': currentRouteName=='Viewer'}"
+              :to="{ name: 'Viewer', query: viewerQuery }"
+              :class="{ 'is-active': currentRouteName === 'Viewer' && !$route.query.download }"
+              active-class=""
+              exact-active-class=""
               class="navbar-item"
+              @click.native="showBurgerMenu = false"
             >
               {{ $t("nav.3dmap") }}
             </router-link>
             <router-link
-              to="/download"
-              :class="{'is-active': currentRouteName=='Download'}"
+              :to="{ name: 'Viewer', query: { ...viewerQuery, download: 'tiles' } }"
+              :class="{ 'is-active': currentRouteName === 'Viewer' && $route.query.download }"
+              active-class=""
+              exact-active-class=""
               class="navbar-item"
+              @click.native="showBurgerMenu = false"
             >
               {{ $t("nav.download") }}
             </router-link>
@@ -220,6 +226,15 @@ export default {
 		currentRouteName() {
 
 			return this.$route.name;
+
+		},
+		viewerQuery() {
+
+			if ( this.currentRouteName !== 'Viewer' ) return {};
+			const query = { ...this.$route.query };
+			delete query.download;
+			delete query.tid;
+			return query;
 
 		}
 	},

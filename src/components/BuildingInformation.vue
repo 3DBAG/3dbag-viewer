@@ -1,6 +1,5 @@
 <template>
   <div
-    v-show="show"
     id="building-info"
     class="field has-addons"
   >
@@ -45,9 +44,8 @@
                 <td>
                   <span>
                     <router-link
-                      :to="{ path: 'download', query: { tid: building.tileID } }"
+                      :to="{ name: 'Viewer', query: { ...$route.query, download: 'tiles', tid: building.tileID } }"
                       class="tag is-primary"
-                      @click="showAbout=true"
                     >
                       <b-icon
                         class="mr-1"
@@ -142,41 +140,20 @@ export default {
 			type: Array,
 			default: null
 		},
-		show: {
-			type: Boolean,
-			default: false
-		},
-		building: {
-			type: Object,
-			default() {
-
-				return {
-
-					height: 0,
-					heightReference: 'WGS84_ELLIPSOID',
-					featureId: null
-
-				};
-
-			}
-		}
+		building: { type: Object, required: true }
 	},
 
 	data() {
 
-		return {
-			config: appConfig,
-			showAttributes: false
-		};
+		return { config: appConfig };
 
 	},
 
 	computed: {
 		attrNames() {
 
-			const attributes = this.building && this.building.attributes || {};
-			const names = Object.keys( attributes );
-			if ( this.visibleAttributes === null ) return names;
+			const { attributes } = this.building;
+			if ( this.visibleAttributes === null ) return Object.keys( attributes );
 			return this.visibleAttributes.filter( name => Object.prototype.hasOwnProperty.call( attributes, name ) );
 
 		},
@@ -214,34 +191,11 @@ export default {
 
 			if ( value.source === 'search' ) this.$refs.attributes.isActive = true;
 
-		},
-		show( value ) {
-
-			if ( ! value ) this.$refs.attributes.isActive = false;
-
 		}
 	},
+	mounted() {
 
-	methods: {
-
-		closeInfo() {
-
-			this.$emit( 'close-info' );
-
-		},
-
-		// This is very slow (~9 sec for a response)
-		// getFeatureURL( bagid ) {
-
-		// 	let url = "https://data.3dbag.nl/api/BAG3D_v2/wfs?service=wfs&version=2.0.0&request=GetFeature&typeNames=BAG3D_v2:lod22&outputFormat=json&count=1&filter=";
-		// 	let filter = "<Filter><PropertyIsEqualTo><PropertyName>identificatie</PropertyName><Literal>NL.IMBAG.Pand.0329100000002936</Literal></PropertyIsEqualTo></Filter>";
-		// 	url = url + encodeURIComponent( filter );
-
-		// 	fetch( url )
-		// 		.then( response => response.json() )
-		// 		.then( data => console.log( data ) );
-
-		// }
+		if ( this.building.source === 'search' ) this.$refs.attributes.isActive = true;
 
 	}
 };
