@@ -30,6 +30,18 @@ const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter(
 
 class PaddedMapTilesViewer extends MapTilesViewer {
 
+	updateMarkerPosition() {
+
+		super.updateMarkerPosition();
+		const marker = this.markerScene?.getObjectByName( this.markerName );
+		if ( ! marker ) return;
+		const [ occluded, visible ] = marker.children;
+		const occlude = this.map.getPitch() > 45;
+		occluded.visible = occlude;
+		visible.material.depthTest = occlude;
+
+	}
+
 	updateTilesetBoundary() {
 
 		super.updateTilesetBoundary();
