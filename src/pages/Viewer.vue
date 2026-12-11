@@ -25,8 +25,10 @@
         :options="colormapSelectorOptions"
       />
       <search-bar
+        :selected-label="searchPlaceLabel"
         @search-start="cancelBuildingSearch"
         @select-place="moveToPlace"
+        @clear-place="$refs.threeviewer.clearSearchMarker()"
       />
       <Compass
         ref="compass"
@@ -66,6 +68,7 @@
       :documentation-enabled="menu.documentation"
       @object-picked="objectPicked"
       @tile-picked="tilePicked"
+      @marker-cleared="clearSearchPlace"
       @cam-rotation-z="onCamRotationZ"
       @notice="onViewerNotice"
     />
@@ -195,6 +198,7 @@ export default {
 			pickedTile: null,
 
 			buildingSearchStatus: '',
+			searchPlaceLabel: '',
 			colormapConfig,
 			selectedColormap: colormapConfig ? colormapConfig.default : null,
 			attributionClearance: null,
@@ -501,6 +505,14 @@ export default {
 			this.$refs.threeviewer?.cancelBuildingSelection();
 
 		},
+		clearSearchPlace() {
+
+			this.searchPlaceLabel = '';
+			this.cancelBuildingSearch();
+			const { path, hash, query: { placeMarker, ...query } } = this.$route;
+			if ( placeMarker ) this.$router.replace( { path, hash, query } ).catch( () => {} );
+
+		},
 
 		async moveToPlace( location ) {
 
@@ -532,6 +544,7 @@ export default {
 
 			await this.$nextTick();
 			if ( this.$refs.threeviewer !== viewer || this.buildingSearch !== search ) return;
+			this.searchPlaceLabel = location.label;
 			if ( outline ) viewer.showSearchOutline( outline );
 			if ( ! pandId || this.tileDownloadPicking ) {
 

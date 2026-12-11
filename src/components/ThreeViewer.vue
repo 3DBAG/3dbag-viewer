@@ -72,6 +72,14 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 
 	}
 
+	pickMarker() {
+
+		const picked = super.pickMarker();
+		if ( picked ) this.emit( 'marker-cleared' );
+		return picked;
+
+	}
+
 	updateTilesetBoundary() {
 
 		super.updateTilesetBoundary();
@@ -173,8 +181,9 @@ export default {
 		},
 		$route( to, from ) {
 
-			const cameraChanged = [ 'rdx', 'rdy', 'ox', 'oy', 'oz', 'placeMarker' ]
-				.some( key => to.query[ key ] !== from.query[ key ] );
+			const cameraChanged = [ 'rdx', 'rdy', 'ox', 'oy', 'oz' ]
+				.some( key => to.query[ key ] !== from.query[ key ] ) ||
+				( to.query.placeMarker && to.query.placeMarker !== from.query.placeMarker );
 			if ( cameraChanged && ! this.ignoreRouteCameraUpdate ) {
 
 				const position = rdCameraToLngLat( to.query );
@@ -246,11 +255,11 @@ export default {
 				return;
 
 			}
-			if ( fromSearch ) this.viewer.removeMarker();
 			this.$emit( 'object-picked', fromSearch ? { ...value, source: 'search' } : value );
 
 		} );
 		this.viewer.on( 'cam-offset', value => this.$emit( 'cam-offset', value ) );
+		this.viewer.on( 'marker-cleared', () => this.$emit( 'marker-cleared' ) );
 		this.viewer.on( 'cam-rotation-z', value => this.$emit( 'cam-rotation-z', value ) );
 		this.viewer.on( 'camera-change', this.updateRouteFromCamera );
 		this.viewer.on( 'notice', notice => this.$emit( 'notice', notice ) );
@@ -266,6 +275,13 @@ export default {
 
 	},
 	methods: {
+		clearSearchMarker() {
+
+			if ( this.viewer.pendingCamera ) this.viewer.pendingCamera.placeMarker = false;
+			this.viewer.removeMarker();
+			this.$emit( 'marker-cleared' );
+
+		},
 		showSearchOutline( geometry ) {
 
 			this.$refs.searchOutline.show( geometry, this.viewer.map );

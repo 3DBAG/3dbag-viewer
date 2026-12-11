@@ -53,6 +53,7 @@
   "SearchBar": {
     "search": "Zoek op de kaart",
     "clear": "Zoekveld wissen",
+    "clearPlace": "Zoekveld en kaartmarkering wissen",
     "hint": "Adres, postcode, plaats of BAG-ID",
     "loading": "Bezig met zoeken…",
     "locating": "Locatie ophalen…",

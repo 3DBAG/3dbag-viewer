@@ -17,7 +17,7 @@
     </p>
     <div
       class="control has-icons-left viewer-search-field"
-      :class="{ 'has-icons-right': query, 'is-loading': isWaiting }"
+      :class="{ 'has-icons-right': showClear, 'is-loading': isWaiting && !showClear }"
     >
       <input
         id="viewer-search-input"
@@ -29,12 +29,13 @@
         autocapitalize="none"
         spellcheck="false"
         :placeholder="$t('SearchBar.hint')"
+        :title="!editing && selectedLabel ? selectedLabel : undefined"
         aria-autocomplete="list"
         aria-describedby="viewer-search-hint"
         aria-controls="viewer-search-results"
         :aria-expanded="String(expanded)"
         :aria-activedescendant="activeId"
-        :value="query"
+        :value="editing ? query : selectedLabel"
         @focus="openResults"
         @click="openResults"
         @input="onInput"
@@ -51,16 +52,15 @@
         />
       </span>
       <button
-        v-if="query && ! isWaiting"
+        v-if="showClear"
         type="button"
-        class="icon is-right viewer-search-clear"
-        :aria-label="$t('SearchBar.clear')"
+        class="viewer-search-clear"
+        :aria-label="$t(selectedLabel ? 'SearchBar.clearPlace' : 'SearchBar.clear')"
         @mousedown.prevent
-        @click="clearQuery(true)"
+        @click="clearSearch"
       >
-        <b-icon
-          icon="close-circle"
-          size="is-small"
+        <span
+          class="mdi mdi-18px mdi-close-circle"
           aria-hidden="true"
         />
       </button>
@@ -168,10 +168,14 @@ const GROUP_ICONS = {
 
 export default {
 	name: 'SearchBar',
+	props: {
+		selectedLabel: { type: String, default: '' }
+	},
 	data() {
 
 		return {
 			query: '',
+			editing: false,
 			results: [],
 			status: '',
 			activeIndex: - 1,
@@ -180,6 +184,11 @@ export default {
 
 	},
 	computed: {
+		showClear() {
+
+			return Boolean( this.selectedLabel || ( this.query && ! this.isWaiting ) );
+
+		},
 		groups() {
 
 			return groupSearchResults( this.results );
@@ -217,6 +226,19 @@ export default {
 
 		}
 	},
+	watch: {
+		selectedLabel( label ) {
+
+			if ( ! label || this.editing ) return;
+			this.$nextTick( () => {
+
+				const input = this.$refs.input;
+				if ( input === document.activeElement ) input.select();
+
+			} );
+
+		}
+	},
 	mounted() {
 
 		document.addEventListener( 'pointerdown', this.onPointerDown, true );
@@ -241,11 +263,14 @@ export default {
 		},
 		onFocusOut( event ) {
 
-			if ( ! this.$el.contains( event.relatedTarget ) ) this.dismissResults();
+			if ( this.$el.contains( event.relatedTarget ) ) return;
+			if ( this.selectedLabel && this.status !== 'locating' ) this.clearQuery();
+			else this.dismissResults();
 
 		},
 		openResults() {
 
+			this.editing = true;
 			this.showResults = Boolean( this.status );
 
 		},
@@ -265,14 +290,21 @@ export default {
 			return GROUP_ICONS[ type ] || 'map-marker';
 
 		},
-		clearQuery( focus = false ) {
+		clearSearch() {
+
+			this.clearQuery();
+			this.$emit( 'clear-place' );
+			this.focusInput();
+
+		},
+		clearQuery() {
 
 			this.cancelRequest();
 			this.query = '';
+			this.editing = false;
 			this.results = [];
 			this.status = '';
 			this.dismissResults();
-			if ( focus ) this.focusInput();
 
 		},
 		cancelRequest() {
@@ -285,7 +317,8 @@ export default {
 		},
 		onInput( event ) {
 
-			if ( event.isComposing || event.target.value === this.query ) return;
+			if ( event.isComposing || ( this.editing && event.target.value === this.query ) ) return;
+			this.editing = true;
 			this.query = event.target.value;
 			this.cancelRequest();
 			this.activeIndex = - 1;
@@ -343,7 +376,7 @@ export default {
 			return this.runRequest( signal => resolvePdokPlace( option, signal ), result => {
 
 				this.clearQuery();
-				this.$emit( 'select-place', result );
+				this.$emit( 'select-place', { ...result, label: option.label } );
 
 			}, option );
 
@@ -430,12 +463,13 @@ export default {
   border-color: #d6dde6;
   color: #1e293b;
   box-shadow: none;
+  text-overflow: ellipsis;
   transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .viewer-search-input::placeholder {
   color: #64748b;
-  text-overflow: ellipsis;
+  font-size: 0.875em;
 }
 
 .viewer-search-input:focus {
@@ -448,15 +482,22 @@ export default {
   color: #64748b;
 }
 
-.viewer-search-field.has-icons-right .viewer-search-clear {
+.viewer-search-clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
   border: 0;
+  padding: 0;
   background: transparent;
   color: #94a3b8;
-  pointer-events: auto;
+  line-height: 1;
   cursor: pointer;
 }
 
-.viewer-search-field.has-icons-right .viewer-search-clear:hover {
+.viewer-search-clear:hover {
   color: #475569;
 }
 
