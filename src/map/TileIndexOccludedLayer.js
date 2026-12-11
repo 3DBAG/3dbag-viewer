@@ -69,7 +69,7 @@ void main() {
 }
 `;
 
-function lngLatToMercator( [ lng, lat ], altitude ) {
+export function lngLatToMercator( [ lng, lat ], altitude ) {
 
 	return {
 		x: ( 180 + lng ) / 360,

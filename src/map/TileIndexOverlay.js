@@ -111,12 +111,13 @@ export function containsTilePoint( [ outer, ...holes ], point ) {
 
 export class TileIndexOverlay {
 
-	constructor( map, url, onPicked, modelsLayerId = null ) {
+	constructor( map, url, onPicked, modelsLayerId = null, buildingHighlight = null ) {
 
 		this.map = map;
 		this.tileIndexUrl = url;
 		this.onPicked = onPicked;
 		this.modelsLayerId = modelsLayerId;
+		this.buildingHighlight = buildingHighlight;
 		this.occludedLayer = new TileIndexOccludedLayer();
 		this.drapedLayers = DRAPED_LAYERS.map( layer => ( { ...layer, paint: { ...layer.paint } } ) );
 		this.showTileIndex = false;
@@ -184,6 +185,7 @@ export class TileIndexOverlay {
 	setColors( { boundaryColor, highlightColor } ) {
 
 		this.occludedLayer.setColors( { boundaryColor, highlightColor } );
+		this.buildingHighlight?.setColor( highlightColor );
 		for ( const layer of this.drapedLayers ) {
 
 			const property = layer.type + '-color';
@@ -217,6 +219,15 @@ export class TileIndexOverlay {
 		}
 		this.selectedTileId = tileId;
 		this.occludedLayer.setData( this.tileIndexData.features, tileId );
+		this.updateBuildingHighlight();
+
+	}
+	updateBuildingHighlight() {
+
+		if ( ! this.buildingHighlight ) return;
+		const tile = this.selectedTileId && this.tileIndexData.features.find( feature =>
+			feature.properties.tile_id === this.selectedTileId );
+		this.buildingHighlight.setPolygon( tile?.geometry.coordinates );
 
 	}
 	setTileIndexVisibility( visible, url = this.tileIndexUrl ) {
@@ -345,6 +356,7 @@ export class TileIndexOverlay {
 			this.tileIndexQueryRect = rect;
 			source.setData( this.tileIndexData );
 			this.occludedLayer.setData( features, this.selectedTileId );
+			this.updateBuildingHighlight();
 
 		} catch ( error ) {
 

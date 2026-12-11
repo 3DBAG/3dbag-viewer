@@ -116,6 +116,7 @@ it( 'picks tiles from map clicks in tile mode and clears the highlight above the
 
 	const { overlay, map, listeners, picked, sources } = setup();
 	overlay.loadTileIndex = jest.fn();
+	overlay.buildingHighlight = { setPolygon: jest.fn() };
 	overlay.tileIndexData = { features: [
 		{ properties: { tile_id: '1/2/3' }, geometry: {
 			type: 'Polygon', coordinates: [[[ 3, 50 ], [ 5, 50 ], [ 5, 52 ], [ 3, 52 ], [ 3, 50 ]]]
@@ -131,6 +132,7 @@ it( 'picks tiles from map clicks in tile mode and clears the highlight above the
 	overlay.setTileIndexVisibility( true );
 	listeners.click( event );
 	expect( picked ).toHaveBeenLastCalledWith( { tileID: '1-2-3', attributes: { tile_id: '1/2/3' } } );
+	expect( overlay.buildingHighlight.setPolygon ).toHaveBeenLastCalledWith( overlay.tileIndexData.features[ 0 ].geometry.coordinates );
 	expect( sources[ source ].promoteId ).toBe( 'tile_id' );
 	expect( map.setFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/3' }, { selected: true } );
 	listeners.click( { ...event, lngLat: { lng: 6, lat: 51 } } );
@@ -138,6 +140,7 @@ it( 'picks tiles from map clicks in tile mode and clears the highlight above the
 	expect( map.setFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/4' }, { selected: true } );
 	listeners.click( { ...event, point: { x: 20, y: 5 } } );
 	expect( picked ).toHaveBeenLastCalledWith( null );
+	expect( overlay.buildingHighlight.setPolygon ).toHaveBeenLastCalledWith( undefined );
 	expect( map.removeFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/4' }, 'selected' );
 
 } );

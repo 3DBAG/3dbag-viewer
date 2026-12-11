@@ -19,6 +19,7 @@ import { Vector3 } from 'three';
 import mapPin from '@/assets/map-pin.svg';
 import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
+import { TileBuildingHighlight } from '@/map/TileBuildingHighlight';
 import { TileIndexDebugControl } from '@/map/TileIndexDebugControl';
 import { TileIndexOverlay } from '@/map/TileIndexOverlay';
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
@@ -29,6 +30,35 @@ import { getSearchCamera } from '@/utils/searchCamera';
 const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter( Boolean );
 
 class PaddedMapTilesViewer extends MapTilesViewer {
+
+	constructor( container, options ) {
+
+		super( container, options );
+		this.tileBuildingHighlight = new TileBuildingHighlight();
+
+	}
+
+	createFeatureMaterial( object ) {
+
+		const material = super.createFeatureMaterial( object );
+		this.tileBuildingHighlight.applyTo( material );
+		return material;
+
+	}
+
+	updateModelFrame() {
+
+		super.updateModelFrame();
+		this.tileBuildingHighlight.updateTransform( this.localTransform );
+
+	}
+
+	disposeModels() {
+
+		this.tileBuildingHighlight.setPolygon( null );
+		super.disposeModels();
+
+	}
 
 	updateMarkerPosition() {
 
@@ -192,7 +222,7 @@ export default {
 		} );
 		this.viewer.setMeshColor( '#f2efea' );
 		this.tileIndexOverlay = new TileIndexOverlay( this.viewer.map, this.tileIndexUrl,
-			value => this.$emit( 'tile-picked', value ), this.viewer.layerId );
+			value => this.$emit( 'tile-picked', value ), this.viewer.layerId, this.viewer.tileBuildingHighlight );
 		if ( this.viewer.debugContainer ) {
 
 			this.tileIndexDebugControl = new TileIndexDebugControl( this.viewer,
