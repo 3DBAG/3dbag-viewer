@@ -1,10 +1,74 @@
+import { TILE_INDEX_OCCLUDED_LAYER_ID, TileIndexOccludedLayer } from '@/map/TileIndexOccludedLayer';
+import { lngLatToRd, rdToLngLat } from '@/utils/globeCoordinates';
+
 const TILE_INDEX_SOURCE_ID = '3dbag-tile-index-source';
-const TILE_INDEX_FILL_LAYER_ID = '3dbag-tile-index-fill';
 const TILE_INDEX_SELECTED_FILL_LAYER_ID = '3dbag-tile-index-selected-fill';
-const TILE_INDEX_SELECTED_LINE_LAYER_ID = '3dbag-tile-index-selected-line';
 const TILE_INDEX_LAYER_ID = '3dbag-tile-index';
-const RD_PROJECTION = '+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +towgs84=565.417,50.3319,465.552,-0.398957,0.343988,-1.8774,4.0725 +units=m +no_defs';
+const TILE_INDEX_SELECTED_LINE_LAYER_ID = '3dbag-tile-index-selected-line';
 const EMPTY_TILE_INDEX = { type: 'FeatureCollection', features: [] };
+const IS_SELECTED = [ 'boolean', [ 'feature-state', 'selected' ], false ];
+
+// MapLibre drapes these style layers directly onto the terrain mesh.
+const DRAPED_LAYERS = [
+	{
+		id: TILE_INDEX_SELECTED_FILL_LAYER_ID,
+		type: 'fill',
+		paint: { 'fill-color': '#ffe600', 'fill-opacity': [ 'case', IS_SELECTED, 0.22, 0 ] }
+	},
+	{
+		id: TILE_INDEX_LAYER_ID,
+		type: 'line',
+		paint: { 'line-color': '#ff00c8', 'line-width': 2, 'line-opacity': 0.9 }
+	},
+	{
+		id: TILE_INDEX_SELECTED_LINE_LAYER_ID,
+		type: 'line',
+		paint: { 'line-color': '#ffe600', 'line-width': 5, 'line-opacity': [ 'case', IS_SELECTED, 1, 0 ] }
+	}
+];
+
+function projectTilePolygons( features ) {
+
+	// Split long quadtree edges at adjacent tile corners before projection so
+	// both sides of each shared edge use the same segments in MapLibre.
+	const ysByX = new Map();
+	const xsByY = new Map();
+	for ( const { geometry } of features ) {
+
+		for ( const ring of geometry.coordinates ) {
+
+			for ( const [ x, y ] of ring ) {
+
+				if ( ! ysByX.has( x ) ) ysByX.set( x, new Set() );
+				if ( ! xsByY.has( y ) ) xsByY.set( y, new Set() );
+				ysByX.get( x ).add( y );
+				xsByY.get( y ).add( x );
+
+			}
+
+		}
+
+	}
+	for ( const { geometry } of features ) {
+
+		geometry.coordinates = geometry.coordinates.map( ring => ring.flatMap( ( [ x, y ], index ) => {
+
+			const vertex = rdToLngLat( x, y );
+			if ( index === ring.length - 1 ) return [ vertex ];
+			const [ nextX, nextY ] = ring[ index + 1 ];
+			const vertical = x === nextX;
+			if ( ! vertical && y !== nextY ) return [ vertex ];
+			const [ start, end ] = vertical ? [ y, nextY ] : [ x, nextX ];
+			const ordinates = vertical ? ysByX.get( x ) : xsByY.get( y );
+			const between = [ ...ordinates ].filter( value => value > Math.min( start, end ) && value < Math.max( start, end ) );
+			between.sort( start < end ? ( a, b ) => a - b : ( a, b ) => b - a );
+			return [ vertex, ...between.map( value => vertical ? rdToLngLat( x, value ) : rdToLngLat( value, y ) ) ];
+
+		} ) );
+
+	}
+
+}
 
 function pointInRing( point, ring ) {
 
@@ -25,46 +89,27 @@ function pointInRing( point, ring ) {
 
 }
 
-export function containsTilePoint( geometry, point ) {
+export function containsTilePoint( [ outer, ...holes ], point ) {
 
-	const polygons = geometry.type === 'Polygon' ? [ geometry.coordinates ] :
-		geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
-	return polygons.some( rings => rings.length && pointInRing( point, rings[ 0 ] ) &&
-		! rings.slice( 1 ).some( ring => pointInRing( point, ring ) === 1 ) );
-
-}
-
-function transformTileIndexGeometry( geometry, project ) {
-
-	if ( geometry.type === 'Polygon' ) {
-
-		return { type: 'Polygon', coordinates: geometry.coordinates.map( ring => ring.map( project ) ) };
-
-	}
-	if ( geometry.type === 'MultiPolygon' ) {
-
-		return {
-			type: 'MultiPolygon',
-			coordinates: geometry.coordinates.map( polygon => polygon.map( ring => ring.map( project ) ) )
-		};
-
-	}
-	return null;
+	return pointInRing( point, outer ) !== 0 && ! holes.some( ring => pointInRing( point, ring ) === 1 );
 
 }
 
 export class TileIndexOverlay {
 
-	constructor( map, url, onPicked ) {
+	constructor( map, url, onPicked, modelsLayerId = null ) {
 
 		this.map = map;
 		this.tileIndexUrl = url;
 		this.onPicked = onPicked;
+		this.modelsLayerId = modelsLayerId;
+		this.occludedLayer = new TileIndexOccludedLayer();
 		this.showTileIndex = false;
 		this.tileIndexData = EMPTY_TILE_INDEX;
 		this.tileIndexQueryRect = null;
 		this.tileIndexRequestId = 0;
 		this.selectedTileId = null;
+		this.terrainDataPending = false;
 		this.styleReady = map.isStyleLoaded();
 		this.onStyleLoading = () => this.styleReady = false;
 		this.onStyleLoad = () => {
@@ -73,22 +118,40 @@ export class TileIndexOverlay {
 			this.updateTileIndexOverlay();
 
 		};
-		this.onMoveEnd = () => this.loadTileIndex();
-		this.onClick = event => this.pickTileAt( event.originalEvent.clientX, event.originalEvent.clientY );
+		this.onMoveEnd = () => {
+
+			this.terrainDataPending = false;
+			this.loadTileIndex();
+			if ( this.showTileIndex ) this.occludedLayer.markDirty();
+
+		};
+		this.onClick = event => this.pickTileAt( event );
+		this.onTerrainChange = () => {
+
+			this.terrainDataPending = false;
+			if ( this.showTileIndex ) this.occludedLayer.markDirty();
+
+		};
+		this.onSourceData = event => {
+
+			if ( this.showTileIndex && event.sourceDataType !== 'metadata' &&
+				event.sourceId === this.map.getTerrain()?.source ) this.terrainDataPending = true;
+
+		};
+		this.onIdle = () => {
+
+			if ( ! this.terrainDataPending ) return;
+			this.terrainDataPending = false;
+			this.occludedLayer.markDirty();
+
+		};
 		map.on( 'style.load', this.onStyleLoad );
 		map.on( 'styledataloading', this.onStyleLoading );
 		map.on( 'moveend', this.onMoveEnd );
 		map.on( 'click', this.onClick );
-
-	}
-	setUrl( url ) {
-
-		this.tileIndexUrl = url;
-		this.clearTileSelection();
-		this.tileIndexRequestId ++;
-		this.tileIndexQueryRect = null;
-		this.tileIndexData = EMPTY_TILE_INDEX;
-		this.updateTileIndexOverlay();
+		map.on( 'terrain', this.onTerrainChange );
+		map.on( 'sourcedata', this.onSourceData );
+		map.on( 'idle', this.onIdle );
 
 	}
 	destroy() {
@@ -97,34 +160,61 @@ export class TileIndexOverlay {
 		this.map.off( 'styledataloading', this.onStyleLoading );
 		this.map.off( 'moveend', this.onMoveEnd );
 		this.map.off( 'click', this.onClick );
+		this.map.off( 'terrain', this.onTerrainChange );
+		this.map.off( 'sourcedata', this.onSourceData );
+		this.map.off( 'idle', this.onIdle );
 		this.setTileIndexVisibility( false );
-		this.map = null;
 
 	}
-	setTileIndexVisibility( visible ) {
+	setSelectedTile( tileId ) {
 
-		this.showTileIndex = visible;
-		if ( ! visible ) {
+		if ( this.selectedTileId === tileId ) return;
+		if ( this.map.getSource( TILE_INDEX_SOURCE_ID ) ) {
 
+			// Feature state invalidates MapLibre's cached terrain textures on selection.
+			if ( this.selectedTileId !== null ) {
+
+				this.map.removeFeatureState( { source: TILE_INDEX_SOURCE_ID, id: this.selectedTileId }, 'selected' );
+
+			}
+			if ( tileId !== null ) this.map.setFeatureState( { source: TILE_INDEX_SOURCE_ID, id: tileId }, { selected: true } );
+
+		}
+		this.selectedTileId = tileId;
+		this.occludedLayer.setData( this.tileIndexData.features, tileId );
+
+	}
+	setTileIndexVisibility( visible, url = this.tileIndexUrl ) {
+
+		this.showTileIndex = Boolean( visible && url );
+		if ( ! this.showTileIndex || url !== this.tileIndexUrl ) {
+
+			this.terrainDataPending = false;
 			this.clearTileSelection();
 			this.tileIndexRequestId ++;
 			this.tileIndexQueryRect = null;
 			this.tileIndexData = EMPTY_TILE_INDEX;
 
 		}
+		this.tileIndexUrl = url;
 		this.updateTileIndexOverlay();
 
 	}
 	updateTileIndexOverlay() {
 
-		if ( ! this.map || ! this.styleReady || ! this.map.getStyle() ) return;
-		if ( ! this.showTileIndex || ! this.tileIndexUrl ) {
+		if ( ! this.styleReady ) return;
+		if ( ! this.showTileIndex ) {
 
-			if ( this.map.getLayer( TILE_INDEX_LAYER_ID ) ) this.map.removeLayer( TILE_INDEX_LAYER_ID );
-			if ( this.map.getLayer( TILE_INDEX_SELECTED_LINE_LAYER_ID ) ) this.map.removeLayer( TILE_INDEX_SELECTED_LINE_LAYER_ID );
-			if ( this.map.getLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID ) ) this.map.removeLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID );
-			if ( this.map.getLayer( TILE_INDEX_FILL_LAYER_ID ) ) this.map.removeLayer( TILE_INDEX_FILL_LAYER_ID );
+			for ( const id of [
+				TILE_INDEX_OCCLUDED_LAYER_ID,
+				...DRAPED_LAYERS.map( layer => layer.id )
+			] ) {
+
+				if ( this.map.getLayer( id ) ) this.map.removeLayer( id );
+
+			}
 			if ( this.map.getSource( TILE_INDEX_SOURCE_ID ) ) this.map.removeSource( TILE_INDEX_SOURCE_ID );
+			this.occludedLayer.setData( this.tileIndexData.features, this.selectedTileId );
 			return;
 
 		}
@@ -135,80 +225,54 @@ export class TileIndexOverlay {
 
 		} else {
 
-			this.map.addSource( TILE_INDEX_SOURCE_ID, { type: 'geojson', data: this.tileIndexData } );
-
-		}
-		if ( ! this.map.getLayer( TILE_INDEX_FILL_LAYER_ID ) ) {
-
-			this.map.addLayer( {
-				id: TILE_INDEX_FILL_LAYER_ID,
-				type: 'fill',
-				source: TILE_INDEX_SOURCE_ID,
-				paint: { 'fill-color': '#ff00c8', 'fill-opacity': 0.01 }
+			this.map.addSource( TILE_INDEX_SOURCE_ID, {
+				type: 'geojson',
+				data: this.tileIndexData,
+				promoteId: 'tile_id',
+				tolerance: 0
 			} );
+			if ( this.selectedTileId !== null ) {
+
+				this.map.setFeatureState( { source: TILE_INDEX_SOURCE_ID, id: this.selectedTileId }, { selected: true } );
+
+			}
 
 		}
-		const selectedFilter = [ '==', [ 'get', 'tile_id' ], this.selectedTileId || '' ];
-		if ( ! this.map.getLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID ) ) {
+		const beforeModelsId = this.modelsLayerId && this.map.getLayer( this.modelsLayerId ) ? this.modelsLayerId : undefined;
+		for ( const layer of DRAPED_LAYERS ) {
 
-			this.map.addLayer( {
-				id: TILE_INDEX_SELECTED_FILL_LAYER_ID,
-				type: 'fill',
-				source: TILE_INDEX_SOURCE_ID,
-				filter: selectedFilter,
-				paint: { 'fill-color': '#ffe600', 'fill-opacity': 0.22 }
-			} );
+			if ( this.map.getLayer( layer.id ) ) this.map.moveLayer( layer.id, beforeModelsId );
+			else this.map.addLayer( { ...layer, source: TILE_INDEX_SOURCE_ID }, beforeModelsId );
 
 		}
-		if ( ! this.map.getLayer( TILE_INDEX_SELECTED_LINE_LAYER_ID ) ) {
 
-			this.map.addLayer( {
-				id: TILE_INDEX_SELECTED_LINE_LAYER_ID,
-				type: 'line',
-				source: TILE_INDEX_SOURCE_ID,
-				filter: selectedFilter,
-				paint: { 'line-color': '#ffe600', 'line-width': 5, 'line-opacity': 0.9 }
-			} );
+		if ( beforeModelsId ) {
 
-		}
-		if ( ! this.map.getLayer( TILE_INDEX_LAYER_ID ) ) {
-
-			this.map.addLayer( {
-				id: TILE_INDEX_LAYER_ID,
-				type: 'line',
-				source: TILE_INDEX_SOURCE_ID,
-				paint: {
-					'line-color': '#ff00c8',
-					'line-width': 2,
-					'line-opacity': 0.9
-				}
-			} );
+			const order = this.map.getLayersOrder();
+			const afterModelsId = order.slice( order.indexOf( beforeModelsId ) + 1 )
+				.find( id => id !== TILE_INDEX_OCCLUDED_LAYER_ID );
+			if ( this.map.getLayer( TILE_INDEX_OCCLUDED_LAYER_ID ) ) this.map.moveLayer( TILE_INDEX_OCCLUDED_LAYER_ID, afterModelsId );
+			else this.map.addLayer( this.occludedLayer, afterModelsId );
 
 		}
-		this.map.moveLayer( TILE_INDEX_FILL_LAYER_ID );
-		this.map.moveLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID );
-		this.map.moveLayer( TILE_INDEX_SELECTED_LINE_LAYER_ID );
-		this.map.moveLayer( TILE_INDEX_LAYER_ID );
+		this.occludedLayer.setData( this.tileIndexData.features, this.selectedTileId );
 		this.loadTileIndex();
 
 	}
 	async loadTileIndex() {
 
-		if ( ! this.showTileIndex || ! this.tileIndexUrl || ! this.map || ! this.map.getSource( TILE_INDEX_SOURCE_ID ) ) return;
+		const source = this.map.getSource( TILE_INDEX_SOURCE_ID );
+		if ( ! this.showTileIndex || ! source ) return;
 		const requestId = ++ this.tileIndexRequestId;
-		const url = this.tileIndexUrl;
 		try {
 
-			const [ flatgeobuf, projectionModule ] = await Promise.all( [ import( 'flatgeobuf' ), import( 'proj4' ) ] );
-			if ( requestId !== this.tileIndexRequestId ) return;
-			const proj4 = projectionModule.default || projectionModule;
 			const bounds = this.map.getBounds();
 			const corners = [
 				[ bounds.getWest(), bounds.getSouth() ],
 				[ bounds.getWest(), bounds.getNorth() ],
 				[ bounds.getEast(), bounds.getSouth() ],
 				[ bounds.getEast(), bounds.getNorth() ]
-			].map( point => proj4( 'EPSG:4326', RD_PROJECTION, point ) );
+			].map( ( [ lng, lat ] ) => lngLatToRd( lng, lat ) );
 			const xs = corners.map( point => point[ 0 ] );
 			const ys = corners.map( point => point[ 1 ] );
 			const viewport = {
@@ -226,25 +290,22 @@ export class TileIndexOverlay {
 				maxX: viewport.maxX + paddingX, maxY: viewport.maxY + paddingY
 			};
 			const features = [];
-			const project = coordinate => proj4( RD_PROJECTION, 'EPSG:4326', coordinate );
-			const tileIndex = flatgeobuf.geojson.deserialize( url, rect, header => {
+			const { geojson, generic } = await import( 'flatgeobuf' );
+			if ( requestId !== this.tileIndexRequestId ) return;
+			const tileIndex = geojson.deserialize( this.tileIndexUrl, rect, header => {
 
 				// The index declares Unknown at collection level; its features are polygons.
-				header.geometryType = flatgeobuf.generic.GeometryType.Polygon;
+				header.geometryType = generic.GeometryType.Polygon;
 
 			} );
 			for await ( const feature of tileIndex ) {
 
 				if ( requestId !== this.tileIndexRequestId ) return;
-				const geometry = feature.geometry && transformTileIndexGeometry( feature.geometry, project );
-				if ( geometry ) features.push( {
-					type: 'Feature',
-					properties: feature.properties || {},
-					geometry
-				} );
+				features.push( feature );
 
 			}
-			if ( requestId !== this.tileIndexRequestId || ! this.map ) return;
+			if ( requestId !== this.tileIndexRequestId || this.map.getSource( TILE_INDEX_SOURCE_ID ) !== source ) return;
+			projectTilePolygons( features );
 			if ( this.selectedTileId && ! features.some( feature => feature.properties.tile_id === this.selectedTileId ) ) {
 
 				this.clearTileSelection();
@@ -252,8 +313,8 @@ export class TileIndexOverlay {
 			}
 			this.tileIndexData = { type: 'FeatureCollection', features };
 			this.tileIndexQueryRect = rect;
-			const source = this.map.getSource( TILE_INDEX_SOURCE_ID );
-			if ( source ) source.setData( this.tileIndexData );
+			source.setData( this.tileIndexData );
+			this.occludedLayer.setData( features, this.selectedTileId );
 
 		} catch ( error ) {
 
@@ -265,52 +326,33 @@ export class TileIndexOverlay {
 	clearTileSelection() {
 
 		if ( this.selectedTileId === null ) return;
-		this.selectedTileId = null;
-		this.updateSelectedTileFilter();
+		this.setSelectedTile( null );
 		this.onPicked( null );
 
 	}
-	updateSelectedTileFilter() {
+	pickTileAt( { point, lngLat } ) {
 
-		if ( ! this.map ) return;
-		const filter = [ '==', [ 'get', 'tile_id' ], this.selectedTileId || '' ];
-		for ( const layerId of [ TILE_INDEX_SELECTED_FILL_LAYER_ID, TILE_INDEX_SELECTED_LINE_LAYER_ID ] ) {
-
-			if ( this.map.getLayer( layerId ) ) this.map.setFilter( layerId, filter );
-
-		}
-
-	}
-	pickTileAt( clientX, clientY ) {
-
-		if ( ! this.showTileIndex || ! this.map || ! this.map.getLayer( TILE_INDEX_FILL_LAYER_ID ) ) return false;
-		const rect = this.map.getCanvas().getBoundingClientRect();
-		const point = [ clientX - rect.left, clientY - rect.top ];
-		const location = this.map.unproject( point );
+		if ( ! this.showTileIndex || ! this.tileIndexData.features.length ) return;
 		// Above-horizon rays can be clamped by unproject. Reject those by
 		// checking that the resulting ground position projects back to the click.
-		const projected = location && this.map.project( location );
-		const onGround = location && Number.isFinite( location.lng ) && Number.isFinite( location.lat ) &&
-			projected && Math.hypot( projected.x - point[ 0 ], projected.y - point[ 1 ] ) < 2;
+		const projected = this.map.project( lngLat );
+		const onGround = Math.hypot( projected.x - point.x, projected.y - point.y ) < 2;
 		// Query the original polygons: rendered-feature queries can miss these
 		// fills at steep camera pitches even though their data is loaded.
 		const feature = onGround && this.tileIndexData.features.find( candidate =>
-			containsTilePoint( candidate.geometry, [ location.lng, location.lat ] ) );
+			containsTilePoint( candidate.geometry.coordinates, [ lngLat.lng, lngLat.lat ] ) );
 		if ( ! feature ) {
 
 			this.clearTileSelection();
-			return false;
+			return;
 
 		}
-		const attributes = feature.properties || {};
-		const tileId = attributes.tile_id;
-		this.selectedTileId = tileId || null;
-		this.updateSelectedTileFilter();
+		const attributes = feature.properties;
+		this.setSelectedTile( attributes.tile_id );
 		this.onPicked( {
-			tileID: typeof tileId === 'string' ? tileId.replaceAll( '/', '-' ) : null,
+			tileID: this.selectedTileId.replaceAll( '/', '-' ),
 			attributes
 		} );
-		return true;
 
 	}
 

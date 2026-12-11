@@ -70,10 +70,9 @@ export default {
 		}
 	},
 	watch: {
-		tileIndexUrl( value ) {
+		tileIndexUrl() {
 
-			this.tileIndexOverlay.setUrl( value );
-			this.setTileIndexMode( this.showTileIndex );
+			this.setTileIndexMode( this.tileIndexOverlay.showTileIndex );
 
 		},
 		tilesUrl( value ) {
@@ -120,7 +119,6 @@ export default {
 		this.viewer = null;
 		this.tileIndexOverlay = null;
 		this.tileIndexDebugControl = null;
-		this.showTileIndex = false;
 		this.ignoreRouteCameraUpdate = false;
 
 	},
@@ -152,7 +150,7 @@ export default {
 		} );
 		this.viewer.setMeshColor( '#f2efea' );
 		this.tileIndexOverlay = new TileIndexOverlay( this.viewer.map, this.tileIndexUrl,
-			value => this.$emit( 'tile-picked', value ) );
+			value => this.$emit( 'tile-picked', value ), this.viewer.layerId );
 		if ( this.viewer.debugContainer ) {
 
 			this.tileIndexDebugControl = new TileIndexDebugControl( this.viewer,
@@ -245,9 +243,8 @@ export default {
 		},
 		setTileIndexMode( enabled ) {
 
-			const tiles = Boolean( enabled && this.tileIndexUrl );
-			this.showTileIndex = tiles;
-			this.tileIndexOverlay.setTileIndexVisibility( tiles );
+			this.tileIndexOverlay.setTileIndexVisibility( enabled, this.tileIndexUrl );
+			const tiles = this.tileIndexOverlay.showTileIndex;
 			this.viewer.setPickingEnabled( ! tiles );
 			this.$emit( 'object-picked', undefined );
 			if ( this.tileIndexDebugControl ) this.tileIndexDebugControl.setState( tiles, Boolean( this.tileIndexUrl ) );

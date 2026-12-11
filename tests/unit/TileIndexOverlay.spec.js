@@ -9,36 +9,61 @@ jest.mock( 'flatgeobuf', () => ( {
 	} },
 	generic: { GeometryType: { Polygon: 3 } }
 } ) );
-jest.mock( 'proj4', () => ( { __esModule: true, default: ( from, to, point ) => point } ) );
+jest.mock( '@/utils/globeCoordinates', () => ( {
+	lngLatToRd: ( lng, lat ) => [ lng, lat ],
+	rdToLngLat: ( x, y ) => [ x, y ]
+} ) );
 
-function setup( ready = true ) {
+function setup( ready = true, initialOrder = [], modelsLayerId = null ) {
 
 	const sources = {};
-	const layers = {};
+	const order = [ ...initialOrder ];
+	const layers = Object.fromEntries( order.map( id => [ id, { id } ] ) );
 	const listeners = {};
-	const canvas = { getBoundingClientRect: () => ( { left: 10, top: 20 } ) };
+	const insertLayer = ( id, beforeId ) => {
+
+		const existing = order.indexOf( id );
+		if ( existing !== - 1 ) order.splice( existing, 1 );
+		const target = beforeId ? order.indexOf( beforeId ) : - 1;
+		if ( target === - 1 ) order.push( id );
+		else order.splice( target, 0, id );
+
+	};
 	const map = {
 		on: ( name, callback ) => listeners[ name ] = callback,
 		off: ( name, callback ) => { if ( listeners[ name ] === callback ) delete listeners[ name ]; },
 		isStyleLoaded: () => ready,
-		getStyle: () => ( {} ),
+		getLayersOrder: () => order,
 		getSource: id => sources[ id ],
 		addSource: ( id, source ) => sources[ id ] = { ...source, setData: jest.fn() },
 		removeSource: id => delete sources[ id ],
 		getLayer: id => layers[ id ],
-		addLayer: layer => layers[ layer.id ] = layer,
-		removeLayer: id => delete layers[ id ],
-		moveLayer: jest.fn(),
-		setFilter: jest.fn(),
+		addLayer: ( layer, beforeId ) => {
+
+			layers[ layer.id ] = layer;
+			insertLayer( layer.id, beforeId );
+
+		},
+		removeLayer: id => {
+
+			delete layers[ id ];
+			const index = order.indexOf( id );
+			if ( index !== - 1 ) order.splice( index, 1 );
+
+		},
+		moveLayer: ( id, beforeId ) => insertLayer( id, beforeId ),
+		setFeatureState: jest.fn(),
+		removeFeatureState: jest.fn(),
+		getTerrain: () => null,
 		getZoom: () => 12,
-		getCanvas: () => canvas,
-		unproject: jest.fn( () => ( { lng: 4, lat: 51 } ) ),
 		project: jest.fn( () => ( { x: 20, y: 20 } ) ),
-		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } ),
-		queryRenderedFeatures: jest.fn( () => [] )
+		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } )
 	};
 	const picked = jest.fn();
-	return { map, sources, layers, listeners, picked, overlay: new TileIndexOverlay( map, '/index.fgb', picked ) };
+	return {
+		map, sources, layers, order, listeners, picked,
+		overlay: new TileIndexOverlay( map, '/index.fgb', picked, modelsLayerId )
+	};
 
 }
 
@@ -51,11 +76,11 @@ it( 'waits for style readiness, restores layers after style changes, and cleans 
 	overlay.setTileIndexVisibility( true );
 	expect( Object.keys( layers ) ).toHaveLength( 0 );
 	listeners[ 'style.load' ]();
-	expect( Object.keys( layers ) ).toHaveLength( 4 );
+	expect( Object.keys( layers ) ).toHaveLength( 3 );
 	for ( const id of Object.keys( layers ) ) delete layers[ id ];
 	for ( const id of Object.keys( sources ) ) delete sources[ id ];
 	listeners[ 'style.load' ]();
-	expect( Object.keys( layers ) ).toHaveLength( 4 );
+	expect( Object.keys( layers ) ).toHaveLength( 3 );
 	listeners.moveend();
 	expect( overlay.loadTileIndex ).toHaveBeenCalledTimes( 3 );
 	overlay.destroy();
@@ -65,51 +90,108 @@ it( 'waits for style readiness, restores layers after style changes, and cleans 
 
 } );
 
-it( 'picks tiles only in tile mode and clears the highlight on a miss', () => {
+it( 'places native terrain-draped layers before the 3D models layer (selected line above grid) and occluded layer after it', () => {
 
-	const { overlay, map, picked } = setup();
+	const { overlay, order, listeners } = setup( true, [ 'basemap', 'vimoc-tiles', 'place-labels' ], 'vimoc-tiles' );
 	overlay.loadTileIndex = jest.fn();
-	overlay.tileIndexData = { features: [ { properties: { tile_id: '1/2/3' }, geometry: {
-		type: 'Polygon', coordinates: [[[ 3, 50 ], [ 5, 50 ], [ 5, 52 ], [ 3, 52 ], [ 3, 50 ]]]
-	} } ] };
-	expect( overlay.pickTileAt( 30, 40 ) ).toBe( false );
 	overlay.setTileIndexVisibility( true );
-	expect( overlay.pickTileAt( 30, 40 ) ).toBe( true );
-	expect( map.unproject ).toHaveBeenCalledWith( [ 20, 20 ] );
-	expect( map.queryRenderedFeatures ).not.toHaveBeenCalled();
-	expect( picked ).toHaveBeenLastCalledWith( { tileID: '1-2-3', attributes: { tile_id: '1/2/3' } } );
-	map.unproject.mockReturnValue( { lng: 10, lat: 60 } );
-	overlay.pickTileAt( 30, 40 );
-	expect( picked ).toHaveBeenLastCalledWith( null );
-	overlay.setTileIndexVisibility( false );
-	expect( overlay.pickTileAt( 30, 40 ) ).toBe( false );
+
+	expect( order ).toEqual( [
+		'basemap',
+		'3dbag-tile-index-selected-fill',
+		'3dbag-tile-index',
+		'3dbag-tile-index-selected-line',
+		'vimoc-tiles',
+		'3dbag-tile-index-occluded',
+		'place-labels'
+	] );
+	overlay.destroy();
+	expect( order ).toEqual( [ 'basemap', 'vimoc-tiles', 'place-labels' ] );
+	expect( Object.keys( listeners ) ).toHaveLength( 0 );
 
 } );
 
-it( 'handles polygon holes, edges and multipolygons', () => {
+it( 'picks tiles from map clicks in tile mode and clears the highlight above the horizon', () => {
+
+	const { overlay, map, listeners, picked, sources } = setup();
+	overlay.loadTileIndex = jest.fn();
+	overlay.tileIndexData = { features: [
+		{ properties: { tile_id: '1/2/3' }, geometry: {
+			type: 'Polygon', coordinates: [[[ 3, 50 ], [ 5, 50 ], [ 5, 52 ], [ 3, 52 ], [ 3, 50 ]]]
+		} },
+		{ properties: { tile_id: '1/2/4' }, geometry: {
+			type: 'Polygon', coordinates: [[[ 5, 50 ], [ 7, 50 ], [ 7, 52 ], [ 5, 52 ], [ 5, 50 ]]]
+		} }
+	] };
+	const source = '3dbag-tile-index-source';
+	const event = { point: { x: 20, y: 20 }, lngLat: { lng: 4, lat: 51 } };
+	listeners.click( event );
+	expect( picked ).not.toHaveBeenCalled();
+	overlay.setTileIndexVisibility( true );
+	listeners.click( event );
+	expect( picked ).toHaveBeenLastCalledWith( { tileID: '1-2-3', attributes: { tile_id: '1/2/3' } } );
+	expect( sources[ source ].promoteId ).toBe( 'tile_id' );
+	expect( map.setFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/3' }, { selected: true } );
+	listeners.click( { ...event, lngLat: { lng: 6, lat: 51 } } );
+	expect( map.removeFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/3' }, 'selected' );
+	expect( map.setFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/4' }, { selected: true } );
+	listeners.click( { ...event, point: { x: 20, y: 5 } } );
+	expect( picked ).toHaveBeenLastCalledWith( null );
+	expect( map.removeFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/4' }, 'selected' );
+
+} );
+
+it( 'defers terrain sourcedata refreshes until the map is idle', () => {
+
+	const { overlay, map, listeners } = setup();
+	overlay.loadTileIndex = jest.fn();
+	map.getTerrain = () => ( { source: 'dem' } );
+	overlay.setTileIndexVisibility( true );
+	const spy = jest.spyOn( overlay.occludedLayer, 'markDirty' );
+
+	listeners.sourcedata( { sourceId: 'dem', sourceDataType: 'content' } );
+	listeners.sourcedata( { sourceId: 'dem', sourceDataType: 'content' } );
+	expect( spy ).not.toHaveBeenCalled();
+
+	listeners.idle();
+	expect( spy ).toHaveBeenCalledTimes( 1 );
+	listeners.idle();
+	expect( spy ).toHaveBeenCalledTimes( 1 );
+
+} );
+
+it( 'handles polygon holes and edges', () => {
 
 	const outer = [[ 0, 0 ], [ 4, 0 ], [ 4, 4 ], [ 0, 4 ], [ 0, 0 ]];
 	const hole = [[ 1, 1 ], [ 2, 1 ], [ 2, 2 ], [ 1, 2 ], [ 1, 1 ]];
-	const geometry = { type: 'MultiPolygon', coordinates: [[ outer, hole ]] };
-	expect( containsTilePoint( geometry, [ 3, 3 ] ) ).toBe( true );
-	expect( containsTilePoint( geometry, [ 1.5, 1.5 ] ) ).toBe( false );
-	expect( containsTilePoint( geometry, [ 0, 2 ] ) ).toBe( true );
-	expect( containsTilePoint( geometry, [ 5, 5 ] ) ).toBe( false );
+	const rings = [ outer, hole ];
+	expect( containsTilePoint( rings, [ 3, 3 ] ) ).toBe( true );
+	expect( containsTilePoint( rings, [ 1.5, 1.5 ] ) ).toBe( false );
+	expect( containsTilePoint( rings, [ 0, 2 ] ) ).toBe( true );
+	expect( containsTilePoint( rings, [ 5, 5 ] ) ).toBe( false );
 
 } );
 
-it( 'loads polygon features below zoom 11 and keeps them when zooming out', async () => {
+it( 'splits shared edges at smaller tile corners and caches the loaded polygons', async () => {
 
 	const { overlay, map } = setup();
-	map.getZoom = () => 10;
-	mockFeatures = [ { properties: { tile_id: '1/2/3' }, geometry: { type: 'Polygon', coordinates: [[[ 4, 51 ], [ 5, 52 ], [ 4, 51 ]]] } } ];
+	mockFeatures = [
+		{ type: 'Feature', properties: { tile_id: 'big' }, geometry: {
+			type: 'Polygon', coordinates: [[[ 4, 51 ], [ 6, 51 ], [ 6, 53 ], [ 4, 53 ], [ 4, 51 ]]]
+		} },
+		{ type: 'Feature', properties: { tile_id: 'small' }, geometry: {
+			type: 'Polygon', coordinates: [[[ 6, 51.5 ], [ 7, 51.5 ], [ 7, 52.5 ], [ 6, 52.5 ], [ 6, 51.5 ]]]
+		} }
+	];
 	overlay.showTileIndex = true;
 	map.addSource( '3dbag-tile-index-source', {} );
 	await overlay.loadTileIndex();
-	expect( overlay.tileIndexData.features ).toEqual( mockFeatures.map( feature => ( { type: 'Feature', ...feature } ) ) );
-	map.getZoom = () => 8;
+	expect( overlay.tileIndexData.features[ 0 ].geometry.coordinates[ 0 ] ).toEqual(
+		[[ 4, 51 ], [ 6, 51 ], [ 6, 51.5 ], [ 6, 52.5 ], [ 6, 53 ], [ 4, 53 ], [ 4, 51 ]]
+	);
+	mockFeatures = [];
 	await overlay.loadTileIndex();
-	expect( overlay.tileIndexData.features ).toHaveLength( 1 );
+	expect( overlay.tileIndexData.features ).toHaveLength( 2 );
 	expect( overlay.tileIndexQueryRect ).not.toBeNull();
 
 } );

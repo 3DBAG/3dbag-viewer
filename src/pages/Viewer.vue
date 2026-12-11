@@ -48,7 +48,6 @@
     <BuildingInformation
       :building="selectedFeature"
       :show="showBuildingInfo"
-      :show-measurements="!pickedTile"
       :visible-attributes="pickedTile ? null : visibleAttributes"
       :documentation-enabled="!pickedTile && menu.documentation"
       :feedback-enabled="!pickedTile && menu.feedback"
