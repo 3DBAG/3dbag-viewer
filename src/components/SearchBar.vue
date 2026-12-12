@@ -177,7 +177,7 @@ export default {
 			query: null,
 			results: [],
 			status: '',
-			activeIndex: - 1,
+			activeIndex: 0,
 			showResults: false
 		};
 
@@ -231,6 +231,13 @@ export default {
 		}
 	},
 	watch: {
+		async activeId( id ) {
+
+			if ( ! id ) return;
+			await this.$nextTick();
+			document.getElementById( id )?.scrollIntoView( { block: 'nearest' } );
+
+		},
 		async displayedSelection( label ) {
 
 			if ( ! label ) return;
@@ -278,7 +285,7 @@ export default {
 		dismissResults() {
 
 			this.showResults = false;
-			this.activeIndex = - 1;
+			this.activeIndex = 0;
 
 		},
 		optionId( option ) {
@@ -320,7 +327,7 @@ export default {
 			if ( event.isComposing || event.target.value === this.query ) return;
 			this.query = event.target.value;
 			this.cancelRequest();
-			this.activeIndex = - 1;
+			this.activeIndex = 0;
 			const canSearch = this.query.trim().length >= 2;
 			if ( ! canSearch || ! this.expanded ) this.results = [];
 			this.showResults = canSearch;
@@ -401,18 +408,14 @@ export default {
 			event.preventDefault();
 			this.showResults = true;
 			const last = this.options.length - 1;
-			this.activeIndex = this.activeIndex < 0 && direction < 0 ? last :
-				Math.max( 0, Math.min( last, this.activeIndex + direction ) );
-			this.$nextTick( () => document.getElementById( this.activeId )?.scrollIntoView( { block: 'nearest' } ) );
+			this.activeIndex = Math.max( 0, Math.min( last, this.activeIndex + direction ) );
 
 		},
 		confirmActive( event ) {
 
 			if ( event.isComposing || this.isWaiting || ! this.expanded ) return;
-			const option = this.activeOption || ( this.options.length === 1 ? this.options[ 0 ] : null );
-			if ( ! option ) return;
 			event.preventDefault();
-			this.selectPlace( option );
+			this.selectPlace( this.activeOption );
 
 		},
 		escapeSearch( event ) {
