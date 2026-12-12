@@ -14,6 +14,7 @@
 
 <script>
 import { MapTilesViewer } from 'vimoc/maplibre/3dtiles';
+import { DEFAULT_LRU_CACHE, LRUCache } from '3d-tiles-renderer/core';
 import { bgLayer } from '@geo-frontend/nlmaps-maplibre';
 import { Vector3 } from 'three';
 import mapPin from '@/assets/map-pin.svg';
@@ -21,7 +22,7 @@ import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
 import { TileBuildingHighlight } from '@/map/TileBuildingHighlight';
 import { TileIndexDebugControl } from '@/map/TileIndexDebugControl';
-import { TileIndexOverlay } from '@/map/TileIndexOverlay';
+import { firstSymbolOrModel, TILE_INDEX_SELECTED_FILL_LAYER_ID, TileIndexOverlay } from '@/map/TileIndexOverlay';
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
 import { normalizePandId } from '@/utils/pdokSearch';
@@ -35,6 +36,33 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 
 		super( container, options );
 		this.tileBuildingHighlight = new TileBuildingHighlight();
+
+	}
+
+	reinitTiles( initializeCamera ) {
+
+		super.reinitTiles( initializeCamera );
+		// Vimoc already gives mobile viewers a private 64 MiB retention target.
+		if ( this.tiles.lruCache !== DEFAULT_LRU_CACHE ) return;
+		const cache = new LRUCache();
+		cache.unloadPriorityCallback = DEFAULT_LRU_CACHE.unloadPriorityCallback;
+		cache.minBytesSize = 128 * 1024 * 1024;
+		this.tiles.lruCache = cache;
+
+	}
+
+	updateBuildingVisibility() {
+
+		const wasVisible = this.buildingsVisible;
+		const visible = super.updateBuildingVisibility();
+		// Vimoc stops updating the renderer below the building zoom threshold.
+		if ( wasVisible && ! visible ) {
+
+			this.tiles.lruCache.markAllUnused();
+			this.tiles.lruCache.scheduleUnload();
+
+		}
+		return visible;
 
 	}
 
@@ -77,6 +105,17 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 		const picked = super.pickMarker();
 		if ( picked ) this.emit( 'marker-cleared' );
 		return picked;
+
+	}
+
+	updateTilesetBoundaryLayer() {
+
+		super.updateTilesetBoundaryLayer();
+		if ( ! this.tilesetBoundary ) return;
+		// The grid can already be present when a new LoD finishes loading.
+		const beforeId = this.map.getLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID )?.id ?? firstSymbolOrModel( this.map, this.layerId );
+		this.map.moveLayer( this.maskLayerId, beforeId );
+		this.map.moveLayer( this.boundaryLayerId, beforeId );
 
 	}
 

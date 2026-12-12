@@ -72,13 +72,13 @@ beforeEach( () => { mockFeatures = [] } );
 
 it( 'waits for style readiness, restores layers after style changes, and cleans up', () => {
 
-	const { overlay, sources, layers, listeners } = setup( false );
+	const { overlay, map, sources, layers, listeners } = setup( false );
 	overlay.loadTileIndex = jest.fn();
 	overlay.setTileIndexVisibility( true );
 	expect( Object.keys( layers ) ).toHaveLength( 0 );
 	listeners[ 'style.load' ]();
 	expect( Object.keys( layers ) ).toHaveLength( 3 );
-	for ( const id of Object.keys( layers ) ) delete layers[ id ];
+	for ( const id of Object.keys( layers ) ) map.removeLayer( id );
 	for ( const id of Object.keys( sources ) ) delete sources[ id ];
 	listeners[ 'style.load' ]();
 	expect( Object.keys( layers ) ).toHaveLength( 3 );
@@ -91,9 +91,11 @@ it( 'waits for style readiness, restores layers after style changes, and cleans 
 
 } );
 
-it( 'places native terrain-draped layers before the 3D models layer (selected line above grid) and occluded layer after it', () => {
+it( 'keeps the grid with the draped basemap below road labels and the occluded lines above models', () => {
 
-	const { overlay, order, listeners } = setup( true, [ 'basemap', 'vimoc-tiles', 'place-labels' ], 'vimoc-tiles' );
+	const initial = [ 'basemap', 'road-labels', 'vimoc-tiles', 'place-labels' ];
+	const { overlay, order, layers, listeners } = setup( true, initial, 'vimoc-tiles' );
+	layers[ 'road-labels' ].type = 'symbol';
 	overlay.loadTileIndex = jest.fn();
 	overlay.setTileIndexVisibility( true );
 
@@ -102,12 +104,13 @@ it( 'places native terrain-draped layers before the 3D models layer (selected li
 		'3dbag-tile-index-selected-fill',
 		'3dbag-tile-index',
 		'3dbag-tile-index-selected-line',
+		'road-labels',
 		'vimoc-tiles',
 		'3dbag-tile-index-occluded',
 		'place-labels'
 	] );
 	overlay.destroy();
-	expect( order ).toEqual( [ 'basemap', 'vimoc-tiles', 'place-labels' ] );
+	expect( order ).toEqual( initial );
 	expect( Object.keys( listeners ) ).toHaveLength( 0 );
 
 } );

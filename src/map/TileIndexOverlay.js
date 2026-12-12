@@ -2,7 +2,7 @@ import { DEFAULT_TILE_INDEX_COLORS, TILE_INDEX_OCCLUDED_LAYER_ID, TileIndexOcclu
 import { lngLatToRd, rdToLngLat } from '@/utils/globeCoordinates';
 
 const TILE_INDEX_SOURCE_ID = '3dbag-tile-index-source';
-const TILE_INDEX_SELECTED_FILL_LAYER_ID = '3dbag-tile-index-selected-fill';
+export const TILE_INDEX_SELECTED_FILL_LAYER_ID = '3dbag-tile-index-selected-fill';
 const TILE_INDEX_LAYER_ID = '3dbag-tile-index';
 const TILE_INDEX_SELECTED_LINE_LAYER_ID = '3dbag-tile-index-selected-line';
 const EMPTY_TILE_INDEX = { type: 'FeatureCollection', features: [] };
@@ -40,6 +40,13 @@ const DRAPED_LAYERS = [
 		}
 	}
 ];
+
+// A symbol between draped layers forces MapLibre to allocate a second texture per terrain tile.
+export function firstSymbolOrModel( map, modelsLayerId ) {
+
+	return map.getLayersOrder().find( id => id === modelsLayerId || map.getLayer( id ).type === 'symbol' );
+
+}
 
 function projectTilePolygons( features ) {
 
@@ -284,18 +291,19 @@ export class TileIndexOverlay {
 			}
 
 		}
-		const beforeModelsId = this.modelsLayerId && this.map.getLayer( this.modelsLayerId ) ? this.modelsLayerId : undefined;
+		const beforeId = firstSymbolOrModel( this.map, this.modelsLayerId );
 		for ( const layer of this.drapedLayers ) {
 
-			if ( this.map.getLayer( layer.id ) ) this.map.moveLayer( layer.id, beforeModelsId );
-			else this.map.addLayer( { ...layer, source: TILE_INDEX_SOURCE_ID }, beforeModelsId );
+			if ( this.map.getLayer( layer.id ) ) this.map.moveLayer( layer.id, beforeId );
+			else this.map.addLayer( { ...layer, source: TILE_INDEX_SOURCE_ID }, beforeId );
 
 		}
 
-		if ( beforeModelsId ) {
+		const order = this.map.getLayersOrder();
+		const modelsIndex = order.indexOf( this.modelsLayerId );
+		if ( modelsIndex !== - 1 ) {
 
-			const order = this.map.getLayersOrder();
-			const afterModelsId = order.slice( order.indexOf( beforeModelsId ) + 1 )
+			const afterModelsId = order.slice( modelsIndex + 1 )
 				.find( id => id !== TILE_INDEX_OCCLUDED_LAYER_ID );
 			if ( this.map.getLayer( TILE_INDEX_OCCLUDED_LAYER_ID ) ) this.map.moveLayer( TILE_INDEX_OCCLUDED_LAYER_ID, afterModelsId );
 			else this.map.addLayer( this.occludedLayer, afterModelsId );

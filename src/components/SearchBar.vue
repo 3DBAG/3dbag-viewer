@@ -29,13 +29,13 @@
         autocapitalize="none"
         spellcheck="false"
         :placeholder="$t('SearchBar.hint')"
-        :title="!editing && selectedLabel ? selectedLabel : undefined"
+        :title="displayedSelection || undefined"
         aria-autocomplete="list"
         aria-describedby="viewer-search-hint"
         aria-controls="viewer-search-results"
         :aria-expanded="String(expanded)"
         :aria-activedescendant="activeId"
-        :value="editing ? query : selectedLabel"
+        :value="displayedSelection || query"
         @focus="openResults"
         @click="openResults"
         @input="onInput"
@@ -174,8 +174,7 @@ export default {
 	data() {
 
 		return {
-			query: '',
-			editing: false,
+			query: null,
 			results: [],
 			status: '',
 			activeIndex: - 1,
@@ -184,6 +183,11 @@ export default {
 
 	},
 	computed: {
+		displayedSelection() {
+
+			return this.query === null ? this.selectedLabel : '';
+
+		},
 		showClear() {
 
 			return Boolean( this.selectedLabel || ( this.query && ! this.isWaiting ) );
@@ -227,15 +231,12 @@ export default {
 		}
 	},
 	watch: {
-		selectedLabel( label ) {
+		async displayedSelection( label ) {
 
-			if ( ! label || this.editing ) return;
-			this.$nextTick( () => {
-
-				const input = this.$refs.input;
-				if ( input === document.activeElement ) input.select();
-
-			} );
+			if ( ! label ) return;
+			await this.$nextTick();
+			const input = this.$refs.input;
+			if ( input === document.activeElement ) input.select();
 
 		}
 	},
@@ -270,7 +271,7 @@ export default {
 		},
 		openResults() {
 
-			this.editing = true;
+			if ( this.query === null ) this.query = '';
 			this.showResults = Boolean( this.status );
 
 		},
@@ -300,8 +301,7 @@ export default {
 		clearQuery() {
 
 			this.cancelRequest();
-			this.query = '';
-			this.editing = false;
+			this.query = null;
 			this.results = [];
 			this.status = '';
 			this.dismissResults();
@@ -317,8 +317,7 @@ export default {
 		},
 		onInput( event ) {
 
-			if ( event.isComposing || ( this.editing && event.target.value === this.query ) ) return;
-			this.editing = true;
+			if ( event.isComposing || event.target.value === this.query ) return;
 			this.query = event.target.value;
 			this.cancelRequest();
 			this.activeIndex = - 1;
