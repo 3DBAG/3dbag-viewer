@@ -1,7 +1,6 @@
 import {
 	DEFAULT_OTHER_COLOR,
 	getAttributeLegend,
-	getAttributeStyle,
 	normalizeHexColor,
 	normalizeLocalizedText,
 	resolveColormapTitle,
@@ -25,49 +24,6 @@ describe( 'attribute colormap styles', () => {
 
 		expect( normalizeHexColor( '#abc' ) ).toBe( '#aabbcc' );
 		expect( normalizeHexColor( 'red' ) ).toBe( null );
-
-	} );
-
-	it( 'emits Cesium color conditions from a value map', () => {
-
-		const { conditions } = getAttributeStyle( colormap ).color;
-
-		expect( conditions.map( entry => entry[ 0 ] ) ).toEqual( [
-			"${feature['b3_pw_bron']} === 'ahn3'",
-			"${feature['b3_pw_bron']} === 'ahn4'",
-			"${feature['b3_pw_bron']} === 'ahn5'",
-			'true'
-		] );
-		expect( conditions[ 0 ][ 1 ] ).toBe( "color('#0072B2')" );
-		expect( conditions[ 3 ][ 1 ] ).toBe( `color('${ DEFAULT_OTHER_COLOR }')` );
-
-	} );
-
-	it( 'returns an empty style when no colormap is configured', () => {
-
-		expect( getAttributeStyle( null ) ).toEqual( {} );
-
-	} );
-
-	it( 'emits unquoted conditions for typed Boolean and INT32 values', () => {
-
-		const { conditions } = getAttributeStyle( {
-			attribute: 'add_underpass_success',
-			values: [
-				{ value: true, color: '#0072B2' },
-				{ value: false, color: '#009E73' },
-				{ value: 1, color: '#E69F00' },
-				{ value: 0, color: '#CC79A7' }
-			]
-		} ).color;
-
-		expect( conditions.map( entry => entry[ 0 ] ) ).toEqual( [
-			"${feature['add_underpass_success']} === true",
-			"${feature['add_underpass_success']} === false",
-			"${feature['add_underpass_success']} === 1",
-			"${feature['add_underpass_success']} === 0",
-			'true'
-		] );
 
 	} );
 

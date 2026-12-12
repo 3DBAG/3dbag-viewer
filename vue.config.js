@@ -37,6 +37,5 @@ module.exports = {
 				'@manifest': manifestPath
 			}
 		}
-	},
-	runtimeCompiler: true
+	}
 };

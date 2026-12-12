@@ -39,24 +39,6 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-if="building.tileID">
-                <td>{{ $t("tilenumber") }}</td>
-                <td>
-                  <span>
-                    <router-link
-                      :to="{ name: 'Viewer', query: { ...$route.query, download: 'tiles', tid: building.tileID } }"
-                      class="tag is-primary"
-                    >
-                      <b-icon
-                        class="mr-1"
-                        size="is-small"
-                        icon="download"
-                      />
-                      {{ building.tileID }}
-                    </router-link>
-                  </span>
-                </td>
-              </tr>
               <tr
                 v-for="name in attrNames"
                 :key="name"
@@ -160,7 +142,7 @@ export default {
 
 		h_clicked: function () {
 
-			const height = this.building.height === undefined ? this.building.pz : this.building.height;
+			const { height } = this.building;
 			if ( Number.isFinite( height ) ) return height.toFixed( 1 );
 			return null;
 

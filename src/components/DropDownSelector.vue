@@ -8,8 +8,7 @@
     >
       <button
         slot="trigger"
-        class="button"
-        :class="color"
+        class="button is-primary"
         type="button"
       >
         <b-icon :icon="options[value].icon" />
@@ -39,36 +38,11 @@
 
 <script>
 export default {
-
 	name: 'DropDownSelector',
-
 	props: {
-		title: {
-			type: String,
-			default: "Title"
-		},
-		color: {
-			type: String,
-			default: "is-primary"
-		},
-		value: {
-			type: String,
-			default: "option1"
-		},
-		options: {
-			type: Object,
-			default() {
-
-				return {
-					option1: {
-						name: "Option 1",
-						icon: "map"
-					}
-				};
-
-			}
-		}
+		title: { type: String, required: true },
+		value: { type: String, required: true },
+		options: { type: Object, required: true }
 	}
-
 };
 </script>

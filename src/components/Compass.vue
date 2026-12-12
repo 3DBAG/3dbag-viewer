@@ -5,34 +5,22 @@
       type="button"
       @click="$emit('orient-north')"
     >
-      <inline-svg
-        id="compasscomp"
-        type="image/svg+xml"
-        :src="require('@/assets/compass.svg')"
+      <img
+        src="@/assets/compass.svg"
+        :alt="$t('viewer.orientNorth')"
+        :style="{ transform: 'rotate(' + rotation + 'rad)' }"
         width="24"
         height="24"
-      />
+      >
     </button>
   </div>
 </template>
 
 <script>
 export default {
-
 	name: 'Compass',
-
-	methods: {
-		setRotation: function ( value ) {
-
-			let compasSVG = document.getElementById( "compasscomp" );
-
-			if ( compasSVG ) {
-
-			  compasSVG.style.transform = "rotate(" + value + "rad)";
-
-			}
-
-		}
+	props: {
+		rotation: { type: Number, required: true }
 	}
 };
 </script>

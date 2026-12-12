@@ -301,10 +301,9 @@ export class TileIndexOverlay {
 
 		const order = this.map.getLayersOrder();
 		const modelsIndex = order.indexOf( this.modelsLayerId );
-		if ( modelsIndex !== - 1 ) {
+		const afterModelsId = order[ modelsIndex + 1 ];
+		if ( modelsIndex !== - 1 && afterModelsId !== TILE_INDEX_OCCLUDED_LAYER_ID ) {
 
-			const afterModelsId = order.slice( modelsIndex + 1 )
-				.find( id => id !== TILE_INDEX_OCCLUDED_LAYER_ID );
 			if ( this.map.getLayer( TILE_INDEX_OCCLUDED_LAYER_ID ) ) this.map.moveLayer( TILE_INDEX_OCCLUDED_LAYER_ID, afterModelsId );
 			else this.map.addLayer( this.occludedLayer, afterModelsId );
 

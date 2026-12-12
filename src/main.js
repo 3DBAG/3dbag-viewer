@@ -5,42 +5,32 @@ import i18n from "./locale/i18n";
 import '@mdi/font/css/materialdesignicons.css';
 import Buefy from 'buefy';
 import '@/styles/bulma.scss';
-import { InlineSvgPlugin } from 'vue-inline-svg';
 
 import manifest from '@manifest';
-import { appConfig, resolveVersionManifest } from '@/config';
-import { getServiceNotice, getViewerLocations, normalizeMenu, normalizeSettings } from '@/utils/manifest';
+import { resolveVersionManifest } from '@/config';
+import { getServiceNotice, normalizeMenu, normalizeSettings } from '@/utils/manifest';
 
 const configuredManifest = resolveVersionManifest( manifest );
 const configuredVersions = configuredManifest.versions || {};
 const configuredVersionData = configuredVersions[ configuredManifest.latest ] || {};
 
-Vue.use( InlineSvgPlugin );
 Vue.use( Buefy );
 
 Vue.config.productionTip = false;
 
 new Vue( {
 	data: {
-		config: appConfig,
 		menu: normalizeMenu( configuredManifest ),
 		settings: normalizeSettings( configuredManifest ),
 		serviceNotice: getServiceNotice( configuredManifest ),
-		viewerLocations: getViewerLocations( configuredManifest ),
+		viewerLocations: Object.values( configuredManifest.locations || {} ),
 		version_data: configuredVersionData,
-		version_number: configuredManifest[ "latest" ],
-		versions_data_archived: Object.entries( configuredVersions ).reduce( ( acc, [ key, value ] ) => {
-
-			if ( value[ "archive_public" ] ) {
-
-				acc[ key ] = value;
-
-			}
-			return acc;
-
-		}, {} ) },
+		version_number: configuredManifest.latest,
+		versions_data_archived: Object.fromEntries(
+			Object.entries( configuredVersions ).filter( ( [ , version ] ) => version.archive_public )
+		)
+	},
 	render: h => h( App ),
 	router,
-	i18n,
-	template: '<App/>',
+	i18n
 } ).$mount( '#app' );

@@ -17,9 +17,7 @@ const router = new Router( {
 		},
 		{
 			path: '/:locale',
-			component: {
-				template: '<router-view @show-about="$emit(\'show-about\')" />',
-			},
+			component: { render: h => h( 'router-view' ) },
 			name: 'pages',
 			children: [
 				{
@@ -55,41 +53,19 @@ const router = new Router( {
 		},
 	],
 
-	scrollBehavior: function ( to ) {
+	scrollBehavior( to ) {
 
-		if ( to.hash ) {
-
-			return {
-
-				selector: to.hash
-
-			};
-
-		}
-
-	},
-} );
-
-let previousQuery = {};
-const routes = router.options.routes;
-let routeNames = [];
-for ( let i = 0; i < routes.length; i ++ ) {
-
-	if ( routes[ i ].name == 'pages' ) {
-
-		for ( let j = 0; j < routes[ i ].children.length; j ++ ) {
-
-			routeNames.push( routes[ i ].children[ j ].name );
-
-		}
+		if ( to.hash ) return { selector: to.hash };
 
 	}
+} );
 
-}
+const previousQuery = {};
+const pages = router.options.routes.find( route => route.name === 'pages' ).children;
 
-router.beforeEach( ( to, from, next )=> {
+router.beforeEach( ( to, from, next ) => {
 
-	if ( Object.keys( from.query ).length != 0 ) {
+	if ( Object.keys( from.query ).length ) {
 
 		const query = { ...from.query };
 		if ( from.name === 'Viewer' ) delete query.download;
@@ -97,40 +73,25 @@ router.beforeEach( ( to, from, next )=> {
 
 	}
 
-	// Check if locale is valid or otherwise if the route directs to an existing page
+	// Redirect unprefixed page URLs such as /dashboard to the current locale.
 	if ( ! i18n.availableLocales.includes( to.params.locale ) ) {
 
-		const routeNamesLower = routeNames.map( a => a.toLowerCase() );
-		const routeIndex = routeNamesLower.indexOf( to.params.locale.toLowerCase() );
+		const page = pages.find( route => route.path === to.params.locale?.toLowerCase() );
+		if ( ! page ) return next( '/' );
+		const locale = i18n.availableLocales.includes( from.params.locale ) ? from.params.locale : i18n.fallbackLocale;
+		return next( { name: page.name, query: to.query, hash: to.hash, params: { locale } } );
 
-		if ( routeIndex != - 1 && i18n.availableLocales.includes( from.params.locale ) ) {
+	}
 
-			i18n.locale = from.params.locale;
-
-			next( { name: routeNames[ routeIndex ], query: to.query, hash: to.hash, params: { locale: from.params.locale } } );
-
-		} else if ( routeIndex != - 1 ) {
-
-			i18n.locale = i18n.fallbackLocale;
-
-			next( { name: routeNames[ routeIndex ], query: to.query, hash: to.hash, params: { locale: i18n.fallbackLocale } } );
-
-		} else next( "/" );
-
-
-	} else if ( from.name != to.name && to.name in previousQuery ) {
+	i18n.locale = to.params.locale;
+	if ( from.name !== to.name && to.name in previousQuery ) {
 
 		const query = { ...previousQuery[ to.name ], ...to.query };
 		delete previousQuery[ to.name ];
-		next( { name: to.name, query, hash: to.hash, params: { locale: to.params.locale } } );
-
-	}	else {
-
-		i18n.locale = to.params.locale;
-
-		next();
+		return next( { name: to.name, query, hash: to.hash, params: to.params } );
 
 	}
+	next();
 
 } );
 

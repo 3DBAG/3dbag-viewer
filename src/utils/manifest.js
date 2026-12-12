@@ -10,10 +10,6 @@ const MENU_DEFAULTS = Object.freeze( {
 	feedback: true,
 } );
 
-const SETTINGS_DEFAULTS = Object.freeze( {
-	cjloupe: false,
-} );
-
 export const DEFAULT_BASEMAP = 'openfreemap';
 
 const LOD_DEFINITIONS = Object.freeze( [
@@ -54,18 +50,14 @@ export function normalizeMenu( manifest = {} ) {
 
 }
 
-export function normalizeSettings( manifest = {} ) {
+export function normalizeSettings( manifest ) {
 
-	const configured = asRecord( asRecord( manifest ).settings );
-	const settings = Object.keys( SETTINGS_DEFAULTS ).reduce( ( settings, key ) => {
-
-		settings[ key ] = typeof configured[ key ] === 'boolean' ? configured[ key ] : SETTINGS_DEFAULTS[ key ];
-		return settings;
-
-	}, {} );
-	settings.defaultBasemap = [ 'standaard', 'grijs', 'luchtfoto', 'openfreemap' ].includes( configured.defaultBasemap ) ?
-		configured.defaultBasemap : DEFAULT_BASEMAP;
-	return settings;
+	const { cjloupe, defaultBasemap } = asRecord( manifest?.settings );
+	return {
+		cjloupe: cjloupe === true,
+		defaultBasemap: [ 'standaard', 'grijs', 'luchtfoto', 'openfreemap' ].includes( defaultBasemap ) ?
+			defaultBasemap : DEFAULT_BASEMAP
+	};
 
 }
 
@@ -118,28 +110,6 @@ export function getLodOptions( versionData = {} ) {
 		return options;
 
 	}, {} );
-
-}
-
-export function getDefaultLod( versionData = {} ) {
-
-	const options = getLodOptions( versionData );
-	if ( options.lod22 ) return 'lod22';
-	return Object.keys( options )[ 0 ] || null;
-
-}
-
-export function getViewerLocations( manifest = {} ) {
-
-	const configured = asRecord( manifest ).locations;
-	const locations = Array.isArray( configured ) ? configured : Object.values( asRecord( configured ) );
-	return locations.filter( location => {
-
-		const values = [ 'rdx', 'rdy', 'ox', 'oy', 'oz' ]
-			.map( key => Number.parseFloat( asRecord( location )[ key ] ) );
-		return values.every( Number.isFinite );
-
-	} );
 
 }
 

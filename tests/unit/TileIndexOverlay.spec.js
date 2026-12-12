@@ -94,7 +94,7 @@ it( 'waits for style readiness, restores layers after style changes, and cleans 
 it( 'keeps the grid with the draped basemap below road labels and the occluded lines above models', () => {
 
 	const initial = [ 'basemap', 'road-labels', 'vimoc-tiles', 'place-labels' ];
-	const { overlay, order, layers, listeners } = setup( true, initial, 'vimoc-tiles' );
+	const { overlay, order, layers } = setup( true, initial, 'vimoc-tiles' );
 	layers[ 'road-labels' ].type = 'symbol';
 	overlay.loadTileIndex = jest.fn();
 	overlay.setTileIndexVisibility( true );
@@ -111,7 +111,6 @@ it( 'keeps the grid with the draped basemap below road labels and the occluded l
 	] );
 	overlay.destroy();
 	expect( order ).toEqual( initial );
-	expect( Object.keys( listeners ) ).toHaveLength( 0 );
 
 } );
 

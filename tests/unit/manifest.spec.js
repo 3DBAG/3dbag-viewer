@@ -3,14 +3,12 @@ import {
 	getActiveColormap,
 	getAuxiliaryFiles,
 	getColormapConfig,
-	getDefaultLod,
 	getGpkgDump,
 	getLodOptions,
 	getServiceNotice,
 	getTileFormats,
 	getTilesetSources,
 	getVisibleAttributes,
-	getViewerLocations,
 	getWebServiceRows,
 	isDefinedUrl,
 	normalizeMenu,
@@ -108,18 +106,8 @@ describe( 'manifest configuration', () => {
 			dashboard: false,
 			feedback: false,
 		} );
-		expect( getDefaultLod( version ) ).toBe( 'lod22' );
 		expect( getWebServiceRows( version ).map( row => row.key ) ).toEqual( [ '3dtiles-lod22' ] );
 		expect( getTileFormats( version ) ).toEqual( [] );
-
-	} );
-
-	it( 'accepts valid viewer locations from arrays or named objects', () => {
-
-		const valid = { name: 'Example', rdx: '1', rdy: 2, ox: 3, oy: 4, oz: 5 };
-		expect( getViewerLocations( { locations: [ valid, { rdx: 1 } ] } ) ).toEqual( [ valid ] );
-		expect( getViewerLocations( { locations: { example: valid } } ) ).toEqual( [ valid ] );
-		expect( getViewerLocations() ).toEqual( [] );
 
 	} );
 
@@ -172,22 +160,21 @@ describe( 'manifest configuration', () => {
 		expect( getLodOptions( version ) ).toEqual( {
 			lod22: { name: 'LoD 2.2', icon: 'home' },
 		} );
-		expect( getDefaultLod( version ) ).toBe( 'lod22' );
 
 	} );
 
-	it( 'falls back to legacy tilesets and selects the first available LoD', () => {
+	it( 'orders available legacy tilesets by LoD preference', () => {
 
 		const version = {
 			'3DTilesets': {
+				lod12: 'https://example.test/lod12/tileset.json',
 				lod13: 'https://example.test/lod13/tileset.json',
 				custom: 'https://example.test/custom/tileset.json',
 			},
 		};
 
 		expect( getTilesetSources( version ) ).toEqual( version[ '3DTilesets' ] );
-		expect( Object.keys( getLodOptions( version ) ) ).toEqual( [ 'lod13' ] );
-		expect( getDefaultLod( version ) ).toBe( 'lod13' );
+		expect( Object.keys( getLodOptions( version ) ) ).toEqual( [ 'lod13', 'lod12' ] );
 
 	} );
 
@@ -213,7 +200,6 @@ describe( 'manifest configuration', () => {
 
 		expect( getTilesetSources( {} ) ).toEqual( {} );
 		expect( getLodOptions( {} ) ).toEqual( {} );
-		expect( getDefaultLod( {} ) ).toBeNull();
 		expect( getTileFormats( {} ) ).toEqual( [] );
 		expect( getWebServiceRows( {} ) ).toEqual( [] );
 		expect( getAuxiliaryFiles( {} ) ).toEqual( [] );

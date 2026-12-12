@@ -1,4 +1,5 @@
 {
+  "localeName": "English",
   "tilenumber": "Tile number",
   "attribute": "Attribute",
   "attributes": "Attributes",
@@ -24,6 +25,7 @@
     "dismiss": "Dismiss service notice"
   },
   "viewer": {
+    "orientNorth": "Point north",
     "feedback": "Give feedback",
     "issue": "Report a problem with this building",
     "baselayer1": "Baselayer from",

@@ -22,13 +22,9 @@
     "3d-tiles-renderer": "0.5.3",
     "buefy": "^0.9.29",
     "core-js": "^3.6.5",
-    "debounce": "^1.2.0",
     "flatgeobuf": "3.19.0",
     "jest": "^26.4.2",
-    "lodash": "^4.17.20",
     "maplibre-gl": "6.15.0",
-    "node-ipc": "^11.0.2",
-    "ol": "^6.5.0",
     "proj4": "^2.7.2",
     "sass": "^1.27.0",
     "sass-loader": "^17.0.0",
@@ -37,11 +33,8 @@
     "vimoc": "github:3DGI/vimoc#1bf9fac301d5ccb03f201c56e8289e1de7a77b1c",
     "vue": "^2.6.11",
     "vue-i18n": "^8.22.2",
-    "vue-inline-svg": "^2.0.0",
     "vue-json-pretty": "^1.9.4",
-    "vue-router": "^3.4.5",
-    "vuese": "^1.1.1",
-    "x2js": "^3.4.0"
+    "vue-router": "^3.4.5"
   },
   "overrides": {
     "@geo-frontend/nlmaps-maplibre": {

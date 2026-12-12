@@ -154,9 +154,7 @@
         </div>
       </nav>
     </header>
-    <router-view
-      @show-about="showAbout=true"
-    />
+    <router-view />
   </div>
 </template>
 
@@ -179,7 +177,6 @@ export default {
 
 			config: appConfig,
 			showBurgerMenu: false,
-			showAbout: false,
 			serviceNoticeVisible: Boolean( this.$root.$data.serviceNotice ),
 			serviceNoticeHeight: 0,
 			serviceNoticeObserver: null,
@@ -295,11 +292,6 @@ export default {
 </script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter&family=Roboto+Mono&display=swap');
-
-
 html, body {
   height: 100%;
   width: 100%;

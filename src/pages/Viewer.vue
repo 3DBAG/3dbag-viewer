@@ -31,9 +31,8 @@
         @clear-place="$refs.threeviewer.clearSearchMarker()"
       />
       <Compass
-        ref="compass"
         :rotation="camRotationZ"
-        @orient-north="orientNorth"
+        @orient-north="$refs.threeviewer.pointCameraToNorth()"
       />
     </section>
     <transition name="fade">
@@ -69,7 +68,7 @@
       @object-picked="objectPicked"
       @tile-picked="tilePicked"
       @marker-cleared="clearSearchPlace"
-      @cam-rotation-z="onCamRotationZ"
+      @cam-rotation-z="camRotationZ = $event"
       @notice="onViewerNotice"
     />
     <div
@@ -132,7 +131,6 @@ import {
 import {
 	getActiveColormap,
 	getColormapConfig,
-	getDefaultLod,
 	getLodOptions,
 	getTileFormats,
 	getTilesetSources,
@@ -162,7 +160,6 @@ export default {
 
 		return {
 
-			config: appConfig,
 			menu: this.$root.$data.menu,
 			BAG3DVersionData: versionData,
 			tileFormats: getTileFormats( versionData ),
@@ -201,10 +198,7 @@ export default {
 			searchPlaceLabel: '',
 			colormapConfig,
 			selectedColormap: colormapConfig ? colormapConfig.default : null,
-			attributionClearance: null,
-
-
-
+			attributionClearance: null
 		};
 
 	},
@@ -237,7 +231,7 @@ export default {
 		viewerSelection() {
 
 			return getViewerSelection( this.$route.query, this.basemaps, this.lods,
-				this.$root.$data.settings.defaultBasemap, getDefaultLod( this.BAG3DVersionData ) );
+				this.$root.$data.settings.defaultBasemap );
 
 		},
 		locationBoxText() {
@@ -331,19 +325,6 @@ export default {
 		colormapLegend() {
 
 			return getAttributeLegend( this.colormap, this.$i18n.locale );
-
-		},
-
-		filteredDataArray() {
-
-			return this.data.filter( ( option ) => {
-
-				return option
-					.toString()
-					.toLowerCase()
-					.indexOf( this.name.toLowerCase() ) >= 0;
-
-			} );
 
 		},
 
@@ -473,18 +454,6 @@ export default {
 
 		},
 
-		onCamRotationZ: function ( value ) {
-
-			this.$refs.compass.setRotation( value );
-
-		},
-
-		orientNorth: function ( value ) {
-
-			this.$refs.threeviewer.pointCameraToNorth();
-
-		},
-
 		onViewerNotice( notice ) {
 
 			if ( ! notice.visible ) {
@@ -605,13 +574,6 @@ export default {
 	left: 0.5rem;
 	bottom: var(--attribution-clearance, 3rem);
 	margin: 0;
-}
-.table-value {
-	overflow-x: auto;
-}
-#building-info .message-body {
-	overflow: auto;
-	max-height: 1%;
 }
 
 #map-options {
