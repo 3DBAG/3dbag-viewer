@@ -10,16 +10,14 @@
       </SelectLabel>
       <SelectTrigger
         class="toolbar-select-trigger"
-        :title="title"
+        :title="activeOption ? `${ title }: ${ activeOption.name }` : title"
       >
-        <span class="toolbar-select-leading">
-          <AppIcon
-            v-if="activeOption"
-            :name="activeOption.icon"
-            :size="iconSize ?? 15"
-          />
-          <SelectValue class="toolbar-select-value" />
-        </span>
+        <AppIcon
+          v-if="activeOption"
+          :name="activeOption.icon"
+          :size="iconSize ?? 15"
+        />
+        <SelectValue class="sr-only" />
         <AppIcon
           class="toolbar-select-chevron"
           name="chevron-down"
@@ -107,8 +105,8 @@ function onValueChange( nextValue ) {
 
 .toolbar-select-trigger {
 	min-width: 0;
-	gap: 0.4rem;
-	padding-inline: 0.65rem;
+	gap: 0.25rem;
+	padding-inline: 0.55rem;
 	border-color: var(--ui-input);
 	background: var(--ui-background);
 	color: var(--ui-foreground);
@@ -123,21 +121,6 @@ function onValueChange( nextValue ) {
 .toolbar-select-trigger[data-open] {
 	border-color: var(--ui-foreground);
 	background: var(--ui-muted);
-}
-
-.toolbar-select-leading {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
-	min-width: 0;
-}
-
-.toolbar-select-value {
-	max-width: 9.5rem;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-weight: 500;
 }
 
 .toolbar-select-chevron {
@@ -167,11 +150,5 @@ function onValueChange( nextValue ) {
 .toolbar-select-check {
 	margin-left: auto;
 	color: var(--ui-foreground);
-}
-
-@media screen and (max-width: 768px) {
-	.toolbar-select-value {
-		display: none;
-	}
 }
 </style>

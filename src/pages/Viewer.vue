@@ -24,6 +24,12 @@
         <span class="download-toggle-label">{{ t( 'nav.download' ) }}</span>
       </Toggle>
       <template v-if="tilesUrl">
+        <SearchBar
+          :selected-label="searchPlaceLabel"
+          @search-start="cancelBuildingSearch"
+          @select-place="moveToPlace"
+          @clear-place="threeviewer?.clearSearchMarker()"
+        />
         <DropDownSelector
           v-if="availableLodCount > 1"
           v-model="tileset"
@@ -41,12 +47,6 @@
           v-model="selectedColormap"
           :title="t( 'viewer.colormap' )"
           :options="colormapSelectorOptions"
-        />
-        <SearchBar
-          :selected-label="searchPlaceLabel"
-          @search-start="cancelBuildingSearch"
-          @select-place="moveToPlace"
-          @clear-place="threeviewer?.clearSearchMarker()"
         />
         <Compass
           :rotation="camRotationZ"
@@ -209,7 +209,7 @@ const basemaps = {
 	},
 	luchtfoto: {
 		name: 'Luchtfoto Actueel',
-		icon: 'map'
+		icon: 'camera'
 	},
 	openfreemap: {
 		name: 'OpenFreeMap',
