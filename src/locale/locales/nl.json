@@ -77,7 +77,10 @@
   "download": {
     "tiles": "Tegels",
     "webservices": "Webservices",
-    "other": "Overig",
+    "other": "Webservices & overig",
+    "copySha": "Kopieer SHA-256",
+    "copied": "Gekopieerd",
+    "openCJLoupe": "Openen in CJLoupe",
     "close": "Downloads sluiten",
     "tilesUnavailable": "Tegeldownloads zijn niet beschikbaar voor deze versie.",
     "webservicesUnavailable": "Webservices zijn niet beschikbaar voor deze versie.",

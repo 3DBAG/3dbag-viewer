@@ -98,6 +98,13 @@
       </div>
     </div>
     <div id="debug-panel" />
+    <transition name="download-backdrop">
+      <div
+        v-if="downloadTab === 'other'"
+        class="download-backdrop"
+        @click="updateDownloadQuery( null )"
+      />
+    </transition>
     <transition name="download-sheet">
       <DownloadView
         v-if="downloadTab"
@@ -206,7 +213,9 @@ export default {
 		downloadTab() {
 
 			const tab = this.$route.query.download;
-			return [ 'tiles', 'webservices', 'other' ].includes( tab ) ? tab : null;
+			// 'webservices' is a legacy tab that is now part of 'other'.
+			if ( tab === 'webservices' ) return 'other';
+			return [ 'tiles', 'other' ].includes( tab ) ? tab : null;
 
 		},
 		tileIndexUrl() {
@@ -574,6 +583,23 @@ export default {
 	left: 0.5rem;
 	bottom: var(--attribution-clearance, 3rem);
 	margin: 0;
+}
+
+.download-backdrop {
+	position: absolute;
+	z-index: 7;
+	inset: 0;
+	background: rgb(15 25 35 / 55%);
+}
+
+.download-backdrop-enter-active,
+.download-backdrop-leave-active {
+	transition: opacity 220ms ease;
+}
+
+.download-backdrop-enter,
+.download-backdrop-leave-to {
+	opacity: 0;
 }
 
 #map-options {

@@ -33,8 +33,7 @@ const router = new Router( {
 						params,
 						query: {
 							...query,
-							download: hash === '#webservices' ? 'webservices' :
-								[ '#downloads-gpkg-dump', '#metadata', '#downloads-versions-dump' ].includes( hash ) ? 'other' : 'tiles'
+							download: [ '#webservices', '#downloads-gpkg-dump', '#metadata', '#downloads-versions-dump' ].includes( hash ) ? 'other' : 'tiles'
 						},
 						hash
 					} )

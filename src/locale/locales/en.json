@@ -69,7 +69,10 @@
   "download": {
     "tiles": "Tiles",
     "webservices": "Webservices",
-    "other": "Other",
+    "other": "Webservices & other",
+    "copySha": "Copy SHA-256",
+    "copied": "Copied",
+    "openCJLoupe": "Open in CJLoupe",
     "close": "Close downloads",
     "tilesUnavailable": "Tile downloads are unavailable for this release.",
     "webservicesUnavailable": "Webservices are unavailable for this release.",
