@@ -275,8 +275,7 @@ const tileset = computed( {
 const downloadTab = computed( () => {
 
 	const tab = route.query.download;
-	if ( tab === 'webservices' ) return 'other';
-	return [ 'tiles', 'other' ].includes( tab ) ? tab : null;
+	return [ 'tiles', 'webservices', 'other', 'terms' ].includes( tab ) ? tab : null;
 
 } );
 

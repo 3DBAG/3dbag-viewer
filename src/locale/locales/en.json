@@ -17,7 +17,7 @@
     "more": "More",
     "about": "About 3DBAG",
     "labs": "3DBAG Labs",
-    "innovation": "3DBAG Innovation",
+    "innovation": "3DBAG Innovation Platform",
     "copyright": "Copyright",
     "feedback": "Give feedback"
   },
@@ -79,7 +79,12 @@
     "sections": "Download sections",
     "tiles": "Tiles",
     "webservices": "Webservices",
-    "other": "Webservices & other",
+    "other": "Other",
+    "terms": "Terms of use",
+    "termsAttribution": "{product} by the {group} and {threeDgi} is licensed under {license}.",
+    "termsResearchGroup": "3D geoinformation research group",
+    "termsReadMore": "Read the {link}.",
+    "termsReadMoreLink": "terms of use for the 3DBAG",
     "copySha": "Copy SHA-256",
     "copied": "Copied",
     "openCJLoupe": "Open in CJLoupe",
@@ -111,6 +116,6 @@
     "gpkg_dump": "GPKG dump",
     "tile_index": "Tile index",
     "archived_title": "Previous versions",
-    "tile_index_par": "Alternatively you can access the complete tile index directly in the FlatGeoBuf format. This contains the download links for each tile."
+    "tile_index_par": "Download the complete tile index directly in the FlatGeoBuf format. This contains the download links for each tile."
   }
 }

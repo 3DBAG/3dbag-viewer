@@ -18,7 +18,7 @@
     "more": "Meer",
     "about": "Over 3DBAG",
     "labs": "3DBAG Labs",
-    "innovation": "3DBAG Innovation",
+    "innovation": "3DBAG Innovatie Platform",
     "copyright": "Copyright",
     "feedback": "Geef feedback"
   },
@@ -87,7 +87,12 @@
     "sections": "Downloadsecties",
     "tiles": "Tegels",
     "webservices": "Webservices",
-    "other": "Webservices & overig",
+    "other": "Overig",
+    "terms": "Gebruikersvoorwaarden",
+    "termsAttribution": "{product} door de {group} en {threeDgi} is gelicentieerd onder {license}.",
+    "termsResearchGroup": "3D geoinformation-onderzoeksgroep",
+    "termsReadMore": "Lees de {link}.",
+    "termsReadMoreLink": "gebruikersvoorwaarden voor de 3DBAG",
     "copySha": "Kopieer SHA-256",
     "copied": "Gekopieerd",
     "openCJLoupe": "Openen in CJLoupe",
@@ -119,6 +124,6 @@
     "gpkg_dump": "GPKG dump",
     "tile_index": "Tegel index",
     "archived_title": "Vorige versies",
-    "tile_index_par": "U kunt ook de complete tegel index downloaden in het FlatGeoBuf formaat. Deze bevat voor iedere tegel de downloadlinks."
+    "tile_index_par": "Download de complete tegel index in het FlatGeoBuf formaat. Deze bevat voor iedere tegel de downloadlinks."
   }
 }

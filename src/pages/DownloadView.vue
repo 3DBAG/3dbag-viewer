@@ -29,28 +29,18 @@
               :aria-label="t( 'download.sections' )"
             >
               <TabsTab
-                value="tiles"
+                v-for="item in DOWNLOAD_TABS"
+                :key="item.value"
+                :value="item.value"
                 class="download-tab"
               >
                 <TabsTabIcon>
                   <AppIcon
-                    name="grid"
+                    :name="item.icon"
                     :size="14"
                   />
                 </TabsTabIcon>
-                <span>{{ t( 'download.tiles' ) }}</span>
-              </TabsTab>
-              <TabsTab
-                value="other"
-                class="download-tab"
-              >
-                <TabsTabIcon>
-                  <AppIcon
-                    name="web"
-                    :size="14"
-                  />
-                </TabsTabIcon>
-                <span>{{ t( 'download.other' ) }}</span>
+                <span>{{ t( item.labelKey ) }}</span>
               </TabsTab>
               <TabsIndicator class="download-tabs-indicator" />
             </TabsList>
@@ -212,7 +202,7 @@
           </TabsPanel>
 
           <TabsPanel
-            value="other"
+            value="webservices"
             class="download-panel"
           >
             <div class="prose download-prose">
@@ -266,7 +256,14 @@
                   </tbody>
                 </table>
               </div>
+            </div>
+          </TabsPanel>
 
+          <TabsPanel
+            value="other"
+            class="download-panel"
+          >
+            <div class="prose download-prose">
               <template v-if="tileIndexUrl">
                 <h3>{{ t( 'download.tile_index' ) }}</h3>
                 <p>{{ t( 'download.tile_index_par' ) }}</p>
@@ -480,51 +477,72 @@
                   </table>
                 </div>
               </template>
+            </div>
+          </TabsPanel>
 
-              <h3>Terms of use</h3>
-              <p
+          <TabsPanel
+            value="terms"
+            class="download-panel"
+          >
+            <div class="prose download-prose">
+              <h3>{{ t( 'download.terms' ) }}</h3>
+              <i18n-t
+                keypath="download.termsAttribution"
+                tag="p"
                 xmlns:cc="http://creativecommons.org/ns#"
                 xmlns:dct="http://purl.org/dc/terms/"
               >
-                <a
-                  property="dct:title"
-                  rel="cc:attributionURL"
-                  :href="config.webUrl"
-                >3DBAG</a> by the
-                <a
-                  rel="cc:attributionURL dct:creator"
-                  property="cc:attributionName"
-                  :href="config.geoinfoUrl"
-                >3D geoinformation research group</a>
-                and
-                <a
-                  rel="cc:attributionURL dct:creator"
-                  property="cc:attributionName"
-                  :href="config.threeDgiUrl"
-                >3DGI</a>
-                is licensed under
-                <a
-                  class="cc-link"
-                  :href="config.creativecommonsUrl"
-                  target="_blank"
-                  rel="license noopener noreferrer"
-                >CC BY 4.0<img
-                  class="cc-icon"
-                  alt=""
-                  :src="config.creativeCommonsIconUrl + '/cc.svg?ref=chooser-v1'"
-                ><img
-                  class="cc-icon"
-                  alt=""
-                  :src="config.creativeCommonsIconUrl + '/by.svg?ref=chooser-v1'"
-                ></a>
-              </p>
-              <p v-if="menu.documentation">
-                Read the <a
-                  :href="config.docsUrl + '/en/copyright'"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >terms of use for the 3DBAG</a>.
-              </p>
+                <template #product>
+                  <a
+                    property="dct:title"
+                    rel="cc:attributionURL"
+                    :href="config.webUrl"
+                  >3DBAG</a>
+                </template>
+                <template #group>
+                  <a
+                    rel="cc:attributionURL dct:creator"
+                    property="cc:attributionName"
+                    :href="config.geoinfoUrl"
+                  >{{ t( 'download.termsResearchGroup' ) }}</a>
+                </template>
+                <template #threeDgi>
+                  <a
+                    rel="cc:attributionURL dct:creator"
+                    property="cc:attributionName"
+                    :href="config.threeDgiUrl"
+                  >3DGI</a>
+                </template>
+                <template #license>
+                  <a
+                    class="cc-link"
+                    :href="config.creativecommonsUrl"
+                    target="_blank"
+                    rel="license noopener noreferrer"
+                  >CC BY 4.0<img
+                    class="cc-icon"
+                    alt=""
+                    :src="config.creativeCommonsIconUrl + '/cc.svg?ref=chooser-v1'"
+                  ><img
+                    class="cc-icon"
+                    alt=""
+                    :src="config.creativeCommonsIconUrl + '/by.svg?ref=chooser-v1'"
+                  ></a>
+                </template>
+              </i18n-t>
+              <i18n-t
+                v-if="menu.documentation"
+                keypath="download.termsReadMore"
+                tag="p"
+              >
+                <template #link>
+                  <a
+                    :href="config.docsUrl + '/' + currentLocale + '/copyright'"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >{{ t( 'download.termsReadMoreLink' ) }}</a>
+                </template>
+              </i18n-t>
             </div>
           </TabsPanel>
         </Tabs>
@@ -565,6 +583,13 @@ import {
 	getWebServiceRows,
 	isDefinedUrl
 } from '@/utils/manifest';
+
+const DOWNLOAD_TABS = [
+	{ value: 'tiles', icon: 'grid', labelKey: 'download.tiles' },
+	{ value: 'webservices', icon: 'web', labelKey: 'download.webservices' },
+	{ value: 'other', icon: 'files', labelKey: 'download.other' },
+	{ value: 'terms', icon: 'scale', labelKey: 'download.terms' }
+];
 
 const props = defineProps( {
 	open: { type: Boolean, default: true },
@@ -798,11 +823,14 @@ onBeforeUnmount( () => {
 	position: relative;
 	display: flex;
 	align-items: stretch;
+	min-width: 0;
+	overflow-x: auto;
 	border-bottom: 0;
 	padding-inline: 0.5rem;
 }
 
 .download-tab {
+	flex: none;
 	height: 2.5rem;
 	padding-inline: 0.85rem;
 	margin-bottom: 0;
@@ -810,6 +838,7 @@ onBeforeUnmount( () => {
 	font-size: 0.8125rem;
 	font-weight: 500;
 	color: var(--ui-muted-foreground);
+	white-space: nowrap;
 }
 
 .download-tab[data-selected] {

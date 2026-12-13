@@ -202,15 +202,15 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 		const switchTab = await agent.act( {
 			steps: [
-				{ ref: 'Download sections', action: 'select', args: [ 'Webservices & other' ] }
+				{ ref: 'Download sections', action: 'select', args: [ 'Webservices' ] }
 			]
 		} );
 		expect( switchTab.ok, switchTab.error?.message ).toBe( true );
 
 		await waitFor( () => {
 
-			expect( screen.getByText( 'Webservices' ) ).toBeTruthy();
-			expect( router.currentRoute.value.query.download ).toBe( 'other' );
+			expect( screen.getByRole( 'heading', { name: 'Webservices' } ) ).toBeTruthy();
+			expect( router.currentRoute.value.query.download ).toBe( 'webservices' );
 
 		} );
 
