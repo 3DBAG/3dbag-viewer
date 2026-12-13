@@ -6,6 +6,8 @@
   "value": "Value",
   "documentation": "documentation",
   "nav": {
+    "menu": "Menu",
+    "language": "Language",
     "3dmap": "3D Viewer",
     "download": "Downloads",
     "dashboard": "Dashboard",

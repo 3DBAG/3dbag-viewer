@@ -774,7 +774,9 @@ export default {
 
 .tile-summary {
   display: flex;
+  flex: none;
   flex-direction: column;
+  width: 9rem;
   padding-right: 1.25rem;
   line-height: 1.25;
   border-right: 1px solid #e6ebf0;
@@ -787,6 +789,7 @@ export default {
 }
 
 .tile-summary-id {
+  overflow-wrap: anywhere;
   color: #172737;
   font-size: 1rem;
   font-weight: 600;

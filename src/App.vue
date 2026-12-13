@@ -1,6 +1,7 @@
 <template>
   <div
     id="app"
+    :class="{ 'has-page-menu': currentRouteName !== 'Viewer' }"
     :style="appStyle"
   >
     <header class="site-header">
@@ -25,158 +26,33 @@
           @click="dismissServiceNotice"
         />
       </div>
-      <nav
-        class="navbar is-white"
-        role="navigation"
-        aria-label="dropdown navigation"
-      >
-        <div class="navbar-brand">
-          <div
-            class="navbar-item"
-          >
-            <router-link
-              to="/"
-              class="logo-text"
-              style="margin-right:0.4em; color: #000"
-            >
-              3DBAG
-            </router-link>
-            <span
-              class="logo-text"
-              style="color:#ccc; font-weight:300; margin-right:0.2em"
-            >by</span>
-            <img
-              src="@/assets/logo.svg"
-              width="28"
-              height="28"
-            >
-            <a
-              :href="config.geoinfoUrl"
-              class="logo-text"
-              style="color: #333"
-            >tudelft3d</a>
-            <span
-              class="logo-text"
-              style="color:#ccc; font-weight:300; margin:0 0.3em"
-            > + </span>
-            <img
-              src="@/assets/logo-3dgi.svg"
-              width="28"
-              height="28"
-            >
-            <a
-              :href="config.threeDgiUrl"
-              class="logo-text"
-              style="color: #333"
-            >3DGI</a>
-          </div>
-          <a
-            role="button"
-            class="navbar-burger"
-            :class="{ 'is-active': showBurgerMenu }"
-            aria-label="menu"
-            aria-expanded="false"
-            data-target="navMenu"
-            @click="showBurgerMenu=!showBurgerMenu"
-          >
-            <span aria-hidden="true" />
-            <span aria-hidden="true" />
-            <span aria-hidden="true" />
-          </a>
-        </div>
-        <div
-          class="navbar-menu"
-          :class="{ 'is-active': showBurgerMenu }"
-        >
-          <div class="navbar-start">
-            <div class="navbar-item tags has-addons">
-              <a
-                v-if="menu.documentation"
-                class="tag"
-                :href="config.docsUrl + '/' + currentLocale + '/overview/release_notes/#20250903-beta'"
-              >{{ $root.$data['version_number'] }}
-              </a>
-              <span
-                v-else
-                class="tag"
-              >{{ $root.$data['version_number'] }}</span>
-              <span
-                v-if="$root.$data['version_data']['release-type']"
-                class="tag is-danger"
-              >{{ $root.$data['version_data']['release-type'] }}</span>
-            </div>
-          </div>
-          <div class="navbar-end">
-            <router-link
-              :to="{ name: 'Viewer', query: viewerQuery }"
-              :class="{ 'is-active': currentRouteName === 'Viewer' && !$route.query.download }"
-              active-class=""
-              exact-active-class=""
-              class="navbar-item"
-              @click.native="showBurgerMenu = false"
-            >
-              {{ $t("nav.3dmap") }}
-            </router-link>
-            <router-link
-              :to="{ name: 'Viewer', query: { ...viewerQuery, download: 'tiles' } }"
-              :class="{ 'is-active': currentRouteName === 'Viewer' && $route.query.download }"
-              active-class=""
-              exact-active-class=""
-              class="navbar-item"
-              @click.native="showBurgerMenu = false"
-            >
-              {{ $t("nav.download") }}
-            </router-link>
-            <router-link
-              v-if="menu.dashboard"
-              to="/dashboard"
-              :class="{'is-active': currentRouteName=='Dashboard'}"
-              class="navbar-item"
-            >
-              {{ $t("nav.dashboard") }}
-            </router-link>
-            <a
-              v-if="menu.documentation"
-              :href="config.docsUrl + '/' + currentLocale"
-              class="navbar-item docs-link"
-            >
-              {{ $t("nav.docs") }}
-            </a>
-            <a
-              v-if="menu.feedback"
-              class="navbar-item"
-              :href="currentLocale == 'en' ? config.feedbackUrlEn : config.feedbackUrlNl"
-            >
-              {{ $t("nav.feedback") }}
-            </a>
-            <LocaleSwitcher />
-          </div>
-        </div>
-      </nav>
     </header>
+    <div
+      v-if="currentRouteName !== 'Viewer'"
+      class="page-menu"
+    >
+      <AppMenu />
+    </div>
     <router-view />
   </div>
 </template>
 
 <script>
 
-import LocaleSwitcher from './components/LocaleSwitcher';
-import { appConfig } from '@/config';
+import AppMenu from '@/components/AppMenu.vue';
 import { resolveLocalizedText } from '@/utils/attributeStyles';
 
 export default {
 
 	name: 'App',
-  	components: {
-		LocaleSwitcher,
+	components: {
+		AppMenu
 	},
 
 	data() {
 
 		return {
 
-			config: appConfig,
-			showBurgerMenu: false,
 			serviceNoticeVisible: Boolean( this.$root.$data.serviceNotice ),
 			serviceNoticeHeight: 0,
 			serviceNoticeObserver: null,
@@ -186,11 +62,6 @@ export default {
 	},
 
 	computed: {
-		menu() {
-
-			return this.$root.$data.menu;
-
-		},
 		serviceNotice() {
 
 			return this.$root.$data.serviceNotice;
@@ -223,14 +94,6 @@ export default {
 		currentRouteName() {
 
 			return this.$route.name;
-
-		},
-		viewerQuery() {
-
-			if ( this.currentRouteName !== 'Viewer' ) return {};
-			const query = { ...this.$route.query };
-			delete query.download;
-			return query;
 
 		}
 	},
@@ -308,8 +171,12 @@ html, body {
   height: 100%;
   width: 100%;
   margin: 0;
-  padding: calc(3.25rem + var(--service-notice-height)) 0 0 0;
+  padding: var(--service-notice-height) 0 0 0;
 
+}
+
+#app.has-page-menu {
+  padding-top: calc(var(--service-notice-height) + 3.5rem);
 }
 
 .site-header {
@@ -344,17 +211,11 @@ html, body {
   margin-left: 0.25rem;
 }
 
-nav.navbar {
-  box-shadow: 0 0.5em 1em -0.125em rgb(10 10 10 / 10%), 0 0px 0 1px rgb(10 10 10 / 2%);
-}
-
-.logo-text {
-  font-family: 'Barlow', sans-serif;
-  font-weight: bold;
-}
-
-.docs-link {
-  background-color: rgb(250 250 250 / 1);
+.page-menu {
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--service-notice-height) + 0.5rem);
+  left: 0.5rem;
 }
 
 @media screen and (max-width: 768px) {

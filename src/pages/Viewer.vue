@@ -3,37 +3,52 @@
     id="viewer"
     :style="viewerStyle"
   >
-    <section
-      v-if="tilesUrl"
-      id="map-options"
-    >
-      <DropDownSelector
-        v-model="basemapPreset"
-        :options="basemaps"
-        :title="$t('viewer.baselayer2')"
-      />
-      <DropDownSelector
-        v-if="availableLodCount > 1"
-        v-model="tileset"
-        title="LoD"
-        :options="lods"
-      />
-      <DropDownSelector
-        v-if="showColormapSelector"
-        v-model="selectedColormap"
-        :title="$t( 'viewer.colormap' )"
-        :options="colormapSelectorOptions"
-      />
-      <search-bar
-        :selected-label="searchPlaceLabel"
-        @search-start="cancelBuildingSearch"
-        @select-place="moveToPlace"
-        @clear-place="$refs.threeviewer.clearSearchMarker()"
-      />
-      <Compass
-        :rotation="camRotationZ"
-        @orient-north="$refs.threeviewer.pointCameraToNorth()"
-      />
+    <section id="map-options">
+      <AppMenu />
+      <template v-if="tilesUrl">
+        <DropDownSelector
+          v-model="basemapPreset"
+          :options="basemaps"
+          :title="$t('viewer.baselayer2')"
+        />
+        <DropDownSelector
+          v-if="availableLodCount > 1"
+          v-model="tileset"
+          title="LoD"
+          :options="lods"
+        />
+        <DropDownSelector
+          v-if="showColormapSelector"
+          v-model="selectedColormap"
+          :title="$t( 'viewer.colormap' )"
+          :options="colormapSelectorOptions"
+        />
+      </template>
+      <div class="control">
+        <button
+          type="button"
+          class="button is-primary download-toggle"
+          :class="{ 'is-active': downloadTab }"
+          :aria-pressed="String( Boolean( downloadTab ) )"
+          :title="$t( 'nav.download' )"
+          @click="updateDownloadQuery( downloadTab ? null : 'tiles', selectedDownloadTile )"
+        >
+          <b-icon icon="download" />
+          <span class="is-hidden-mobile">{{ $t( 'nav.download' ) }}</span>
+        </button>
+      </div>
+      <template v-if="tilesUrl">
+        <search-bar
+          :selected-label="searchPlaceLabel"
+          @search-start="cancelBuildingSearch"
+          @select-place="moveToPlace"
+          @clear-place="$refs.threeviewer.clearSearchMarker()"
+        />
+        <Compass
+          :rotation="camRotationZ"
+          @orient-north="$refs.threeviewer.pointCameraToNorth()"
+        />
+      </template>
     </section>
     <transition name="fade">
       <div
@@ -122,6 +137,7 @@
 </template>
 
 <script>
+import AppMenu from '@/components/AppMenu.vue';
 import BuildingInformation from '@/components/BuildingInformation.vue';
 import DropDownSelector from '@/components/DropDownSelector.vue';
 import SearchBar from '@/components/SearchBar.vue';
@@ -152,6 +168,7 @@ export default {
 	name: 'Viewer',
 
 	components: {
+		AppMenu,
 		BuildingInformation,
 		DropDownSelector,
 		DownloadView,
@@ -613,6 +630,14 @@ export default {
 	max-width: calc(100% - 1rem);
 }
 
+#map-options .download-toggle.is-active {
+	background-color: #4f7de6;
+}
+
+#map-options .download-toggle.is-active:hover {
+	background-color: #3f6fdc;
+}
+
 #viewer {
 
 	position: relative;
@@ -685,6 +710,10 @@ export default {
 }
 
 @media screen and (max-width: 768px) {
+	#map-options {
+		flex-wrap: wrap;
+	}
+
 	#building-info {
 		right: 0.5rem;
 		max-width: calc(100vw - 1rem);
