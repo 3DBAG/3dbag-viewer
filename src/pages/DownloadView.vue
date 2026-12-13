@@ -93,7 +93,10 @@
                   aria-live="polite"
                 >
                   <span class="tile-summary-label">{{ t( 'tilenumber' ) }}</span>
-                  <strong class="tile-summary-id">{{ selectedTile }}</strong>
+                  <strong
+                    class="tile-summary-id"
+                    :style="{ '--tile-id-chars': selectedTile.length }"
+                  >{{ selectedTile }}</strong>
                   <span class="tile-summary-version">{{ versionNumber }}</span>
                 </div>
                 <ul class="tile-download-list">
@@ -853,15 +856,16 @@ onBeforeUnmount( () => {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.85rem 1.25rem;
+	gap: 0.85rem 1.1rem;
 }
 
 .tile-summary {
+	--tile-summary-width: 6.25rem;
 	display: flex;
 	flex: none;
 	flex-direction: column;
-	min-width: 8.5rem;
-	padding-right: 1.25rem;
+	width: calc(var(--tile-summary-width) + 1.1rem + 1px);
+	padding-right: 1.1rem;
 	line-height: 1.3;
 	border-right: 1px solid var(--ui-border);
 }
@@ -872,14 +876,16 @@ onBeforeUnmount( () => {
 	font-size: 0.72rem;
 	letter-spacing: 0.03em;
 	text-transform: uppercase;
+	white-space: nowrap;
 }
 
 .tile-summary-id {
-	overflow-wrap: anywhere;
 	color: var(--ui-foreground);
 	font-family: var(--ui-font-mono);
-	font-size: 1rem;
+	font-size: min(1.2rem, calc(var(--tile-summary-width) / (var(--tile-id-chars) * 0.6)));
 	font-weight: 600;
+	line-height: 1.45rem;
+	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
 }
 
