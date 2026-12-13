@@ -126,7 +126,7 @@
               <button
                 type="button"
                 class="app-menu-link"
-                @click="openAbout"
+                @click="open = false; aboutOpen = true"
               >
                 <AppIcon
                   name="info"
@@ -279,6 +279,7 @@ import {
 import AppIcon from '@/components/AppIcon.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
+import { saveStoredLocale } from '@/locale/i18n';
 
 const { menu, versionData, versionNumber } = useAppState();
 const route = useRoute();
@@ -306,17 +307,11 @@ watch( () => route.name, () => {
 
 } );
 
-function openAbout() {
-
-	open.value = false;
-	aboutOpen.value = true;
-
-}
-
 function onLocaleChange( nextLocale ) {
 
 	if ( ! nextLocale || nextLocale === selectedLocale.value ) return;
 	selectedLocale.value = nextLocale;
+	saveStoredLocale( nextLocale );
 	router.push( {
 		name: route.name,
 		params: { ...route.params, locale: nextLocale },
@@ -487,7 +482,8 @@ a.app-menu-version:hover {
 	white-space: nowrap;
 }
 
-.app-menu-footer-brand {
+.app-menu-footer-brand,
+.about-dialog-credits-brand {
 	color: var(--ui-foreground);
 	font-family: var(--font-display);
 	font-weight: 700;
@@ -508,7 +504,6 @@ a.app-menu-version:hover {
 	padding: 0;
 	gap: 0;
 	border: 1px solid var(--ui-foreground);
-	border-radius: 0;
 	background: var(--ui-background);
 	box-shadow: var(--ui-shadow);
 }
@@ -582,13 +577,6 @@ a.app-menu-version:hover {
 	background: var(--surface-subtle);
 	color: var(--ui-muted-foreground);
 	font-size: 0.8rem;
-}
-
-.about-dialog-credits-brand {
-	color: var(--ui-foreground);
-	font-family: var(--font-display);
-	font-weight: 700;
-	letter-spacing: 0.04em;
 }
 
 .about-dialog-credits a {

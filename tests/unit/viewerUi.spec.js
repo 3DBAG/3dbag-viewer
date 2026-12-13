@@ -123,6 +123,7 @@ async function mountViewer( initialPath = '/en/viewer' ) {
 beforeEach( () => {
 
 	vi.clearAllMocks();
+	localStorage.clear();
 
 } );
 
@@ -237,6 +238,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 		await waitFor( () => {
 
 			expect( i18n.global.locale.value ).toBe( 'nl' );
+			expect( localStorage.getItem( '3dbag-locale' ) ).toBe( 'nl' );
 
 		} );
 

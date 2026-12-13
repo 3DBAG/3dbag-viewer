@@ -2,16 +2,17 @@ import { createRouter, createWebHistory, RouterView } from 'vue-router';
 import Viewer from '@/pages/Viewer.vue';
 import Documentation from '@/pages/Documentation.vue';
 import DashboardView from '@/pages/DashboardView.vue';
-import defaultI18n from '@/locale/i18n';
+import defaultI18n, { resolvePreferredLocale } from '@/locale/i18n';
 
 export function createAppRouter( { history = createWebHistory(), i18n = defaultI18n } = {} ) {
 
 	const fallbackLocale = String( i18n.global.fallbackLocale.value || 'en' );
+	const defaultLocale = () => resolvePreferredLocale( i18n.global.availableLocales, fallbackLocale );
 
 	const routes = [
 		{
 			path: '/',
-			redirect: `/${ fallbackLocale }/viewer`,
+			redirect: () => `/${ defaultLocale() }/viewer`,
 		},
 		{
 			path: '/:locale',
@@ -82,7 +83,7 @@ export function createAppRouter( { history = createWebHistory(), i18n = defaultI
 
 			const page = pages.find( route => route.path === localeParam?.toLowerCase() );
 			if ( ! page ) return '/';
-			const locale = available.includes( fromLocale ) ? fromLocale : fallbackLocale;
+			const locale = available.includes( fromLocale ) ? fromLocale : defaultLocale();
 			return { name: page.name, query: to.query, hash: to.hash, params: { locale } };
 
 		}
