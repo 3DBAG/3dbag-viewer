@@ -13,9 +13,9 @@ const MENU_DEFAULTS = Object.freeze( {
 export const DEFAULT_BASEMAP = 'openfreemap';
 
 const LOD_DEFINITIONS = Object.freeze( [
-	{ key: 'lod22', name: 'LoD 2.2', icon: 'home' },
-	{ key: 'lod13', name: 'LoD 1.3', icon: 'home' },
-	{ key: 'lod12', name: 'LoD 1.2', icon: 'home' },
+	{ key: 'lod22', name: 'LoD 2.2', icon: 'lod22' },
+	{ key: 'lod13', name: 'LoD 1.3', icon: 'lod13' },
+	{ key: 'lod12', name: 'LoD 1.2', icon: 'lod12' },
 ] );
 
 const TILE_FORMAT_DEFINITIONS = Object.freeze( [

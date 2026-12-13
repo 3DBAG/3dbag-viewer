@@ -158,7 +158,7 @@ describe( 'manifest configuration', () => {
 			lod22: 'https://example.test/cesium/tileset.json',
 		} );
 		expect( getLodOptions( version ) ).toEqual( {
-			lod22: { name: 'LoD 2.2', icon: 'home' },
+			lod22: { name: 'LoD 2.2', icon: 'lod22' },
 		} );
 
 	} );

@@ -28,6 +28,7 @@
           v-if="availableLodCount > 1"
           v-model="tileset"
           title="LoD"
+          :icon-size="16"
           :options="lods"
         />
         <DropDownSelector

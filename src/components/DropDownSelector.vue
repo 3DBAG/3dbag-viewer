@@ -16,7 +16,7 @@
           <AppIcon
             v-if="activeOption"
             :name="activeOption.icon"
-            :size="15"
+            :size="iconSize ?? 15"
           />
           <SelectValue class="toolbar-select-value" />
         </span>
@@ -42,7 +42,7 @@
           <SelectItemIcon>
             <AppIcon
               :name="item.icon"
-              :size="14"
+              :size="iconSize ?? 14"
             />
           </SelectItemIcon>
           <span class="toolbar-select-item-label">{{ item.label }}</span>
@@ -73,6 +73,7 @@ import {
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps( {
+	iconSize: { type: Number, default: null },
 	title: { type: String, required: true },
 	modelValue: { type: String, required: true },
 	options: { type: Object, required: true }

@@ -14,7 +14,7 @@ import {
 	AlertTriangle,
 	ArrowUpDown,
 	BookOpen,
-	Box,
+	createLucideIcon,
 	Building2,
 	Check,
 	ChevronDown,
@@ -45,6 +45,23 @@ import {
 	X
 } from '@lucide/vue';
 
+// Isometric grid centered at x = 12. A 10-unit edge projects to (±5√3, 5) or (0, 10).
+const Lod12Icon = createLucideIcon( 'lod12', [
+	[ 'path', { d: 'M12 2 20.660254 7V17L12 22 3.339746 17V7Z' } ],
+	[ 'path', { d: 'M3.339746 7 12 12 20.660254 7M12 12V22' } ]
+] );
+
+const Lod13Icon = createLucideIcon( 'lod13', [
+	[ 'path', { d: 'M12 2 16.330127 4.5V9.5L20.660254 12V17L12 22 3.339746 17V7Z' } ],
+	[ 'path', { d: 'M3.339746 7 7.669873 9.5V14.5L12 17 20.660254 12M12 17V22' } ],
+	[ 'path', { d: 'M7.669873 9.5 16.330127 4.5M7.669873 14.5 16.330127 9.5' } ]
+] );
+
+const Lod22Icon = createLucideIcon( 'lod22', [
+	[ 'path', { d: 'M3.339746 17V12L7.669873 7 16.330127 2 20.660254 12V17L12 22Z' } ],
+	[ 'path', { d: 'M7.669873 7 12 17 20.660254 12M12 17V22' } ]
+] );
+
 const ICONS = {
 	'alert': AlertTriangle,
 	'alert-circle-outline': AlertCircle,
@@ -63,8 +80,10 @@ const ICONS = {
 	'eye-outline': Eye,
 	'grid': Grid3x3,
 	'help-circle': HelpCircle,
-	'home': Box,
 	'layers': Layers,
+	'lod12': Lod12Icon,
+	'lod13': Lod13Icon,
+	'lod22': Lod22Icon,
 	'magnify': Search,
 	'mailbox': Mail,
 	'map': MapIcon,
