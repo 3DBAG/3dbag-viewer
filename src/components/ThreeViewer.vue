@@ -173,6 +173,7 @@ const emit = defineEmits( [
 	'cam-offset',
 	'marker-cleared',
 	'cam-rotation-z',
+	'cam-pitch',
 	'notice'
 ] );
 
@@ -363,7 +364,13 @@ onMounted( () => {
 	} );
 	viewer.on( 'cam-offset', value => emit( 'cam-offset', value ) );
 	viewer.on( 'marker-cleared', () => emit( 'marker-cleared' ) );
-	viewer.on( 'cam-rotation-z', value => emit( 'cam-rotation-z', value ) );
+	viewer.on( 'cam-rotation-z', value => {
+
+		emit( 'cam-rotation-z', value );
+		emit( 'cam-pitch', viewer?.map?.getPitch() ?? 0 );
+
+	} );
+	emit( 'cam-pitch', viewer.map.getPitch() );
 	viewer.on( 'camera-change', updateRouteFromCamera );
 	viewer.on( 'notice', notice => emit( 'notice', notice ) );
 

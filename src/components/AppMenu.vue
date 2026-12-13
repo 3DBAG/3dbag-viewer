@@ -18,7 +18,6 @@
           {{ t( 'nav.menu' ) }}
         </PopoverTitle>
         <div class="app-menu-release">
-          <span class="app-menu-release-label">3DBAG</span>
           <a
             v-if="menu.documentation"
             class="app-menu-version"
@@ -128,6 +127,7 @@
         </div>
 
         <div class="app-menu-credits">
+          <span class="app-menu-credits-brand">3DBAG</span>
           <span>by</span>
           <a :href="config.geoinfoUrl">
             <img
@@ -138,7 +138,7 @@
             >
             <span>tudelft3d</span>
           </a>
-          <span>+</span>
+          <span>&amp;</span>
           <a :href="config.threeDgiUrl">
             <img
               src="@/assets/logo-3dgi.svg"
@@ -247,7 +247,7 @@ function onLocaleChange( nextLocale ) {
 }
 
 .app-menu-popup {
-	width: 17rem;
+	width: 18rem;
 	max-width: calc(100vw - 1rem);
 	padding: 0;
 	gap: 0;
@@ -255,22 +255,17 @@ function onLocaleChange( nextLocale ) {
 
 .app-menu-release {
 	display: flex;
-	align-items: center;
-	gap: 0.45rem;
+	align-items: stretch;
+	gap: 0;
 	padding: 0.65rem 0.75rem;
 	border-bottom: 1px solid var(--ui-border);
 	font-size: 0.75rem;
 }
 
-.app-menu-release-label {
-	color: var(--ui-muted-foreground);
-	font-family: var(--font-display);
-	font-weight: 700;
-	letter-spacing: 0.04em;
-}
-
 .app-menu-version {
-	padding: 0.1rem 0.4rem;
+	display: inline-flex;
+	align-items: center;
+	padding: 0.1rem 0.45rem;
 	color: var(--ui-foreground);
 	background: var(--ui-muted);
 	border: 1px solid var(--ui-border);
@@ -284,13 +279,16 @@ a.app-menu-version:hover {
 }
 
 .app-menu-release-type {
-	padding: 0.1rem 0.4rem;
+	display: inline-flex;
+	align-items: center;
+	padding: 0.1rem 0.45rem;
 	color: #ffffff;
 	font-size: 0.68rem;
 	font-weight: 600;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 	background: var(--ui-destructive);
+	border: 1px solid var(--ui-destructive);
 }
 
 .app-menu-links {
@@ -366,10 +364,18 @@ a.app-menu-version:hover {
 .app-menu-credits {
 	display: flex;
 	align-items: center;
-	gap: 0.4rem;
+	gap: 0.35rem;
 	padding: 0.6rem 0.75rem;
 	color: var(--ui-muted-foreground);
 	font-size: 0.75rem;
+	white-space: nowrap;
+}
+
+.app-menu-credits-brand {
+	color: var(--ui-foreground);
+	font-family: var(--font-display);
+	font-weight: 700;
+	letter-spacing: 0.04em;
 }
 
 .app-menu-credits a {

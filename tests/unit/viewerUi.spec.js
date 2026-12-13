@@ -36,7 +36,7 @@ vi.mock( '@/components/ThreeViewer.vue', () => ( {
 			locations: { type: Array, default: () => [] },
 			documentationEnabled: { type: Boolean, default: false }
 		},
-		emits: [ 'object-picked', 'tile-picked', 'marker-cleared', 'cam-rotation-z', 'notice' ],
+		emits: [ 'object-picked', 'tile-picked', 'marker-cleared', 'cam-rotation-z', 'cam-pitch', 'notice' ],
 		setup( props, { expose } ) {
 
 			expose( threeViewerSpy );

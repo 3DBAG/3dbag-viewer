@@ -5,42 +5,39 @@
     :title="t( 'viewer.orientNorth' )"
     @click="emit( 'orient-north' )"
   >
-    <svg
+    <img
       class="compass-needle"
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
+      src="@/assets/compass.svg"
+      alt=""
       aria-hidden="true"
-      :style="{ transform: `rotate(${ rotation }rad)` }"
+      width="28"
+      height="28"
+      :style="needleStyle"
     >
-      <polygon
-        points="12,2 15.5,12 12,10.5 8.5,12"
-        fill="#dc2626"
-      />
-      <polygon
-        points="12,22 15.5,12 12,13.5 8.5,12"
-        fill="#64748b"
-      />
-      <circle
-        cx="12"
-        cy="12"
-        r="1.4"
-        fill="#0f172a"
-      />
-    </svg>
   </Button>
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
 
-defineProps( {
-	rotation: { type: Number, required: true }
+const props = defineProps( {
+	rotation: { type: Number, required: true },
+	pitch: { type: Number, default: 0 }
 } );
 
 const emit = defineEmits( [ 'orient-north' ] );
 const { t } = useI18n();
+
+const needleStyle = computed( () => {
+
+	const tilt = Math.min( Math.max( props.pitch, 0 ), 68 );
+	return {
+		transform: `perspective(64px) rotateX(${ tilt }deg) rotateZ(${ props.rotation }rad)`
+	};
+
+} );
 </script>
 
 <style>
@@ -58,9 +55,9 @@ const { t } = useI18n();
 	background: var(--ui-muted);
 }
 
-.compass-needle {
+.compass-button > .compass-needle {
 	display: block;
-	width: 1.15rem;
-	height: 1.15rem;
+	width: 1.75rem;
+	height: 1.75rem;
 }
 </style>

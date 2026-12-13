@@ -24,27 +24,29 @@
         align="start"
         :side-offset="6"
       >
-        <div class="building-info-header">
-          <PopoverTitle class="building-info-title">
-            {{ t( 'attributes' ) }}
-          </PopoverTitle>
-          <PopoverClose
-            class="building-info-close"
-            :aria-label="t( 'BuildingInfo.close' )"
-          >
-            <AppIcon
-              name="close"
-              :size="14"
-            />
-          </PopoverClose>
-        </div>
+        <PopoverTitle class="sr-only">
+          {{ t( 'attributes' ) }}
+        </PopoverTitle>
 
         <div class="building-info-table-wrap">
           <table class="data-table building-info-table">
             <thead>
               <tr>
                 <th>{{ t( 'attribute' ) }}</th>
-                <th>{{ t( 'value' ) }}</th>
+                <th class="building-info-value-th">
+                  <div class="building-info-value-head">
+                    <span>{{ t( 'value' ) }}</span>
+                    <PopoverClose
+                      class="building-info-close"
+                      :aria-label="t( 'BuildingInfo.close' )"
+                    >
+                      <AppIcon
+                        name="close"
+                        :size="14"
+                      />
+                    </PopoverClose>
+                  </div>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -261,37 +263,49 @@ onMounted( () => {
 	max-width: calc(100vw - 1rem);
 	padding: 0;
 	gap: 0;
-}
-
-.building-info-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 0.5rem 0.75rem;
-	border-bottom: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
-}
-
-.building-info-title {
-	font-size: 0.75rem;
-	font-weight: 600;
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
-	color: var(--ui-muted-foreground);
+	overflow: hidden;
 }
 
 .building-info-close {
-	width: 1.75rem;
-	height: 1.75rem;
+	width: 1.5rem;
+	height: 1.5rem;
 	padding: 0;
 	border-color: transparent;
 	background: transparent;
 }
 
 .building-info-table-wrap {
+	flex: 1 1 auto;
+	min-height: 0;
 	max-height: 21rem;
 	overflow: auto;
 	overscroll-behavior: contain;
+}
+
+/* Separate borders keep the sticky header bottom rule visible while rows scroll underneath. */
+.building-info-table {
+	border-collapse: separate;
+	border-spacing: 0;
+}
+
+.building-info-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	vertical-align: middle;
+	background: var(--surface-subtle);
+	border-bottom: 1px solid var(--ui-border);
+}
+
+.building-info-value-th {
+	padding-right: 0.4rem;
+}
+
+.building-info-value-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
 }
 
 .building-info-table td:first-child a {

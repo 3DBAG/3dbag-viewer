@@ -9,25 +9,6 @@
       aria-label="Map controls"
     >
       <AppMenu />
-      <template v-if="tilesUrl">
-        <DropDownSelector
-          v-model="basemapPreset"
-          :options="basemaps"
-          :title="t( 'viewer.baselayer2' )"
-        />
-        <DropDownSelector
-          v-if="availableLodCount > 1"
-          v-model="tileset"
-          title="LoD"
-          :options="lods"
-        />
-        <DropDownSelector
-          v-if="showColormapSelector"
-          v-model="selectedColormap"
-          :title="t( 'viewer.colormap' )"
-          :options="colormapSelectorOptions"
-        />
-      </template>
       <Toggle
         class="download-toggle"
         :pressed="downloadPressed"
@@ -43,6 +24,23 @@
         <span class="download-toggle-label">{{ t( 'nav.download' ) }}</span>
       </Toggle>
       <template v-if="tilesUrl">
+        <DropDownSelector
+          v-if="availableLodCount > 1"
+          v-model="tileset"
+          title="LoD"
+          :options="lods"
+        />
+        <DropDownSelector
+          v-model="basemapPreset"
+          :options="basemaps"
+          :title="t( 'viewer.baselayer2' )"
+        />
+        <DropDownSelector
+          v-if="showColormapSelector"
+          v-model="selectedColormap"
+          :title="t( 'viewer.colormap' )"
+          :options="colormapSelectorOptions"
+        />
         <SearchBar
           :selected-label="searchPlaceLabel"
           @search-start="cancelBuildingSearch"
@@ -51,6 +49,7 @@
         />
         <Compass
           :rotation="camRotationZ"
+          :pitch="camPitch"
           @orient-north="threeviewer?.pointCameraToNorth()"
         />
       </template>
@@ -101,6 +100,7 @@
       @tile-picked="tilePicked"
       @marker-cleared="clearSearchPlace"
       @cam-rotation-z="camRotationZ = $event"
+      @cam-pitch="camPitch = $event"
       @notice="onViewerNotice"
     />
     <div
@@ -218,6 +218,7 @@ const basemaps = {
 };
 
 const camRotationZ = ref( 0 );
+const camPitch = ref( 0 );
 const viewerNoticeText = ref( '' );
 const pickedBuilding = ref( null );
 const pickedTile = ref( null );
