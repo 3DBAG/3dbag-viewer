@@ -27,13 +27,13 @@ import {
 	ExternalLink,
 	Eye,
 	FlaskConical,
-	Globe,
-	Grid3x3,
+	GlobeCode,
 	HelpCircle,
 	Info,
 	Languages,
 	Layers,
 	LayoutDashboard,
+	LayoutGrid,
 	Lightbulb,
 	Mail,
 	Map as MapIcon,
@@ -84,7 +84,7 @@ const ICONS = {
 	'download': Download,
 	'eye-outline': Eye,
 	'flask': FlaskConical,
-	'grid': Grid3x3,
+	'grid': LayoutGrid,
 	'help-circle': HelpCircle,
 	'info': Info,
 	'layers': Layers,
@@ -107,7 +107,7 @@ const ICONS = {
 	'table': Table2,
 	'translate': Languages,
 	'view-dashboard-outline': LayoutDashboard,
-	'web': Globe
+	'web': GlobeCode
 };
 
 const props = defineProps( {

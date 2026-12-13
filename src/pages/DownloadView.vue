@@ -73,30 +73,37 @@
               id="tile-downloads"
               class="tile-downloads"
             >
-              <p
+              <div
                 v-if="canPickTile && !tileFiles.length"
                 class="download-prompt"
               >
-                <AppIcon
-                  name="cursor-default-click-outline"
-                  :size="15"
-                />
-                <i18n-t
+                <p class="download-prompt-main">
+                  <AppIcon
+                    name="cursor-default-click-outline"
+                    :size="15"
+                  />
+                  <span>{{ t( 'download.selectedtilefalse' ) }}</span>
+                </p>
+                <p
                   v-if="canZoomOut"
-                  keypath="download.selectedtilefalseZoomOut"
-                  tag="span"
+                  class="download-prompt-tip"
                 >
-                  <template #action>
-                    <Button
-                      class="download-prompt-action"
-                      @click="emit( 'zoom-out' )"
-                    >
-                      {{ t( 'download.zoomOutAction' ) }}
-                    </Button>
-                  </template>
-                </i18n-t>
-                <span v-else>{{ t( 'download.selectedtilefalse' ) }}</span>
-              </p>
+                  <strong>{{ t( 'download.zoomOutTipLabel' ) }}:</strong>
+                  <i18n-t
+                    keypath="download.zoomOutTip"
+                    tag="span"
+                  >
+                    <template #action>
+                      <Button
+                        class="download-prompt-action"
+                        @click="emit( 'zoom-out' )"
+                      >
+                        {{ t( 'download.zoomOutAction' ) }}
+                      </Button>
+                    </template>
+                  </i18n-t>
+                </p>
+              </div>
 
               <div
                 v-if="tileFiles.length"
@@ -858,13 +865,31 @@ onBeforeUnmount( () => {
 
 .download-prompt {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
-	justify-content: center;
 	gap: 0.45rem;
-	margin: 0;
 	padding: 0.5rem 0;
 	color: var(--ui-muted-foreground);
 	font-size: 0.85rem;
+	text-align: center;
+}
+
+.download-prompt-main,
+.download-prompt-tip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	margin: 0;
+}
+
+.download-prompt-tip {
+	font-size: 0.8rem;
+}
+
+.download-prompt-tip strong {
+	color: var(--ui-foreground);
 }
 
 .download-prompt-action {
