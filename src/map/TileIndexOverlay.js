@@ -202,11 +202,12 @@ export function findZoomForWholeTile( features, { width, height, center, zoom, m
 
 export class TileIndexOverlay {
 
-	constructor( map, url, onPicked, modelsLayerId = null, buildingHighlight = null ) {
+	constructor( map, url, onPicked, modelsLayerId = null, buildingHighlight = null, onZoomOutChange = () => {} ) {
 
 		this.map = map;
 		this.tileIndexUrl = url;
 		this.onPicked = onPicked;
+		this.onZoomOutChange = onZoomOutChange;
 		this.modelsLayerId = modelsLayerId;
 		this.buildingHighlight = buildingHighlight;
 		this.occludedLayer = new TileIndexOccludedLayer();
@@ -216,9 +217,7 @@ export class TileIndexOverlay {
 		this.tileIndexQueryRect = null;
 		this.tileIndexRequestId = 0;
 		this.selectedTileId = null;
-		this.pendingEnsureTileVisible = false;
-		this.animateTileZoom = false;
-		this.preTileZoomCamera = null;
+		this.tileZoomOutTarget = null;
 		this.terrainDataPending = false;
 		this.styleReady = map.isStyleLoaded();
 		this.onStyleLoading = () => this.styleReady = false;
@@ -226,11 +225,6 @@ export class TileIndexOverlay {
 
 			this.styleReady = true;
 			this.updateTileIndexOverlay();
-
-		};
-		this.onMoveStart = event => {
-
-			if ( event?.source !== 'tile-index-auto-zoom' ) this.preTileZoomCamera = null;
 
 		};
 		this.onMoveEnd = () => {
@@ -262,7 +256,6 @@ export class TileIndexOverlay {
 		};
 		map.on( 'style.load', this.onStyleLoad );
 		map.on( 'styledataloading', this.onStyleLoading );
-		map.on( 'movestart', this.onMoveStart );
 		map.on( 'moveend', this.onMoveEnd );
 		map.on( 'click', this.onClick );
 		map.on( 'terrain', this.onTerrainChange );
@@ -274,13 +267,11 @@ export class TileIndexOverlay {
 
 		this.map.off( 'style.load', this.onStyleLoad );
 		this.map.off( 'styledataloading', this.onStyleLoading );
-		this.map.off( 'movestart', this.onMoveStart );
 		this.map.off( 'moveend', this.onMoveEnd );
 		this.map.off( 'click', this.onClick );
 		this.map.off( 'terrain', this.onTerrainChange );
 		this.map.off( 'sourcedata', this.onSourceData );
 		this.map.off( 'idle', this.onIdle );
-		this.preTileZoomCamera = null;
 		this.setTileIndexVisibility( false );
 
 	}
@@ -332,20 +323,9 @@ export class TileIndexOverlay {
 		this.buildingHighlight.setPolygon( tile?.geometry.coordinates );
 
 	}
-	setTileIndexVisibility( visible, url = this.tileIndexUrl, { ensureWholeTileVisible = false } = {} ) {
+	setTileIndexVisibility( visible, url = this.tileIndexUrl ) {
 
-		const nextVisible = Boolean( visible && url );
-		const entering = nextVisible && ! this.showTileIndex;
-		this.showTileIndex = nextVisible;
-		if ( ! this.showTileIndex ) {
-
-			this.pendingEnsureTileVisible = false;
-
-		} else if ( ensureWholeTileVisible && entering ) {
-
-			this.pendingEnsureTileVisible = true;
-
-		}
+		this.showTileIndex = Boolean( visible && url );
 		if ( ! this.showTileIndex || url !== this.tileIndexUrl ) {
 
 			this.terrainDataPending = false;
@@ -353,55 +333,43 @@ export class TileIndexOverlay {
 			this.tileIndexRequestId ++;
 			this.tileIndexQueryRect = null;
 			this.tileIndexData = EMPTY_TILE_INDEX;
+			this.updateZoomOutTarget();
 
 		}
 		this.tileIndexUrl = url;
 		this.updateTileIndexOverlay();
 
 	}
-	easeToCamera( options ) {
+	updateZoomOutTarget() {
 
-		const eventData = { source: 'tile-index-auto-zoom' };
-		if ( ! this.animateTileZoom ) {
+		let target = null;
+		if ( this.showTileIndex && this.tileIndexData.features.length ) {
 
-			this.map.easeTo( { ...options, duration: 0 }, eventData );
-			return;
+			const container = this.map.getContainer();
+			target = findZoomForWholeTile( this.tileIndexData.features, {
+				width: container.clientWidth,
+				height: container.clientHeight,
+				center: this.map.getCenter(),
+				zoom: this.map.getZoom(),
+				minZoom: this.map.getMinZoom(),
+				bearing: this.map.getBearing(),
+				pitch: this.map.getPitch(),
+				fov: this.map.getVerticalFieldOfView()
+			} );
 
 		}
+		const changed = ( target !== null ) !== ( this.tileZoomOutTarget !== null );
+		this.tileZoomOutTarget = target;
+		if ( changed ) this.onZoomOutChange( target !== null );
+
+	}
+	zoomOutToWholeTile() {
+
+		this.updateZoomOutTarget();
+		if ( this.tileZoomOutTarget === null ) return;
 		const prefersReducedMotion = window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
 		// Vimoc constructs MapLibre with reduceMotion: true; mark this transition essential unless the OS requests reduced motion.
-		this.map.easeTo( { ...options, duration: 600, essential: ! prefersReducedMotion }, eventData );
-
-	}
-	restorePreZoomCamera() {
-
-		const saved = this.preTileZoomCamera;
-		this.preTileZoomCamera = null;
-		if ( saved ) this.easeToCamera( saved );
-
-	}
-	ensureWholeTileVisible() {
-
-		if ( ! this.pendingEnsureTileVisible || ! this.showTileIndex ) return;
-		this.pendingEnsureTileVisible = false;
-		const container = this.map.getContainer();
-		const center = this.map.getCenter();
-		const zoom = this.map.getZoom();
-		const bearing = this.map.getBearing();
-		const pitch = this.map.getPitch();
-		const targetZoom = findZoomForWholeTile( this.tileIndexData.features, {
-			width: container.clientWidth,
-			height: container.clientHeight,
-			center,
-			zoom,
-			minZoom: this.map.getMinZoom(),
-			bearing,
-			pitch,
-			fov: this.map.getVerticalFieldOfView()
-		} );
-		if ( targetZoom === null ) return;
-		if ( ! this.preTileZoomCamera ) this.preTileZoomCamera = { center, zoom, bearing, pitch };
-		this.easeToCamera( { zoom: targetZoom } );
+		this.map.easeTo( { zoom: this.tileZoomOutTarget, duration: 600, essential: ! prefersReducedMotion } );
 
 	}
 	updateTileIndexOverlay() {
@@ -488,7 +456,7 @@ export class TileIndexOverlay {
 			if ( cached && viewport.minX >= cached.minX && viewport.minY >= cached.minY &&
 				viewport.maxX <= cached.maxX && viewport.maxY <= cached.maxY ) {
 
-				this.ensureWholeTileVisible();
+				this.updateZoomOutTarget();
 				return;
 
 			}
@@ -520,7 +488,7 @@ export class TileIndexOverlay {
 			source.setData( this.tileIndexData );
 			this.occludedLayer.setData( features, this.selectedTileId );
 			this.updateBuildingHighlight();
-			this.ensureWholeTileVisible();
+			this.updateZoomOutTarget();
 
 		} catch ( error ) {
 

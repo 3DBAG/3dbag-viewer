@@ -99,6 +99,7 @@
       :documentation-enabled="menu.documentation"
       @object-picked="objectPicked"
       @tile-picked="tilePicked"
+      @tile-zoom-out-available="canZoomOutForTile = $event"
       @marker-cleared="clearSearchPlace"
       @cam-rotation-z="camRotationZ = $event"
       @cam-pitch="camPitch = $event"
@@ -143,7 +144,9 @@
       :selected-tile="selectedDownloadTile"
       :tile-attributes="pickedTile && pickedTile.tileID === selectedDownloadTile ? pickedTile.attributes : null"
       :can-pick-tile="tileDownloadPicking"
+      :can-zoom-out="canZoomOutForTile"
       @tab-change="updateDownloadQuery( $event, selectedDownloadTile )"
+      @zoom-out="threeviewer?.zoomOutToWholeTile()"
       @close="updateDownloadQuery( null )"
     />
   </div>
@@ -223,6 +226,7 @@ const camPitch = ref( 0 );
 const viewerNoticeText = ref( '' );
 const pickedBuilding = ref( null );
 const pickedTile = ref( null );
+const canZoomOutForTile = ref( false );
 const buildingSearchStatus = ref( '' );
 const searchPlaceLabel = ref( '' );
 const selectedColormap = ref( colormapConfig ? colormapConfig.default : null );
@@ -547,7 +551,6 @@ watch( downloadTab, async ( tab, previousTab ) => {
 
 	}
 	if ( tab ) return;
-	threeviewer.value?.restoreCameraBeforeTileMode();
 	if ( ! buildingBeforeDownloads ) return;
 	const building = buildingBeforeDownloads;
 	buildingBeforeDownloads = null;

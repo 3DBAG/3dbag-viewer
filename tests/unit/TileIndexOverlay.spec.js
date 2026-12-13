@@ -14,7 +14,7 @@ vi.mock( '@/utils/globeCoordinates', () => ( {
 	rdToLngLat: ( x, y ) => [ x, y ]
 } ) );
 
-function setup( ready = true, initialOrder = [], modelsLayerId = null ) {
+function setup( ready = true, initialOrder = [], modelsLayerId = null, onZoomOutChange = vi.fn() ) {
 
 	const sources = {};
 	const order = [ ...initialOrder ];
@@ -63,14 +63,14 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null ) {
 		getBearing: () => 0,
 		getPitch: () => 45,
 		getVerticalFieldOfView: () => 37,
-		easeTo: vi.fn( ( options, eventData ) => listeners.movestart?.( eventData ) ),
+		easeTo: vi.fn(),
 		project: vi.fn( () => ( { x: 20, y: 20 } ) ),
 		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } )
 	};
 	const picked = vi.fn();
 	return {
-		map, sources, layers, order, listeners, picked,
-		overlay: new TileIndexOverlay( map, '/index.fgb', picked, modelsLayerId )
+		map, sources, layers, order, listeners, picked, onZoomOutChange,
+		overlay: new TileIndexOverlay( map, '/index.fgb', picked, modelsLayerId, null, onZoomOutChange )
 	};
 
 }
@@ -281,13 +281,11 @@ it( 'computes a zoom-out level when no entire tile fits in the viewport and skip
 
 } );
 
-it( 'zooms out once on entering tile download mode and restores the camera only if it did not move', async () => {
+it( 'reports when zooming out is needed and eases out only when requested', async () => {
 
-	const { overlay, map, listeners } = setup();
-	const originalCenter = { lng: 4.370, lat: 52.00625 };
-	map.getCenter = () => originalCenter;
-	map.getZoom = () => 18;
-	map.getBearing = () => 25;
+	const { overlay, map, listeners, onZoomOutChange } = setup();
+	let zoom = 18;
+	map.getZoom = () => zoom;
 
 	mockFeatures = [
 		{
@@ -300,34 +298,19 @@ it( 'zooms out once on entering tile download mode and restores the camera only 
 		}
 	];
 
-	overlay.setTileIndexVisibility( true, 'https://example.test/tiles.fgb', { ensureWholeTileVisible: true } );
+	overlay.setTileIndexVisibility( true, 'https://example.test/tiles.fgb' );
 	await new Promise( done => setTimeout( done, 20 ) );
-	expect( map.easeTo ).toHaveBeenCalledTimes( 1 );
-	expect( map.easeTo.mock.calls[ 0 ][ 0 ].zoom ).toBeLessThan( 18 );
-	expect( map.easeTo.mock.calls[ 0 ][ 0 ].duration ).toBe( 0 );
-
-	map.easeTo.mockClear();
-	overlay.tileIndexQueryRect = null;
-	await overlay.loadTileIndex();
 	expect( map.easeTo ).not.toHaveBeenCalled();
+	expect( onZoomOutChange ).toHaveBeenLastCalledWith( true );
 
-	overlay.restorePreZoomCamera();
-	expect( map.easeTo ).toHaveBeenCalledWith(
-		{ center: originalCenter, zoom: 18, bearing: 25, pitch: 45, duration: 0 },
-		{ source: 'tile-index-auto-zoom' }
-	);
-
-	overlay.setTileIndexVisibility( false );
-	map.easeTo.mockClear();
-	overlay.animateTileZoom = true;
-	overlay.setTileIndexVisibility( true, 'https://example.test/tiles.fgb', { ensureWholeTileVisible: true } );
-	await new Promise( done => setTimeout( done, 20 ) );
+	overlay.zoomOutToWholeTile();
 	expect( map.easeTo ).toHaveBeenCalledTimes( 1 );
+	const targetZoom = map.easeTo.mock.calls[ 0 ][ 0 ].zoom;
+	expect( targetZoom ).toBeLessThan( 18 );
 	expect( map.easeTo.mock.calls[ 0 ][ 0 ] ).toMatchObject( { duration: 600, essential: true } );
 
-	listeners.movestart?.( {} );
-	map.easeTo.mockClear();
-	overlay.restorePreZoomCamera();
-	expect( map.easeTo ).not.toHaveBeenCalled();
+	zoom = targetZoom;
+	listeners.moveend();
+	expect( onZoomOutChange ).toHaveBeenLastCalledWith( false );
 
 } );

@@ -81,7 +81,21 @@
                   name="cursor-default-click-outline"
                   :size="15"
                 />
-                <span>{{ t( 'download.selectedtilefalse' ) }}</span>
+                <i18n-t
+                  v-if="canZoomOut"
+                  keypath="download.selectedtilefalseZoomOut"
+                  tag="span"
+                >
+                  <template #action>
+                    <Button
+                      class="download-prompt-action"
+                      @click="emit( 'zoom-out' )"
+                    >
+                      {{ t( 'download.zoomOutAction' ) }}
+                    </Button>
+                  </template>
+                </i18n-t>
+                <span v-else>{{ t( 'download.selectedtilefalse' ) }}</span>
               </p>
 
               <div
@@ -552,10 +566,11 @@ const props = defineProps( {
 	tileFormats: { type: Array, required: true },
 	selectedTile: { type: String, default: null },
 	tileAttributes: { type: Object, default: null },
-	canPickTile: Boolean
+	canPickTile: Boolean,
+	canZoomOut: Boolean
 } );
 
-const emit = defineEmits( [ 'tab-change', 'close' ] );
+const emit = defineEmits( [ 'tab-change', 'zoom-out', 'close' ] );
 
 const { menu, settings, versionData, versionNumber, versionsDataArchived } = useAppState();
 const route = useRoute();
@@ -850,6 +865,26 @@ onBeforeUnmount( () => {
 	padding: 0.5rem 0;
 	color: var(--ui-muted-foreground);
 	font-size: 0.85rem;
+}
+
+.download-prompt-action {
+	display: inline-flex;
+	align-items: center;
+	height: auto;
+	margin-inline: 0.15rem;
+	padding: 0.08rem 0.45rem;
+	font-size: inherit;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--ui-foreground);
+	background: var(--ui-background);
+	border: 1px solid var(--ui-input);
+	vertical-align: baseline;
+}
+
+.download-prompt-action:hover:not([data-disabled]) {
+	background: var(--ui-muted);
+	border-color: var(--ui-foreground);
 }
 
 .tile-download {

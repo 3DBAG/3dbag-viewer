@@ -90,6 +90,8 @@
     "nonreconstructeddesc": "This file contains the pand IDs of the buildings that were not reconstructed in 3DBAG.",
     "gpgkdumppar": "The GPKG file below contains the 3DBAG data for the whole of the Netherlands. Beware, this is a very large file to download. The file is compressed as Seek-Optimized ZIP, see the documentation on how to access it without decompressing it first.",
     "selectedtilefalse": "Select a tile on the 3D map to see its downloads.",
+    "selectedtilefalseZoomOut": "Select a tile on the 3D map to see its downloads, or {action} to see full tiles.",
+    "zoomOutAction": "zoom out",
     "format": "Format",
     "documentation": "Documentation",
     "docsRead": "Read",

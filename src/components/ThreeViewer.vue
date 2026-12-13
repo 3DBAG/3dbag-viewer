@@ -169,6 +169,7 @@ const props = defineProps( {
 
 const emit = defineEmits( [
 	'tile-picked',
+	'tile-zoom-out-available',
 	'object-picked',
 	'cam-offset',
 	'marker-cleared',
@@ -199,10 +200,10 @@ const viewerAttribution = computed( () => {
 
 } );
 
-function setTileIndexMode( enabled, ensureWholeTileVisible = false ) {
+function setTileIndexMode( enabled ) {
 
 	if ( ! tileIndexOverlay || ! viewer ) return;
-	tileIndexOverlay.setTileIndexVisibility( enabled, props.tileIndexUrl, { ensureWholeTileVisible } );
+	tileIndexOverlay.setTileIndexVisibility( enabled, props.tileIndexUrl );
 	const tiles = tileIndexOverlay.showTileIndex;
 	if ( tiles && props.tileIndexEnabled && props.selectedTileId ) {
 
@@ -239,7 +240,7 @@ watch( () => props.tileIndexUrl, () => {
 
 watch( () => props.tileIndexEnabled, enabled => {
 
-	setTileIndexMode( enabled, enabled );
+	setTileIndexMode( enabled );
 
 } );
 
@@ -332,15 +333,15 @@ onMounted( () => {
 		props.tileIndexUrl,
 		value => emit( 'tile-picked', value ),
 		viewer.layerId,
-		viewer.tileBuildingHighlight
+		viewer.tileBuildingHighlight,
+		available => emit( 'tile-zoom-out-available', available )
 	);
 	if ( viewer.debugContainer ) {
 
 		tileIndexDebugControl = new TileIndexDebugControl(
 			viewer,
 			enabled => setTileIndexMode( props.tileIndexEnabled || enabled ),
-			colors => tileIndexOverlay.setColors( colors ),
-			enabled => tileIndexOverlay.animateTileZoom = enabled
+			colors => tileIndexOverlay.setColors( colors )
 		);
 
 	}
@@ -475,9 +476,9 @@ function pointCameraToNorth() {
 
 }
 
-function restoreCameraBeforeTileMode() {
+function zoomOutToWholeTile() {
 
-	tileIndexOverlay?.restorePreZoomCamera();
+	tileIndexOverlay?.zoomOutToWholeTile();
 
 }
 
@@ -491,7 +492,7 @@ defineExpose( {
 	clearSelection,
 	cancelBuildingSelection,
 	pointCameraToNorth,
-	restoreCameraBeforeTileMode
+	zoomOutToWholeTile
 } );
 </script>
 
