@@ -17,21 +17,6 @@
         <PopoverTitle class="sr-only">
           {{ t( 'nav.menu' ) }}
         </PopoverTitle>
-        <div class="app-menu-release">
-          <a
-            v-if="menu.documentation"
-            class="app-menu-version"
-            :href="appConfig.docsUrl + '/' + currentLocale + '/overview/release_notes/'"
-          >{{ versionNumber }}</a>
-          <span
-            v-else
-            class="app-menu-version"
-          >{{ versionNumber }}</span>
-          <span
-            v-if="releaseType"
-            class="app-menu-release-type"
-          >{{ releaseType }}</span>
-        </div>
 
         <nav
           class="app-menu-nav"
@@ -99,6 +84,57 @@
                 />
               </a>
             </li>
+            <li>
+              <a
+                :href="appConfig.labsUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="app-menu-link"
+              >
+                <AppIcon
+                  name="flask"
+                  :size="15"
+                />
+                <span>{{ t( 'nav.labs' ) }}</span>
+                <AppIcon
+                  class="app-menu-link-external"
+                  name="open-in-new"
+                  :size="13"
+                />
+              </a>
+            </li>
+            <li>
+              <a
+                :href="appConfig.innovationUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="app-menu-link"
+              >
+                <AppIcon
+                  name="lightbulb"
+                  :size="15"
+                />
+                <span>{{ t( 'nav.innovation' ) }}</span>
+                <AppIcon
+                  class="app-menu-link-external"
+                  name="open-in-new"
+                  :size="13"
+                />
+              </a>
+            </li>
+            <li>
+              <button
+                type="button"
+                class="app-menu-link"
+                @click="openAbout"
+              >
+                <AppIcon
+                  name="info"
+                  :size="15"
+                />
+                <span>{{ t( 'nav.about' ) }}</span>
+              </button>
+            </li>
           </ul>
         </nav>
 
@@ -126,31 +162,95 @@
           </SegmentedControl>
         </div>
 
-        <div class="app-menu-credits">
-          <span class="app-menu-credits-brand">3DBAG</span>
-          <span>by</span>
-          <a :href="appConfig.geoinfoUrl">
-            <img
-              src="@/assets/logo.svg"
-              width="18"
-              height="18"
-              alt=""
-            >
-            <span>tudelft3d</span>
-          </a>
-          <span>&amp;</span>
-          <a :href="appConfig.threeDgiUrl">
-            <img
-              src="@/assets/logo-3dgi.svg"
-              width="18"
-              height="18"
-              alt=""
-            >
-            <span>3DGI</span>
-          </a>
+        <div class="app-menu-footer">
+          <span class="app-menu-footer-brand">3DBAG</span>
+          <span class="app-menu-release">
+            <a
+              v-if="menu.documentation"
+              class="app-menu-version"
+              :href="appConfig.docsUrl + '/' + currentLocale + '/overview/release_notes/'"
+            >{{ versionNumber }}</a>
+            <span
+              v-else
+              class="app-menu-version"
+            >{{ versionNumber }}</span>
+            <span
+              v-if="releaseType"
+              class="app-menu-release-type"
+            >{{ releaseType }}</span>
+          </span>
         </div>
       </PopoverContent>
     </Popover>
+
+    <Dialog
+      v-if="aboutOpen"
+      :open="true"
+      modal
+      @open-change="aboutOpen = $event"
+    >
+      <DialogBackdrop class="about-backdrop" />
+      <DialogContent class="about-dialog">
+        <div class="about-dialog-header">
+          <DialogTitle class="about-dialog-title">
+            {{ t( 'nav.about' ) }}
+          </DialogTitle>
+          <DialogClose
+            class="about-dialog-close"
+            :aria-label="t( 'about.close' )"
+          >
+            <AppIcon
+              name="close"
+              :size="15"
+            />
+          </DialogClose>
+        </div>
+        <div class="about-dialog-body">
+          <p class="about-dialog-description">
+            {{ t( 'about.description' ) }}
+          </p>
+          <div class="about-dialog-credits">
+            <span class="about-dialog-credits-brand">3DBAG</span>
+            <span>by</span>
+            <a
+              :href="appConfig.geoinfoUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src="@/assets/logo.svg"
+                width="18"
+                height="18"
+                alt=""
+              >
+              <span>tudelft3d</span>
+            </a>
+            <span>&amp;</span>
+            <a
+              :href="appConfig.threeDgiUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src="@/assets/logo-3dgi.svg"
+                width="18"
+                height="18"
+                alt=""
+              >
+              <span>3DGI</span>
+            </a>
+          </div>
+          <p class="about-dialog-meta">
+            {{ t( 'about.license' ) }}
+            <a
+              :href="appConfig.creativecommonsUrl"
+              target="_blank"
+              rel="license noopener noreferrer"
+            >CC BY 4.0</a>
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
@@ -158,6 +258,13 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import {
+	Dialog,
+	DialogBackdrop,
+	DialogClose,
+	DialogContent,
+	DialogTitle
+} from '@ui-sdk/vue/dialog';
 import {
 	Popover,
 	PopoverContent,
@@ -179,6 +286,7 @@ const router = useRouter();
 const { t, availableLocales } = useI18n();
 
 const open = ref( false );
+const aboutOpen = ref( false );
 const releaseType = versionData[ 'release-type' ];
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const currentRouteName = computed( () => route.name );
@@ -197,6 +305,13 @@ watch( () => route.name, () => {
 	open.value = false;
 
 } );
+
+function openAbout() {
+
+	open.value = false;
+	aboutOpen.value = true;
+
+}
 
 function onLocaleChange( nextLocale ) {
 
@@ -252,11 +367,9 @@ function onLocaleChange( nextLocale ) {
 }
 
 .app-menu-release {
-	display: flex;
+	display: inline-flex;
 	align-items: stretch;
 	gap: 0;
-	padding: 0.65rem 0.75rem;
-	border-bottom: 1px solid var(--ui-border);
 	font-size: 0.75rem;
 }
 
@@ -300,11 +413,17 @@ a.app-menu-version:hover {
 	display: flex;
 	align-items: center;
 	gap: 0.6rem;
+	width: 100%;
 	padding: 0.5rem 0.55rem;
+	border: 0;
+	background: transparent;
 	color: var(--ui-foreground);
+	font-family: inherit;
 	font-size: 0.8125rem;
 	font-weight: 500;
+	text-align: left;
 	text-decoration: none;
+	cursor: pointer;
 	transition: background-color 110ms ease;
 }
 
@@ -359,24 +478,120 @@ a.app-menu-version:hover {
 	background: var(--ui-primary);
 }
 
-.app-menu-credits {
+.app-menu-footer {
 	display: flex;
 	align-items: center;
-	gap: 0.35rem;
+	gap: 0.5rem;
 	padding: 0.6rem 0.75rem;
-	color: var(--ui-muted-foreground);
 	font-size: 0.75rem;
 	white-space: nowrap;
 }
 
-.app-menu-credits-brand {
+.app-menu-footer-brand {
 	color: var(--ui-foreground);
 	font-family: var(--font-display);
 	font-weight: 700;
 	letter-spacing: 0.04em;
 }
 
-.app-menu-credits a {
+.about-backdrop {
+	background: var(--ui-overlay);
+	transition: opacity 180ms ease;
+}
+
+.about-backdrop:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+}
+
+.about-dialog {
+	width: min(26rem, calc(100vw - 2rem));
+	padding: 0;
+	gap: 0;
+	border: 1px solid var(--ui-foreground);
+	border-radius: 0;
+	background: var(--ui-background);
+	box-shadow: var(--ui-shadow);
+}
+
+.about-dialog-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-left: 1rem;
+	border-bottom: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+}
+
+.about-dialog-title {
+	margin: 0;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--ui-foreground);
+}
+
+.about-dialog-close {
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border: 0;
+	border-left: 1px solid var(--ui-border);
+	background: transparent;
+	color: var(--ui-foreground);
+}
+
+.about-dialog-close:hover:not([data-disabled]) {
+	background: var(--ui-muted);
+}
+
+.about-dialog-body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	padding: 1rem;
+	font-size: 0.85rem;
+	color: var(--ui-foreground);
+}
+
+.about-dialog-description,
+.about-dialog-meta {
+	margin: 0;
+	color: var(--ui-muted-foreground);
+	line-height: 1.5;
+}
+
+.about-dialog-meta {
+	font-size: 0.75rem;
+}
+
+.about-dialog-meta a {
+	color: var(--accent);
+	text-decoration: none;
+}
+
+.about-dialog-meta a:hover {
+	text-decoration: underline;
+}
+
+.about-dialog-credits {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.65rem 0.75rem;
+	border: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+	color: var(--ui-muted-foreground);
+	font-size: 0.8rem;
+}
+
+.about-dialog-credits-brand {
+	color: var(--ui-foreground);
+	font-family: var(--font-display);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+
+.about-dialog-credits a {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
@@ -386,7 +601,7 @@ a.app-menu-version:hover {
 	text-decoration: none;
 }
 
-.app-menu-credits a:hover {
+.about-dialog-credits a:hover {
 	text-decoration: underline;
 }
 </style>
