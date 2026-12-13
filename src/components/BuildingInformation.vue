@@ -1,41 +1,50 @@
 <template>
   <div
     id="building-info"
-    class="field has-addons"
+    class="building-info"
   >
-    <b-dropdown
-      ref="attributes"
-      aria-role="list"
-      :can-close="['escape']"
-      :mobile-modal="false"
-      class="control dropdown is-hoverable is-up"
+    <Popover
+      v-model:open="open"
+      @open-change="onOpenChange"
     >
-      <template #trigger="{ active }">
-        <b-button
-          aria-haspopup="true"
-          type="is-warning"
-          :icon-left="'table'"
-          :icon-right="active ? 'menu-down' : 'menu-up'"
-        >
-          <span class="is-hidden-mobile">{{ $t("attributes") }}</span>
-        </b-button>
-      </template>
-
-      <b-dropdown-item
-        custom
-        aria-role="listitem"
+      <PopoverTrigger class="building-info-trigger">
+        <AppIcon
+          name="table"
+          :size="15"
+        />
+        <span class="building-info-trigger-label">{{ t( 'attributes' ) }}</span>
+        <AppIcon
+          :name="open ? 'chevron-down' : 'chevron-up'"
+          :size="14"
+        />
+      </PopoverTrigger>
+      <PopoverContent
+        class="building-info-popover"
+        side="top"
+        align="start"
+        :side-offset="6"
       >
-        <div
-          class="table-container"
-        >
-          <table
-            class="table is-fullwidth is-striped has-text-left"
-            style="margin-bottom: 0.75rem"
+        <div class="building-info-header">
+          <PopoverTitle class="building-info-title">
+            {{ t( 'attributes' ) }}
+          </PopoverTitle>
+          <PopoverClose
+            class="building-info-close"
+            :aria-label="t( 'BuildingInfo.close' )"
           >
+            <AppIcon
+              name="close"
+              :size="14"
+            />
+          </PopoverClose>
+        </div>
+
+        <div class="building-info-table-wrap">
+          <table class="data-table building-info-table">
             <thead>
               <tr>
-                <th>{{ $t("attribute") }}</th>
-                <th>{{ $t("value") }}</th>
+                <th>{{ t( 'attribute' ) }}</th>
+                <th>{{ t( 'value' ) }}</th>
               </tr>
             </thead>
             <tbody>
@@ -47,170 +56,304 @@
                   <a
                     v-if="documentationEnabled"
                     target="_blank"
-                    :href="config.docsUrl + '/' + $route.params.locale + '/schema/attributes/#' + name"
+                    rel="noopener noreferrer"
+                    :href="config.docsUrl + '/' + currentLocale + '/schema/attributes/#' + name"
                   >{{ name }}</a>
                   <span v-else>{{ name }}</span>
                 </td>
                 <td>
-                  <code style="color:inherit">{{ building.attributes[name] }}</code>
+                  <code>{{ building.attributes[ name ] }}</code>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p
-          v-if="documentationEnabled"
-          class="mb-2"
-        >
-          {{ $t("BuildingInfo.attr1") }} <a :href="config.docsUrl + '/' + $route.params.locale + '/schema/attributes/' ">{{ $t("documentation") }}</a>.
-        </p>
-        <p v-if="feedbackEnabled">
-          <a
-            class="tag is-danger"
-            @click="$emit('report-data')"
-          >{{ $t("viewer.issue") }}</a>
-        </p>
-      </b-dropdown-item>
-    </b-dropdown>
+
+        <div class="building-info-footer">
+          <p
+            v-if="documentationEnabled"
+            class="building-info-doc-note"
+          >
+            {{ t( 'BuildingInfo.attr1' ) }}
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              :href="config.docsUrl + '/' + currentLocale + '/schema/attributes/'"
+            >{{ t( 'documentation' ) }}</a>.
+          </p>
+          <Button
+            v-if="feedbackEnabled"
+            class="building-info-report"
+            data-variant="destructive"
+            @click="emit( 'report-data' )"
+          >
+            <AppIcon
+              name="alert-circle-outline"
+              :size="14"
+            />
+            <span>{{ t( 'viewer.issue' ) }}</span>
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+
     <div
-      v-if="h_clicked !== null"
-      class="control"
+      v-if="heightFormatted !== null"
+      class="building-metric"
+      :title="heightTitle"
     >
-      <b-button
-        type="is-static"
-        :icon-left="'arrow-expand-vertical'"
-        :title="heightTitle"
-      >
-        <b>{{ h_clicked }}</b> m
-        <span
-          v-if="building.heightReference !== 'OBJECT_MIN_VERTEX'"
-          class="is-hidden-mobile"
-        >({{ $t('BuildingInfo.ellipsoid') }})</span>
-      </b-button>
+      <AppIcon
+        name="arrow-expand-vertical"
+        :size="14"
+      />
+      <strong>{{ heightFormatted }}</strong>
+      <span>m</span>
+      <span
+        v-if="building.heightReference !== 'OBJECT_MIN_VERTEX'"
+        class="building-metric-detail"
+      >({{ t( 'BuildingInfo.ellipsoid' ) }})</span>
     </div>
+
     <div
-      v-if="azimuthAngle !== null"
-      class="control"
+      v-if="azimuthFormatted !== null"
+      class="building-metric"
     >
-      <b-button
-        type="is-static"
-        :icon-left="'angle-acute'"
-      >
-        <b>{{ azimuthAngle }}</b> °
-      </b-button>
+      <AppIcon
+        name="angle-acute"
+        :size="14"
+      />
+      <strong>{{ azimuthFormatted }}</strong>
+      <span>°</span>
     </div>
   </div>
 </template>
 
-<script>
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { Button } from '@ui-sdk/vue/button';
+import {
+	Popover,
+	PopoverClose,
+	PopoverContent,
+	PopoverTitle,
+	PopoverTrigger
+} from '@ui-sdk/vue/popover';
+import AppIcon from '@/components/AppIcon.vue';
 import { appConfig } from '@/config';
 
-export default {
-
-	name: 'BuildingInformation',
-
-	props: {
-		documentationEnabled: {
-			type: Boolean,
-			default: true
-		},
-		feedbackEnabled: {
-			type: Boolean,
-			default: true
-		},
-		visibleAttributes: {
-			type: Array,
-			default: null
-		},
-		building: { type: Object, required: true }
+const props = defineProps( {
+	documentationEnabled: {
+		type: Boolean,
+		default: true
 	},
-
-	data() {
-
-		return { config: appConfig };
-
+	feedbackEnabled: {
+		type: Boolean,
+		default: true
 	},
-
-	computed: {
-		attrNames() {
-
-			const { attributes } = this.building;
-			if ( this.visibleAttributes === null ) return Object.keys( attributes );
-			return this.visibleAttributes.filter( name => Object.prototype.hasOwnProperty.call( attributes, name ) );
-
-		},
-
-		h_clicked: function () {
-
-			const { height } = this.building;
-			if ( Number.isFinite( height ) ) return height.toFixed( 1 );
-			return null;
-
-		},
-
-		azimuthAngle: function () {
-
-			if ( this.building.azimuthAngle !== undefined ) {
-
-				return this.building.azimuthAngle.toFixed( 1 );
-
-			}
-
-			return null;
-
-		},
-
-		heightTitle: function () {
-
-			return this.building.heightReference === 'OBJECT_MIN_VERTEX' ?
-				this.$t( 'BuildingInfo.objectHeight' ) : this.$t( 'BuildingInfo.ellipsoidalHeight' );
-
-		}
-
+	visibleAttributes: {
+		type: Array,
+		default: null
 	},
-	watch: {
-		building( value ) {
+	building: { type: Object, required: true }
+} );
 
-			if ( value.source === 'search' ) this.$refs.attributes.isActive = true;
+const emit = defineEmits( [ 'report-data' ] );
 
-		}
-	},
-	mounted() {
+const route = useRoute();
+const { t } = useI18n();
+const config = appConfig;
+const open = ref( false );
 
-		if ( this.building.source === 'search' ) this.$refs.attributes.isActive = true;
+const currentLocale = computed( () => String( route.params.locale || 'en' ) );
+
+const attrNames = computed( () => {
+
+	const { attributes } = props.building;
+	if ( props.visibleAttributes === null ) return Object.keys( attributes );
+	return props.visibleAttributes.filter( name => Object.prototype.hasOwnProperty.call( attributes, name ) );
+
+} );
+
+const heightFormatted = computed( () => {
+
+	const { height } = props.building;
+	return Number.isFinite( height ) ? height.toFixed( 1 ) : null;
+
+} );
+
+const azimuthFormatted = computed( () => {
+
+	return props.building.azimuthAngle !== undefined ? props.building.azimuthAngle.toFixed( 1 ) : null;
+
+} );
+
+const heightTitle = computed( () => (
+	props.building.heightReference === 'OBJECT_MIN_VERTEX' ?
+		t( 'BuildingInfo.objectHeight' ) :
+		t( 'BuildingInfo.ellipsoidalHeight' )
+) );
+
+function onOpenChange( nextOpen, details ) {
+
+	if ( ! nextOpen && details.reason === 'outside-press' ) {
+
+		details.cancel();
 
 	}
-};
+
+}
+
+watch( () => props.building, value => {
+
+	if ( value.source === 'search' ) open.value = true;
+
+} );
+
+onMounted( () => {
+
+	if ( props.building.source === 'search' ) open.value = true;
+
+} );
 </script>
 
 <style>
-#building-info .table-container {
-	max-height: 350px;
+.building-info {
+	display: inline-flex;
+	align-items: stretch;
+	box-shadow: var(--ui-shadow);
+}
+
+.building-info-trigger {
+	border-color: var(--ui-foreground);
+	background: var(--ui-primary);
+	color: var(--ui-primary-foreground);
+	padding-inline: 0.7rem;
+}
+
+.building-info-trigger:hover:not([data-disabled]) {
+	background: #1e293b;
+}
+
+.building-metric {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	height: 2.25rem;
+	padding-inline: 0.65rem;
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+	border: 1px solid var(--ui-input);
+	border-left: 0;
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.building-metric-detail {
+	color: var(--ui-muted-foreground);
+	font-size: 0.75rem;
+}
+
+.building-info-popover {
+	width: min(26rem, calc(100vw - 1rem));
+	max-width: calc(100vw - 1rem);
+	padding: 0;
+	gap: 0;
+}
+
+.building-info-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.5rem 0.75rem;
+	border-bottom: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+}
+
+.building-info-title {
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--ui-muted-foreground);
+}
+
+.building-info-close {
+	width: 1.75rem;
+	height: 1.75rem;
+	padding: 0;
+	border-color: transparent;
+	background: transparent;
+}
+
+.building-info-table-wrap {
+	max-height: 21rem;
 	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+.building-info-table td:first-child a {
+	color: var(--accent);
+	text-decoration: none;
+}
+
+.building-info-table td:first-child a:hover {
+	text-decoration: underline;
+}
+
+.building-info-table code {
+	padding: 0;
+	background: transparent;
+	border: 0;
+	font-family: var(--ui-font-mono);
+	font-size: 0.78rem;
+	color: var(--ui-foreground);
+	overflow-wrap: anywhere;
+}
+
+.building-info-footer {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.65rem 0.75rem;
+	border-top: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+}
+
+.building-info-doc-note {
+	margin: 0;
+	font-size: 0.75rem;
+	color: var(--ui-muted-foreground);
+}
+
+.building-info-doc-note a {
+	color: var(--accent);
+}
+
+.building-info-report {
+	align-self: flex-start;
+	height: 1.9rem;
+	padding-inline: 0.65rem;
+	font-size: 0.75rem;
 }
 
 @media screen and (max-width: 768px) {
-	#building-info .dropdown-menu {
-		width: calc(100vw - 1rem);
-		max-width: calc(100vw - 1rem);
+	.building-info-trigger-label,
+	.building-metric-detail {
+		display: none;
 	}
 
-	#building-info .dropdown-content,
-	#building-info .dropdown-item,
-	#building-info .table-container {
-		max-width: 100%;
-	}
-
-	#building-info table {
-		width: 100%;
+	.building-info-table {
 		table-layout: fixed;
 	}
 
-	#building-info th:first-child {
-		width: 42%;
+	.building-info-table th:first-child {
+		width: 44%;
 	}
 
-	#building-info td {
+	.building-info-table td {
 		overflow-wrap: anywhere;
 		word-break: break-word;
 	}

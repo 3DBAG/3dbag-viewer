@@ -1,160 +1,143 @@
 <template>
-  <section
-    class="viewer-search"
-    @focusout="onFocusOut"
-    @keydown.esc="escapeSearch"
-  >
-    <label
-      id="viewer-search-label"
-      class="is-sr-only"
-      for="viewer-search-input"
-    >{{ $t('SearchBar.search') }}</label>
-    <p
-      id="viewer-search-hint"
-      class="is-sr-only"
+  <section class="viewer-search">
+    <Combobox
+      :items="comboboxItems"
+      :value="selectedValue"
+      :query="query"
+      :open="open"
+      :filter="false"
+      :status="comboboxStatus"
+      :item-to-label="itemToLabel"
+      auto-highlight
+      @open-change="onOpenChange"
+      @query-change="onQueryChange"
+      @value-change="onValueChange"
     >
-      {{ $t('SearchBar.hint') }}
-    </p>
-    <div
-      class="control has-icons-left viewer-search-field"
-      :class="{ 'has-icons-right': showClear, 'is-loading': isWaiting && !showClear }"
-    >
-      <input
-        id="viewer-search-input"
-        ref="input"
-        class="input viewer-search-input"
-        role="combobox"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="none"
-        spellcheck="false"
-        :placeholder="$t('SearchBar.hint')"
-        :title="displayedSelection || undefined"
-        aria-autocomplete="list"
-        aria-describedby="viewer-search-hint"
-        aria-controls="viewer-search-results"
-        :aria-expanded="String(expanded)"
-        :aria-activedescendant="activeId"
-        :value="displayedSelection || query"
-        @focus="openResults"
-        @click="openResults"
-        @input="onInput"
-        @compositionend="onInput"
-        @keydown.down="moveActive($event, 1)"
-        @keydown.up="moveActive($event, -1)"
-        @keydown.enter="confirmActive"
-      >
-      <span class="icon is-left viewer-search-leading">
-        <b-icon
-          icon="magnify"
-          size="is-small"
-          aria-hidden="true"
-        />
-      </span>
-      <button
-        v-if="showClear"
-        type="button"
-        class="viewer-search-clear"
-        :aria-label="$t(selectedLabel ? 'SearchBar.clearPlace' : 'SearchBar.clear')"
-        @mousedown.prevent
-        @click="clearSearch"
-      >
+      <ComboboxLabel class="sr-only">
+        {{ t( 'SearchBar.search' ) }}
+      </ComboboxLabel>
+      <div class="viewer-search-control">
         <span
-          class="mdi mdi-18px mdi-close-circle"
+          class="viewer-search-leading"
           aria-hidden="true"
-        />
-      </button>
-    </div>
-    <div
-      v-show="showResults"
-      class="viewer-search-panel"
-    >
-      <div
-        v-show="expanded"
-        id="viewer-search-results"
-        class="viewer-search-results"
-        role="listbox"
-        tabindex="-1"
-        :aria-busy="String(isWaiting)"
-        aria-labelledby="viewer-search-label"
-      >
-        <div
-          v-for="group in groups"
-          :key="group.type"
-          class="viewer-search-section"
-          role="group"
-          :aria-labelledby="'viewer-search-group-' + group.type"
         >
-          <div
-            :id="'viewer-search-group-' + group.type"
-            class="viewer-search-group"
-          >
-            {{ $t('SearchBar.groups.' + group.type) }}
-          </div>
-          <div
-            v-for="option in group.options"
-            :id="optionId(option)"
-            :key="option.id"
-            class="viewer-search-option"
-            role="option"
-            :aria-disabled="isWaiting ? 'true' : undefined"
-            :aria-selected="String(activeOption === option)"
-            @mousedown.prevent
-            @click="selectPlace(option)"
-          >
-            <span
-              class="viewer-search-option-icon"
-              aria-hidden="true"
-            >
-              <b-icon
-                :icon="groupIcon(option.type)"
-                size="is-small"
-              />
-            </span>
-            <span class="viewer-search-option-label">{{ option.label }}</span>
-            <span
-              class="viewer-search-option-arrow"
-              aria-hidden="true"
-            >
-              <b-icon
-                icon="chevron-right"
-                size="is-small"
-              />
-            </span>
-          </div>
-        </div>
+          <AppIcon
+            name="magnify"
+            :size="15"
+          />
+        </span>
+        <ComboboxInput
+          ref="inputRef"
+          class="viewer-search-input"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          :placeholder="t( 'SearchBar.hint' )"
+          :title="selectedLabel || undefined"
+        />
+        <ComboboxClear
+          v-if="showClear"
+          class="viewer-search-clear"
+          :aria-label="t( selectedLabel ? 'SearchBar.clearPlace' : 'SearchBar.clear' )"
+          @click="onClearClick"
+        >
+          <AppIcon
+            name="close"
+            :size="14"
+          />
+        </ComboboxClear>
       </div>
 
-      <div
-        class="viewer-search-footer"
-        :class="{ 'is-error': status === 'error' }"
+      <ComboboxContent
+        class="viewer-search-panel"
+        side="bottom"
+        align="start"
+        :side-offset="6"
       >
-        <p
-          class="viewer-search-status"
-          role="status"
+        <ComboboxList
+          v-if="groups.length"
+          class="viewer-search-results"
         >
-          <b-icon
+          <ComboboxGroup
+            v-for="group in groups"
+            :key="group.type"
+            class="viewer-search-section"
+          >
+            <ComboboxGroupLabel class="viewer-search-group">
+              {{ t( 'SearchBar.groups.' + group.type ) }}
+            </ComboboxGroupLabel>
+            <ComboboxItem
+              v-for="option in group.options"
+              :key="option.id"
+              :value="option.id"
+              :label="option.label"
+              :disabled="isWaiting"
+              class="viewer-search-option"
+            >
+              <ComboboxItemIcon class="viewer-search-option-icon">
+                <AppIcon
+                  :name="groupIcon( option.type )"
+                  :size="14"
+                />
+              </ComboboxItemIcon>
+              <span class="viewer-search-option-label">{{ option.label }}</span>
+              <span
+                class="viewer-search-option-arrow"
+                aria-hidden="true"
+              >
+                <AppIcon
+                  name="chevron-right"
+                  :size="14"
+                />
+              </span>
+            </ComboboxItem>
+          </ComboboxGroup>
+        </ComboboxList>
+
+        <div
+          class="viewer-search-footer"
+          :class="{ 'is-error': status === 'error' }"
+        >
+          <ComboboxStatus class="viewer-search-status">
+            <AppIcon
+              v-if="status === 'error'"
+              name="alert-circle-outline"
+              :size="14"
+            />
+            <span>{{ statusMessage }}</span>
+          </ComboboxStatus>
+          <Button
             v-if="status === 'error'"
-            icon="alert-circle-outline"
-            size="is-small"
-            aria-hidden="true"
-          />
-          <span>{{ statusMessage }}</span>
-        </p>
-        <button
-          v-if="status === 'error'"
-          type="button"
-          class="button is-small is-primary is-outlined"
-          @click="retry"
-        >
-          {{ $t('SearchBar.retry') }}
-        </button>
-      </div>
-    </div>
+            class="viewer-search-retry"
+            @click="retry"
+          >
+            {{ t( 'SearchBar.retry' ) }}
+          </Button>
+        </div>
+      </ComboboxContent>
+    </Combobox>
   </section>
 </template>
 
-<script>
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { Button } from '@ui-sdk/vue/button';
+import {
+	Combobox,
+	ComboboxClear,
+	ComboboxContent,
+	ComboboxGroup,
+	ComboboxGroupLabel,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxItemIcon,
+	ComboboxLabel,
+	ComboboxList,
+	ComboboxStatus
+} from '@ui-sdk/vue/combobox';
+import AppIcon from '@/components/AppIcon.vue';
 import { groupSearchResults, resolvePdokPlace, searchPdok } from '@/utils/pdokSearch';
 
 const GROUP_ICONS = {
@@ -166,460 +149,442 @@ const GROUP_ICONS = {
 	pand: 'office-building'
 };
 
-export default {
-	name: 'SearchBar',
-	props: {
-		selectedLabel: { type: String, default: '' }
-	},
-	data() {
+const props = defineProps( {
+	selectedLabel: { type: String, default: '' }
+} );
 
-		return {
-			query: null,
-			results: [],
-			status: '',
-			activeIndex: 0,
-			showResults: false
-		};
+const emit = defineEmits( [ 'search-start', 'select-place', 'clear-place' ] );
 
-	},
-	computed: {
-		displayedSelection() {
+const { t } = useI18n();
 
-			return this.query === null ? this.selectedLabel : '';
+const inputRef = ref( null );
+const query = ref( props.selectedLabel );
+const selectedValue = ref( props.selectedLabel ? '__selected__' : null );
+const results = ref( [] );
+const status = ref( '' );
+const open = ref( false );
 
-		},
-		showClear() {
+let searchTimer = null;
+let activeRequest = null;
+let failedOption = null;
 
-			return Boolean( this.selectedLabel || ( this.query && ! this.isWaiting ) );
+const groups = computed( () => groupSearchResults( results.value ) );
+const options = computed( () => groups.value.flatMap( group => group.options ) );
+const isWaiting = computed( () => status.value === 'loading' || status.value === 'locating' );
+const showClear = computed( () => Boolean( props.selectedLabel || ( query.value && ! isWaiting.value ) ) );
 
-		},
-		groups() {
+const comboboxItems = computed( () => options.value.map( option => ( {
+	value: option.id,
+	label: option.label
+} ) ) );
 
-			return groupSearchResults( this.results );
+const comboboxStatus = computed( () => {
 
-		},
-		options() {
+	if ( status.value === 'loading' || status.value === 'locating' ) return 'loading';
+	if ( status.value === 'error' ) return 'error';
+	return 'idle';
 
-			return this.groups.flatMap( group => group.options );
+} );
 
-		},
-		expanded() {
+const statusMessage = computed( () => {
 
-			return this.showResults && this.options.length > 0;
+	if ( status.value === 'ready' ) return t( 'SearchBar.results', results.value.length );
+	return status.value ? t( 'SearchBar.' + status.value ) : '';
 
-		},
-		isWaiting() {
+} );
 
-			return this.status === 'loading' || this.status === 'locating';
+watch( () => props.selectedLabel, label => {
 
-		},
-		activeOption() {
+	if ( label ) {
 
-			return this.expanded ? this.options[ this.activeIndex ] : undefined;
+		selectedValue.value = '__selected__';
+		query.value = label;
 
-		},
-		activeId() {
+	} else if ( selectedValue.value === '__selected__' ) {
 
-			return this.activeOption ? this.optionId( this.activeOption ) : undefined;
+		selectedValue.value = null;
+		query.value = '';
 
-		},
-		statusMessage() {
-
-			if ( this.status === 'ready' ) return this.$tc( 'SearchBar.results', this.results.length );
-			return this.status ? this.$t( 'SearchBar.' + this.status ) : '';
-
-		}
-	},
-	watch: {
-		async activeId( id ) {
-
-			if ( ! id ) return;
-			await this.$nextTick();
-			document.getElementById( id )?.scrollIntoView( { block: 'nearest' } );
-
-		},
-		async displayedSelection( label ) {
-
-			if ( ! label ) return;
-			await this.$nextTick();
-			const input = this.$refs.input;
-			if ( input === document.activeElement ) input.select();
-
-		}
-	},
-	mounted() {
-
-		document.addEventListener( 'pointerdown', this.onPointerDown, true );
-
-	},
-	beforeDestroy() {
-
-		document.removeEventListener( 'pointerdown', this.onPointerDown, true );
-		this.cancelRequest();
-
-	},
-	methods: {
-		focusInput() {
-
-			this.$refs.input?.focus();
-
-		},
-		onPointerDown( event ) {
-
-			if ( ! this.$el.contains( event.target ) ) this.dismissResults();
-
-		},
-		onFocusOut( event ) {
-
-			if ( this.$el.contains( event.relatedTarget ) ) return;
-			if ( this.selectedLabel && this.status !== 'locating' ) this.clearQuery();
-			else this.dismissResults();
-
-		},
-		openResults() {
-
-			if ( this.query === null ) this.query = '';
-			this.showResults = Boolean( this.status );
-
-		},
-		dismissResults() {
-
-			this.showResults = false;
-			this.activeIndex = 0;
-
-		},
-		optionId( option ) {
-
-			return 'viewer-search-option-' + option.id;
-
-		},
-		groupIcon( type ) {
-
-			return GROUP_ICONS[ type ] || 'map-marker';
-
-		},
-		clearSearch() {
-
-			this.clearQuery();
-			this.$emit( 'clear-place' );
-			this.focusInput();
-
-		},
-		clearQuery() {
-
-			this.cancelRequest();
-			this.query = null;
-			this.results = [];
-			this.status = '';
-			this.dismissResults();
-
-		},
-		cancelRequest() {
-
-			clearTimeout( this.searchTimer );
-			this.request?.abort();
-			this.request = null;
-			this.failedOption = null;
-
-		},
-		onInput( event ) {
-
-			if ( event.isComposing || event.target.value === this.query ) return;
-			this.query = event.target.value;
-			this.cancelRequest();
-			this.activeIndex = 0;
-			const canSearch = this.query.trim().length >= 2;
-			if ( ! canSearch || ! this.expanded ) this.results = [];
-			this.showResults = canSearch;
-			this.status = canSearch ? 'loading' : '';
-			if ( canSearch ) {
-
-				this.$emit( 'search-start' );
-				this.searchTimer = setTimeout( this.search, 300 );
-
-			}
-
-		},
-		async runRequest( action, onSuccess, failedOption = null ) {
-
-			this.cancelRequest();
-			const request = new AbortController();
-			this.request = request;
-			this.status = failedOption ? 'locating' : 'loading';
-			try {
-
-				const result = await action( request.signal );
-				if ( ! request.signal.aborted ) onSuccess( result );
-
-			} catch ( error ) {
-
-				if ( request.signal.aborted ) return;
-				if ( ! failedOption ) this.results = [];
-				this.failedOption = failedOption;
-				this.status = 'error';
-
-			} finally {
-
-				if ( this.request === request ) this.request = null;
-
-			}
-
-		},
-		search() {
-
-			const query = this.query;
-			return this.runRequest( signal => searchPdok( query, signal ), results => {
-
-				this.results = results;
-				this.status = results.length ? 'ready' : 'empty';
-
-			} );
-
-		},
-		selectPlace( option ) {
-
-			if ( this.isWaiting || ! this.options.includes( option ) ) return;
-			return this.runRequest( signal => resolvePdokPlace( option, signal ), result => {
-
-				this.clearQuery();
-				this.$emit( 'select-place', { ...result, label: option.label } );
-
-			}, option );
-
-		},
-		retry() {
-
-			this.focusInput();
-			if ( this.failedOption ) {
-
-				this.selectPlace( this.failedOption );
-
-			} else {
-
-				this.showResults = true;
-				this.search();
-
-			}
-
-		},
-		moveActive( event, direction ) {
-
-			if ( event.isComposing || this.isWaiting || ! this.options.length ) return;
-			event.preventDefault();
-			this.showResults = true;
-			const last = this.options.length - 1;
-			this.activeIndex = Math.max( 0, Math.min( last, this.activeIndex + direction ) );
-
-		},
-		confirmActive( event ) {
-
-			if ( event.isComposing || this.isWaiting || ! this.expanded ) return;
-			event.preventDefault();
-			this.selectPlace( this.activeOption );
-
-		},
-		escapeSearch( event ) {
-
-			if ( event.isComposing || ! this.showResults ) return;
-			event.preventDefault();
-			event.stopPropagation();
-			if ( this.$refs.input !== document.activeElement ) this.focusInput();
-			this.dismissResults();
-			if ( this.status === 'locating' ) {
-
-				this.cancelRequest();
-				this.status = 'ready';
-
-			}
-
-		}
 	}
-};
+
+} );
+
+function itemToLabel( value ) {
+
+	const found = options.value.find( option => option.id === value );
+	if ( found ) return found.label;
+	if ( value === '__selected__' ) return props.selectedLabel;
+	return String( value ?? '' );
+
+}
+
+function groupIcon( type ) {
+
+	return GROUP_ICONS[ type ] || 'map-marker';
+
+}
+
+function cancelRequest() {
+
+	clearTimeout( searchTimer );
+	activeRequest?.abort();
+	activeRequest = null;
+	failedOption = null;
+
+}
+
+async function runRequest( action, onSuccess, pendingOption = null ) {
+
+	cancelRequest();
+	const request = new AbortController();
+	activeRequest = request;
+	status.value = pendingOption ? 'locating' : 'loading';
+	try {
+
+		const result = await action( request.signal );
+		if ( ! request.signal.aborted ) onSuccess( result );
+
+	} catch ( error ) {
+
+		if ( request.signal.aborted ) return;
+		if ( ! pendingOption ) results.value = [];
+		failedOption = pendingOption;
+		status.value = 'error';
+		open.value = true;
+
+	} finally {
+
+		if ( activeRequest === request ) activeRequest = null;
+
+	}
+
+}
+
+function performSearch( searchText ) {
+
+	return runRequest( signal => searchPdok( searchText, signal ), items => {
+
+		results.value = items;
+		status.value = items.length ? 'ready' : 'empty';
+		open.value = true;
+
+	} );
+
+}
+
+function selectPlace( option ) {
+
+	if ( isWaiting.value || ! option ) return;
+	return runRequest( signal => resolvePdokPlace( option, signal ), result => {
+
+		results.value = [];
+		status.value = '';
+		open.value = false;
+		selectedValue.value = '__selected__';
+		query.value = option.label;
+		emit( 'select-place', { ...result, label: option.label } );
+
+	}, option );
+
+}
+
+function onOpenChange( nextOpen, details ) {
+
+	if ( nextOpen ) {
+
+		open.value = Boolean( status.value || options.value.length );
+		return;
+
+	}
+
+	open.value = false;
+	if ( details.reason === 'escape-key' && status.value === 'locating' ) {
+
+		cancelRequest();
+		status.value = 'ready';
+
+	}
+	if ( props.selectedLabel && status.value !== 'locating' ) {
+
+		cancelRequest();
+		results.value = [];
+		status.value = '';
+		selectedValue.value = '__selected__';
+		query.value = props.selectedLabel;
+
+	}
+
+}
+
+function onQueryChange( nextQuery, details ) {
+
+	if ( details.reason === 'item-press' ) return;
+
+	if ( details.reason === 'clear-press' ) {
+
+		clearAll();
+		return;
+
+	}
+
+	if ( details.reason !== 'input-change' && details.source !== 'agent' ) {
+
+		query.value = nextQuery;
+		return;
+
+	}
+
+	query.value = nextQuery;
+	cancelRequest();
+	const canSearch = nextQuery.trim().length >= 2;
+	if ( ! canSearch ) {
+
+		results.value = [];
+		status.value = '';
+		open.value = false;
+		return;
+
+	}
+
+	open.value = true;
+	status.value = 'loading';
+	emit( 'search-start' );
+	searchTimer = setTimeout( () => performSearch( nextQuery ), 300 );
+
+}
+
+function onValueChange( nextValue, details ) {
+
+	if ( nextValue === null ) {
+
+		if ( details.reason === 'clear-press' ) clearAll();
+		return;
+
+	}
+
+	const option = options.value.find( item => item.id === nextValue );
+	if ( option ) {
+
+		selectPlace( option );
+
+	}
+
+}
+
+function clearAll() {
+
+	cancelRequest();
+	selectedValue.value = null;
+	query.value = '';
+	results.value = [];
+	status.value = '';
+	open.value = false;
+	emit( 'clear-place' );
+
+}
+
+function onClearClick() {
+
+	if ( props.selectedLabel ) clearAll();
+
+}
+
+function retry() {
+
+	if ( failedOption ) {
+
+		selectPlace( failedOption );
+
+	} else {
+
+		open.value = true;
+		performSearch( query.value );
+
+	}
+
+}
+
+onBeforeUnmount( () => {
+
+	cancelRequest();
+
+} );
 </script>
 
-<style scoped>
+<style>
 .viewer-search {
-  position: relative;
-  width: 22rem;
-  min-width: 0;
+	position: relative;
+	width: 21rem;
+	min-width: 0;
 }
 
-.viewer-search-panel {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 0.25rem);
-  inset-inline: 0;
-  overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #d6dde6;
-  border-radius: 0.5rem;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+.viewer-search-control {
+	position: relative;
+	display: flex;
+	align-items: center;
+	box-shadow: var(--ui-shadow);
 }
 
-.viewer-search-field.is-loading::after {
-  right: 0.75rem;
-  pointer-events: none;
+.viewer-search-leading {
+	position: absolute;
+	inset-inline-start: 0.65rem;
+	display: inline-flex;
+	align-items: center;
+	color: var(--ui-muted-foreground);
+	pointer-events: none;
 }
 
 .viewer-search-input {
-  border-color: #d6dde6;
-  color: #1e293b;
-  box-shadow: none;
-  text-overflow: ellipsis;
-  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+	padding-inline-start: 2.15rem;
+	padding-inline-end: 2.25rem;
+	border-color: var(--ui-input);
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+	text-overflow: ellipsis;
 }
 
-.viewer-search-input::placeholder {
-  color: #64748b;
-  font-size: 0.875em;
+.viewer-search-input:hover {
+	border-color: var(--ui-foreground);
 }
 
-.viewer-search-input:focus {
-  background: #ffffff;
-  border-color: #2d5fc1;
-  box-shadow: 0 0 0 3px rgba(45, 95, 193, 0.16);
-}
-
-.viewer-search-field.has-icons-left .viewer-search-leading {
-  color: #64748b;
+.viewer-search-input:focus-visible {
+	border-color: var(--ui-foreground);
 }
 
 .viewer-search-clear {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: #94a3b8;
-  line-height: 1;
-  cursor: pointer;
+	position: absolute;
+	inset-inline-end: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--ui-muted-foreground);
+	cursor: pointer;
 }
 
 .viewer-search-clear:hover {
-  color: #475569;
+	color: var(--ui-foreground);
+	background: transparent;
+}
+
+.viewer-search-panel {
+	width: var(--anchor-width);
+	min-width: 20rem;
+	padding: 0;
+	overflow: hidden;
 }
 
 .viewer-search-results {
-  max-height: min(20rem, 45vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: #ffffff;
+	max-height: min(20rem, 45vh);
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
 .viewer-search-group {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 0.4rem 1rem;
-  background: #f8fafc;
-  border-bottom: 1px solid #eef2f6;
-  color: #64748b;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding: 0.35rem 0.75rem;
+	background: var(--surface-subtle);
+	border-bottom: 1px solid var(--ui-border);
+	color: var(--ui-muted-foreground);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
 }
 
 .viewer-search-section + .viewer-search-section .viewer-search-group {
-  border-top: 1px solid #e2e8f0;
+	border-top: 1px solid var(--ui-border);
 }
 
 .viewer-search-option {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 2.85rem;
-  padding: 0.5rem 1rem;
-  scroll-margin-top: 2rem;
-  color: #1e293b;
-  cursor: pointer;
-  transition: background-color 110ms ease, color 110ms ease;
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.5rem;
+	padding: 0.45rem 0.75rem;
+	scroll-margin-top: 1.85rem;
+	color: var(--ui-foreground);
 }
 
 .viewer-search-option + .viewer-search-option {
-  border-top: 1px solid #f1f5f9;
+	border-top: 1px solid var(--ui-muted);
 }
 
 .viewer-search-option-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 1.85rem;
-  height: 1.85rem;
-  border-radius: 0.45rem;
-  background: #f1f5f9;
-  color: #2c3e50;
-  transition: background-color 110ms ease, color 110ms ease;
+	width: 1.65rem;
+	height: 1.65rem;
+	background: var(--ui-muted);
+	color: var(--ui-foreground);
 }
 
 .viewer-search-option-label {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.92rem;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+	flex: 1;
+	min-width: 0;
+	font-size: 0.8125rem;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
 }
 
 .viewer-search-option-arrow {
-  flex-shrink: 0;
-  color: #2d5fc1;
-  opacity: 0;
-  transition: opacity 110ms ease, transform 110ms ease;
+	flex-shrink: 0;
+	color: var(--ui-foreground);
+	opacity: 0;
+	transition: opacity 100ms ease, transform 100ms ease;
 }
 
-.viewer-search-option[aria-disabled="true"] {
-  cursor: default;
-  opacity: 0.65;
+.viewer-search-option[data-highlighted] {
+	background: var(--ui-muted);
 }
 
-.viewer-search-option:not([aria-disabled="true"]):hover,
-.viewer-search-option[aria-selected="true"] {
-  background: #eef4fc;
-  color: #1c3d7a;
+.viewer-search-option[data-highlighted] .viewer-search-option-icon {
+	background: var(--ui-primary);
+	color: var(--ui-primary-foreground);
 }
 
-.viewer-search-option:not([aria-disabled="true"]):hover .viewer-search-option-icon,
-.viewer-search-option[aria-selected="true"] .viewer-search-option-icon {
-  background: #2d5fc1;
-  color: #ffffff;
-}
-
-.viewer-search-option:not([aria-disabled="true"]):hover .viewer-search-option-arrow,
-.viewer-search-option[aria-selected="true"] .viewer-search-option-arrow {
-  opacity: 1;
-  transform: translateX(2px);
+.viewer-search-option[data-highlighted] .viewer-search-option-arrow {
+	opacity: 1;
+	transform: translateX(2px);
 }
 
 .viewer-search-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.55rem 1rem;
-  background: #f8fafc;
-  border-top: 1px solid #eef2f6;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.45rem 0.75rem;
+	background: var(--surface-subtle);
+	border-top: 1px solid var(--ui-border);
 }
 
 .viewer-search-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: #64748b;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0;
+	font-size: 0.75rem;
+	color: var(--ui-muted-foreground);
 }
 
 .viewer-search-footer.is-error .viewer-search-status {
-  color: #da2a2a;
+	color: var(--ui-destructive);
+}
+
+.viewer-search-retry {
+	height: 1.75rem;
+	padding-inline: 0.6rem;
+	font-size: 0.75rem;
 }
 
 @media screen and (max-width: 480px) {
-  .viewer-search {
-    flex: 1 1 calc(100% - 3.25rem);
-  }
+	.viewer-search {
+		flex: 1 1 calc(100% - 2.75rem);
+		width: auto;
+	}
 }
 </style>

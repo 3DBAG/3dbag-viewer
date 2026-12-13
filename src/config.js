@@ -1,4 +1,7 @@
-const env = typeof process !== 'undefined' && process.env ? process.env : {};
+const env = {
+	...( typeof process !== 'undefined' && process.env ? process.env : {} ),
+	...( import.meta.env || {} )
+};
 
 function withoutTrailingSlash( value ) {
 

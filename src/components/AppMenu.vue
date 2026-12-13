@@ -1,117 +1,130 @@
 <template>
-  <div
-    class="app-menu"
-    @keydown.esc="close( true )"
-  >
-    <button
-      ref="trigger"
-      type="button"
-      class="button app-menu-trigger"
-      :class="{ 'is-open': open }"
-      aria-haspopup="true"
-      :aria-expanded="String( open )"
-      aria-controls="app-menu-popup"
-      :aria-label="$t( 'nav.menu' )"
-      @click="open = !open"
-    >
-      <b-icon :icon="open ? 'close' : 'menu'" />
-      <span class="app-menu-brand">3DBAG</span>
-    </button>
-    <transition name="app-menu-popup">
-      <nav
-        v-if="open"
-        id="app-menu-popup"
+  <div class="app-menu">
+    <Popover v-model:open="open">
+      <PopoverTrigger class="app-menu-trigger">
+        <AppIcon
+          :name="open ? 'close' : 'menu'"
+          :size="15"
+        />
+        <span class="app-menu-brand">3DBAG</span>
+      </PopoverTrigger>
+      <PopoverContent
         class="app-menu-popup"
-        :aria-label="$t( 'nav.menu' )"
+        side="bottom"
+        align="start"
+        :side-offset="6"
       >
+        <PopoverTitle class="sr-only">
+          {{ t( 'nav.menu' ) }}
+        </PopoverTitle>
         <div class="app-menu-release">
           <span class="app-menu-release-label">3DBAG</span>
           <a
             v-if="menu.documentation"
             class="app-menu-version"
             :href="config.docsUrl + '/' + currentLocale + '/overview/release_notes/'"
-          >{{ $root.$data.version_number }}</a>
+          >{{ appState.versionNumber }}</a>
           <span
             v-else
             class="app-menu-version"
-          >{{ $root.$data.version_number }}</span>
+          >{{ appState.versionNumber }}</span>
           <span
             v-if="releaseType"
             class="app-menu-release-type"
           >{{ releaseType }}</span>
         </div>
 
-        <ul class="app-menu-links">
-          <li v-if="currentRouteName !== 'Viewer'">
-            <router-link
-              :to="{ name: 'Viewer', params: { locale: currentLocale } }"
-              class="app-menu-link"
-              @click.native="close()"
-            >
-              <b-icon icon="map-outline" />
-              <span>{{ $t( 'nav.3dmap' ) }}</span>
-            </router-link>
-          </li>
-          <li v-if="menu.dashboard">
-            <router-link
-              :to="{ name: 'Dashboard', params: { locale: currentLocale } }"
-              class="app-menu-link"
-              :class="{ 'is-active': currentRouteName === 'Dashboard' }"
-              @click.native="close()"
-            >
-              <b-icon icon="view-dashboard-outline" />
-              <span>{{ $t( 'nav.dashboard' ) }}</span>
-            </router-link>
-          </li>
-          <li v-if="menu.documentation">
-            <a
-              :href="config.docsUrl + '/' + currentLocale"
-              class="app-menu-link"
-            >
-              <b-icon icon="book-open-variant" />
-              <span>{{ $t( 'nav.docs' ) }}</span>
-              <b-icon
-                class="app-menu-link-external"
-                size="is-small"
-                icon="open-in-new"
-              />
-            </a>
-          </li>
-          <li v-if="menu.feedback">
-            <a
-              :href="currentLocale === 'en' ? config.feedbackUrlEn : config.feedbackUrlNl"
-              class="app-menu-link"
-            >
-              <b-icon icon="message-reply-text-outline" />
-              <span>{{ $t( 'nav.feedback' ) }}</span>
-              <b-icon
-                class="app-menu-link-external"
-                size="is-small"
-                icon="open-in-new"
-              />
-            </a>
-          </li>
-        </ul>
-
-        <div
-          class="app-menu-locales"
-          role="group"
-          :aria-label="$t( 'nav.language' )"
+        <nav
+          class="app-menu-nav"
+          :aria-label="t( 'nav.menu' )"
         >
-          <b-icon
+          <ul class="app-menu-links">
+            <li v-if="currentRouteName !== 'Viewer'">
+              <RouterLink
+                :to="{ name: 'Viewer', params: { locale: currentLocale } }"
+                class="app-menu-link"
+                @click="open = false"
+              >
+                <AppIcon
+                  name="map-outline"
+                  :size="15"
+                />
+                <span>{{ t( 'nav.3dmap' ) }}</span>
+              </RouterLink>
+            </li>
+            <li v-if="menu.dashboard">
+              <RouterLink
+                :to="{ name: 'Dashboard', params: { locale: currentLocale } }"
+                class="app-menu-link"
+                :class="{ 'is-active': currentRouteName === 'Dashboard' }"
+                @click="open = false"
+              >
+                <AppIcon
+                  name="view-dashboard-outline"
+                  :size="15"
+                />
+                <span>{{ t( 'nav.dashboard' ) }}</span>
+              </RouterLink>
+            </li>
+            <li v-if="menu.documentation">
+              <a
+                :href="config.docsUrl + '/' + currentLocale"
+                class="app-menu-link"
+              >
+                <AppIcon
+                  name="book-open-variant"
+                  :size="15"
+                />
+                <span>{{ t( 'nav.docs' ) }}</span>
+                <AppIcon
+                  class="app-menu-link-external"
+                  name="open-in-new"
+                  :size="13"
+                />
+              </a>
+            </li>
+            <li v-if="menu.feedback">
+              <a
+                :href="currentLocale === 'en' ? config.feedbackUrlEn : config.feedbackUrlNl"
+                class="app-menu-link"
+              >
+                <AppIcon
+                  name="message-reply-text-outline"
+                  :size="15"
+                />
+                <span>{{ t( 'nav.feedback' ) }}</span>
+                <AppIcon
+                  class="app-menu-link-external"
+                  name="open-in-new"
+                  :size="13"
+                />
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="app-menu-locales">
+          <AppIcon
             class="app-menu-locales-icon"
-            icon="translate"
+            name="translate"
+            :size="15"
           />
-          <router-link
-            v-for="locale in $i18n.availableLocales"
-            :key="locale"
-            :to="{ name: $route.name, params: { locale }, query: $route.query, hash: $route.hash }"
-            class="app-menu-locale"
-            :class="{ 'is-active': locale === currentLocale }"
-            :lang="locale"
+          <SegmentedControl
+            class="app-menu-locale-control"
+            :aria-label="t( 'nav.language' )"
+            :value="selectedLocale"
+            @value-change="onLocaleChange"
           >
-            {{ $t( 'localeName', locale ) }}
-          </router-link>
+            <SegmentedControlIndicator />
+            <SegmentedControlItem
+              v-for="loc in availableLocales"
+              :key="loc"
+              :value="loc"
+              :lang="loc"
+            >
+              {{ t( 'localeName', {}, { locale: loc } ) }}
+            </SegmentedControlItem>
+          </SegmentedControl>
         </div>
 
         <div class="app-menu-credits">
@@ -119,8 +132,8 @@
           <a :href="config.geoinfoUrl">
             <img
               src="@/assets/logo.svg"
-              width="20"
-              height="20"
+              width="18"
+              height="18"
               alt=""
             >
             <span>tudelft3d</span>
@@ -129,273 +142,247 @@
           <a :href="config.threeDgiUrl">
             <img
               src="@/assets/logo-3dgi.svg"
-              width="20"
-              height="20"
+              width="18"
+              height="18"
               alt=""
             >
             <span>3DGI</span>
           </a>
         </div>
-      </nav>
-    </transition>
+      </PopoverContent>
+    </Popover>
   </div>
 </template>
 
-<script>
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import {
+	Popover,
+	PopoverContent,
+	PopoverTitle,
+	PopoverTrigger
+} from '@ui-sdk/vue/popover';
+import {
+	SegmentedControl,
+	SegmentedControlIndicator,
+	SegmentedControlItem
+} from '@ui-sdk/vue/segmented-control';
+import AppIcon from '@/components/AppIcon.vue';
+import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
 
-export default {
+const appState = useAppState();
+const route = useRoute();
+const router = useRouter();
+const { t, availableLocales } = useI18n();
 
-	name: 'AppMenu',
+const config = appConfig;
+const open = ref( false );
+const menu = computed( () => appState.menu );
+const releaseType = computed( () => appState.versionData[ 'release-type' ] );
+const currentLocale = computed( () => String( route.params.locale || 'en' ) );
+const currentRouteName = computed( () => route.name );
 
-	data() {
+// Keep a synchronous mirror so SegmentedControl updates immediately before async router navigation finishes.
+const selectedLocale = ref( currentLocale.value );
 
-		return {
-			config: appConfig,
-			open: false
-		};
+watch( currentLocale, value => {
 
-	},
+	selectedLocale.value = value;
 
-	computed: {
-		menu() {
+} );
 
-			return this.$root.$data.menu;
+watch( () => route.name, () => {
 
-		},
-		releaseType() {
+	open.value = false;
 
-			return this.$root.$data.version_data[ 'release-type' ];
+} );
 
-		},
-		currentLocale() {
+function onLocaleChange( nextLocale ) {
 
-			return this.$route.params.locale;
+	if ( ! nextLocale || nextLocale === selectedLocale.value ) return;
+	selectedLocale.value = nextLocale;
+	router.push( {
+		name: route.name,
+		params: { ...route.params, locale: nextLocale },
+		query: route.query,
+		hash: route.hash
+	} ).catch( () => {} );
 
-		},
-		currentRouteName() {
-
-			return this.$route.name;
-
-		}
-	},
-
-	watch: {
-		open( open ) {
-
-			if ( open ) document.addEventListener( 'pointerdown', this.onDocumentPointerDown, true );
-			else document.removeEventListener( 'pointerdown', this.onDocumentPointerDown, true );
-
-		},
-		'$route.name'() {
-
-			this.close();
-
-		}
-	},
-
-	beforeDestroy() {
-
-		document.removeEventListener( 'pointerdown', this.onDocumentPointerDown, true );
-
-	},
-
-	methods: {
-		close( restoreFocus = false ) {
-
-			if ( ! this.open ) return;
-			this.open = false;
-			if ( restoreFocus ) this.$refs.trigger.focus();
-
-		},
-		onDocumentPointerDown( event ) {
-
-			if ( ! this.$el.contains( event.target ) ) this.close();
-
-		}
-	}
-};
+}
 </script>
 
 <style>
 .app-menu {
-  position: relative;
-  flex: none;
+	position: relative;
+	flex: none;
 }
 
-.app-menu-trigger.button {
-  gap: 0.15rem;
-  padding-inline: 0.6rem 0.85rem;
+.app-menu-trigger {
+	gap: 0.45rem;
+	padding-inline: 0.65rem 0.8rem;
+	border-color: var(--ui-foreground);
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+	box-shadow: var(--ui-shadow);
 }
 
-.app-menu-trigger.is-open {
-  background: #f3f6f9;
-  border-color: #c9d2dc;
+.app-menu-trigger[data-open] {
+	background: var(--ui-foreground);
+	color: var(--ui-background);
+}
+
+.app-menu-trigger[data-open] .app-menu-brand {
+	color: var(--ui-background);
 }
 
 .app-menu-brand {
-  color: #000;
-  font-family: 'Barlow', sans-serif;
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+	color: var(--ui-foreground);
+	font-family: var(--font-display);
+	font-size: 0.95rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
 }
 
 .app-menu-popup {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 0.4rem);
-  left: 0;
-  width: 16.5rem;
-  padding: 0.5rem;
-  background: white;
-  border-radius: 0.75rem;
-  box-shadow: 0 2px 6px rgb(23 39 55 / 10%), 0 12px 32px rgb(23 39 55 / 18%);
+	width: 17rem;
+	max-width: calc(100vw - 1rem);
+	padding: 0;
+	gap: 0;
 }
 
 .app-menu-release {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.6rem 0.6rem;
-  border-bottom: 1px solid #edf1f5;
-  font-size: 0.75rem;
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.65rem 0.75rem;
+	border-bottom: 1px solid var(--ui-border);
+	font-size: 0.75rem;
 }
 
 .app-menu-release-label {
-  color: #7a8a99;
-  font-weight: 600;
+	color: var(--ui-muted-foreground);
+	font-family: var(--font-display);
+	font-weight: 700;
+	letter-spacing: 0.04em;
 }
 
 .app-menu-version {
-  padding: 0.05rem 0.45rem;
-  color: #34495e;
-  background: #eef2f6;
-  border-radius: 999px;
+	padding: 0.1rem 0.4rem;
+	color: var(--ui-foreground);
+	background: var(--ui-muted);
+	border: 1px solid var(--ui-border);
+	font-family: var(--ui-font-mono);
+	font-size: 0.7rem;
+	text-decoration: none;
 }
 
 a.app-menu-version:hover {
-  color: #172737;
-  background: #e1e7ee;
+	border-color: var(--ui-foreground);
 }
 
 .app-menu-release-type {
-  padding: 0.05rem 0.45rem;
-  color: white;
-  font-weight: 600;
-  background: #da2a2a;
-  border-radius: 999px;
+	padding: 0.1rem 0.4rem;
+	color: #ffffff;
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	background: var(--ui-destructive);
 }
 
 .app-menu-links {
-  margin: 0;
-  padding: 0.4rem 0;
-  list-style: none;
-  border-bottom: 1px solid #edf1f5;
+	margin: 0;
+	padding: 0.35rem;
+	list-style: none;
+	border-bottom: 1px solid var(--ui-border);
 }
 
 .app-menu-link {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.45rem 0.6rem;
-  color: #2c3e50;
-  font-size: 0.92rem;
-  border-radius: 0.5rem;
-}
-
-.app-menu-link .icon {
-  color: #7a8a99;
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.5rem 0.55rem;
+	color: var(--ui-foreground);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	text-decoration: none;
+	transition: background-color 110ms ease;
 }
 
 .app-menu-link:hover,
 .app-menu-link:focus-visible {
-  color: #172737;
-  background: #f1f4f7;
+	background: var(--ui-muted);
 }
 
 .app-menu-link.is-active {
-  color: #172737;
-  font-weight: 600;
-  background: #eef2f6;
-}
-
-.app-menu-link.is-active .icon {
-  color: #2c3e50;
+	background: var(--ui-muted);
+	font-weight: 600;
 }
 
 .app-menu-link-external {
-  margin-left: auto;
-  opacity: 0.6;
+	margin-left: auto;
+	color: var(--ui-muted-foreground);
 }
 
 .app-menu-locales {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem 0.6rem;
-  border-bottom: 1px solid #edf1f5;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.6rem 0.75rem;
+	border-bottom: 1px solid var(--ui-border);
 }
 
 .app-menu-locales-icon {
-  margin-right: 0.35rem;
-  color: #7a8a99;
+	flex: none;
+	color: var(--ui-muted-foreground);
 }
 
-.app-menu-locale {
-  padding: 0.15rem 0.6rem;
-  color: #5b6b7b;
-  font-size: 0.85rem;
-  border-radius: 999px;
+.app-menu-locale-control {
+	flex: 1;
+	background: var(--ui-muted);
+	border: 1px solid var(--ui-border);
+	padding: 2px;
 }
 
-.app-menu-locale:hover {
-  color: #172737;
-  background: #f1f4f7;
+.app-menu-locale-control [data-slot="segmented-control-item"] {
+	flex: 1;
+	height: 1.625rem;
+	font-size: 0.75rem;
+	font-weight: 500;
+	color: var(--ui-muted-foreground);
 }
 
-.app-menu-locale.is-active {
-  color: white;
-  background: #2c3e50;
+.app-menu-locale-control [data-slot="segmented-control-item"][data-checked] {
+	color: var(--ui-primary-foreground);
+}
+
+.app-menu-locale-control [data-slot="segmented-control-indicator"] {
+	background: var(--ui-primary);
 }
 
 .app-menu-credits {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.55rem 0.6rem 0.3rem;
-  color: #a3b0bd;
-  font-size: 0.78rem;
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.6rem 0.75rem;
+	color: var(--ui-muted-foreground);
+	font-size: 0.75rem;
 }
 
 .app-menu-credits a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: #34495e;
-  font-family: 'Barlow', sans-serif;
-  font-weight: 700;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--ui-foreground);
+	font-family: var(--font-display);
+	font-weight: 700;
+	text-decoration: none;
 }
 
 .app-menu-credits a:hover {
-  color: #172737;
-}
-
-.app-menu-popup-enter-active,
-.app-menu-popup-leave-active {
-  transition: opacity 140ms ease, transform 140ms ease;
-}
-
-.app-menu-popup-enter,
-.app-menu-popup-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-menu-popup-enter-active,
-  .app-menu-popup-leave-active {
-    transition: none;
-  }
+	text-decoration: underline;
 }
 </style>

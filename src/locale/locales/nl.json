@@ -49,6 +49,7 @@
   },
   "BuildingInfo": {
     "attr1": "Attribuut omschrijvingen vind je in de ",
+    "close": "Attributen sluiten",
     "ellipsoid": "WGS84-ellipsoïde",
     "ellipsoidalHeight": "WGS84-ellipsoïdale hoogte",
     "objectBase": "objectbasis",
@@ -77,6 +78,8 @@
     }
   },
   "download": {
+    "dialogTitle": "Gegevens downloaden",
+    "sections": "Downloadsecties",
     "tiles": "Tegels",
     "webservices": "Webservices",
     "other": "Webservices & overig",

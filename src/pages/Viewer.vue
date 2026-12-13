@@ -1,15 +1,19 @@
 <template>
   <div
     id="viewer"
+    ref="viewerRef"
     :style="viewerStyle"
   >
-    <section id="map-options">
+    <section
+      id="map-options"
+      aria-label="Map controls"
+    >
       <AppMenu />
       <template v-if="tilesUrl">
         <DropDownSelector
           v-model="basemapPreset"
           :options="basemaps"
-          :title="$t('viewer.baselayer2')"
+          :title="t( 'viewer.baselayer2' )"
         />
         <DropDownSelector
           v-if="availableLodCount > 1"
@@ -20,47 +24,59 @@
         <DropDownSelector
           v-if="showColormapSelector"
           v-model="selectedColormap"
-          :title="$t( 'viewer.colormap' )"
+          :title="t( 'viewer.colormap' )"
           :options="colormapSelectorOptions"
         />
       </template>
-      <div class="control">
-        <button
-          type="button"
-          class="button is-primary download-toggle"
-          :class="{ 'is-active': downloadTab }"
-          :aria-pressed="String( Boolean( downloadTab ) )"
-          :title="$t( 'nav.download' )"
-          @click="updateDownloadQuery( downloadTab ? null : 'tiles', selectedDownloadTile )"
-        >
-          <b-icon icon="download" />
-          <span class="is-hidden-mobile">{{ $t( 'nav.download' ) }}</span>
-        </button>
-      </div>
+      <Toggle
+        class="download-toggle"
+        :pressed="downloadPressed"
+        :title="t( 'nav.download' )"
+        @pressed-change="onDownloadToggle"
+      >
+        <ToggleIcon>
+          <AppIcon
+            name="download"
+            :size="15"
+          />
+        </ToggleIcon>
+        <span class="download-toggle-label">{{ t( 'nav.download' ) }}</span>
+      </Toggle>
       <template v-if="tilesUrl">
-        <search-bar
+        <SearchBar
           :selected-label="searchPlaceLabel"
           @search-start="cancelBuildingSearch"
           @select-place="moveToPlace"
-          @clear-place="$refs.threeviewer.clearSearchMarker()"
+          @clear-place="threeviewer?.clearSearchMarker()"
         />
         <Compass
           :rotation="camRotationZ"
-          @orient-north="$refs.threeviewer.pointCameraToNorth()"
+          @orient-north="threeviewer?.pointCameraToNorth()"
         />
       </template>
     </section>
+
     <transition name="fade">
       <div
         v-if="showLocationBox"
         id="locationbox"
-        class="box"
+        class="viewer-notice"
         role="status"
-        @click="toggleLocationBox"
       >
-        {{ locationBoxText }}
+        <span>{{ locationBoxText }}</span>
+        <Button
+          class="viewer-notice-close"
+          aria-label="Dismiss notice"
+          @click="toggleLocationBox"
+        >
+          <AppIcon
+            name="close"
+            :size="13"
+          />
+        </Button>
       </div>
     </transition>
+
     <BuildingInformation
       v-if="pickedBuilding"
       :building="pickedBuilding"
@@ -69,6 +85,7 @@
       :feedback-enabled="menu.feedback"
       @report-data="getReportDataIssuePathWithId( pickedBuilding.attributes.identificatie )"
     />
+
     <ThreeViewer
       v-if="tilesUrl"
       ref="threeviewer"
@@ -91,13 +108,14 @@
       class="viewer-data-unavailable"
       role="status"
     >
-      <strong>{{ $t( 'viewer.threeDUnavailable' ) }}</strong>
-      <span>{{ $t( 'viewer.threeDUnavailableDescription' ) }}</span>
+      <strong>{{ t( 'viewer.threeDUnavailable' ) }}</strong>
+      <span>{{ t( 'viewer.threeDUnavailableDescription' ) }}</span>
     </div>
+
     <div
       v-if="tilesUrl && colormap"
       id="attribute-legend"
-      class="box"
+      class="attribute-legend"
     >
       <h4>{{ colormapTitle }}</h4>
       <div
@@ -109,43 +127,44 @@
           class="legend-swatch"
           :style="{ backgroundColor: entry.color }"
         />
-        <span>{{ entry.value === 'other' && entry.label === 'other' ? $t( 'viewer.colormapOther' ) : entry.label }}</span>
+        <span>{{ entry.value === 'other' && entry.label === 'other' ? t( 'viewer.colormapOther' ) : entry.label }}</span>
       </div>
     </div>
+
     <div id="debug-panel" />
-    <transition name="download-backdrop">
-      <div
-        v-if="downloadTab === 'other'"
-        class="download-backdrop"
-        @click="updateDownloadQuery( null )"
-      />
-    </transition>
-    <transition name="download-sheet">
-      <DownloadView
-        v-if="downloadTab"
-        :tab="downloadTab"
-        :tile-index-url="tileIndexUrl"
-        :tile-formats="tileFormats"
-        :selected-tile="selectedDownloadTile"
-        :tile-attributes="pickedTile && pickedTile.tileID === selectedDownloadTile ? pickedTile.attributes : null"
-        :can-pick-tile="tileDownloadPicking"
-        @tab-change="updateDownloadQuery( $event, selectedDownloadTile )"
-        @close="updateDownloadQuery( null )"
-      />
-    </transition>
+
+    <DownloadView
+      v-if="downloadTab"
+      :open="true"
+      :tab="downloadTab"
+      :tile-index-url="tileIndexUrl"
+      :tile-formats="tileFormats"
+      :selected-tile="selectedDownloadTile"
+      :tile-attributes="pickedTile && pickedTile.tileID === selectedDownloadTile ? pickedTile.attributes : null"
+      :can-pick-tile="tileDownloadPicking"
+      @tab-change="updateDownloadQuery( $event, selectedDownloadTile )"
+      @close="updateDownloadQuery( null )"
+    />
   </div>
 </template>
 
-<script>
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { Button } from '@ui-sdk/vue/button';
+import { Toggle, ToggleIcon } from '@ui-sdk/vue/toggle';
+import AppIcon from '@/components/AppIcon.vue';
 import AppMenu from '@/components/AppMenu.vue';
 import BuildingInformation from '@/components/BuildingInformation.vue';
+import Compass from '@/components/Compass.vue';
 import DropDownSelector from '@/components/DropDownSelector.vue';
 import SearchBar from '@/components/SearchBar.vue';
 import ThreeViewer from '@/components/ThreeViewer.vue';
-import Compass from '@/components/Compass.vue';
 import DownloadView from '@/pages/DownloadView.vue';
+import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
-import { getViewerSelection, getViewerQuery } from '@/utils/viewerRoute';
+import { getViewerQuery, getViewerSelection } from '@/utils/viewerRoute';
 import {
 	getAttributeLegend,
 	resolveColormapTitle,
@@ -163,460 +182,414 @@ import {
 
 const NO_COLORMAP = '__none__';
 
-export default {
+const appState = useAppState();
+const route = useRoute();
+const router = useRouter();
+const { t, locale } = useI18n();
 
-	name: 'Viewer',
+const viewerRef = ref( null );
+const threeviewer = ref( null );
 
-	components: {
-		AppMenu,
-		BuildingInformation,
-		DropDownSelector,
-		DownloadView,
-		SearchBar,
-		ThreeViewer,
-		Compass
+const versionData = appState.versionData;
+const menu = appState.menu;
+const tileFormats = getTileFormats( versionData );
+const lods = getLodOptions( versionData );
+const locations = appState.viewerLocations;
+const visibleAttributes = getVisibleAttributes( versionData );
+const colormapConfig = getColormapConfig( versionData );
+
+const basemaps = {
+	standaard: {
+		name: 'BRT Achtergrondkaart',
+		icon: 'map'
 	},
+	grijs: {
+		name: 'BRT Achtergrondkaart (Grijs)',
+		icon: 'map'
+	},
+	luchtfoto: {
+		name: 'Luchtfoto Actueel',
+		icon: 'map'
+	},
+	openfreemap: {
+		name: 'OpenFreeMap',
+		icon: 'map'
+	}
+};
 
-	data() {
+const camRotationZ = ref( 0 );
+const viewerNoticeText = ref( '' );
+const pickedBuilding = ref( null );
+const pickedTile = ref( null );
+const buildingSearchStatus = ref( '' );
+const searchPlaceLabel = ref( '' );
+const selectedColormap = ref( colormapConfig ? colormapConfig.default : null );
+const attributionClearance = ref( null );
 
-		const versionData = this.$root.$data.version_data;
-		const colormapConfig = getColormapConfig( versionData );
+let buildingSearch = null;
+let buildingBeforeDownloads = null;
+let attributionElement = null;
+let attributionResizeObserver = null;
+let attributionMutationObserver = null;
 
-		return {
+const viewerSelection = computed( () => getViewerSelection(
+	route.query,
+	basemaps,
+	lods,
+	appState.settings.defaultBasemap
+) );
 
-			menu: this.$root.$data.menu,
-			BAG3DVersionData: versionData,
-			tileFormats: getTileFormats( versionData ),
+// Keep synchronous mirrors so controlled ui-sdk controls update before async router navigations settle.
+const localBasemap = ref( viewerSelection.value.basemap );
+const localLod = ref( viewerSelection.value.lod );
 
-			camRotationZ: 0,
+watch( viewerSelection, selection => {
 
-			basemaps: {
-				standaard: {
-					name: "BRT Achtergrondkaart",
-					icon: "map"
-				},
-				grijs: {
-					name: "BRT Achtergrondkaart (Grijs)",
-					icon: "map"
-				},
-				luchtfoto: {
-					name: "Luchtfoto Actueel",
-					icon: "map"
-				},
-				openfreemap: {
-					name: "OpenFreeMap",
-					icon: "map"
-				}
-			},
+	localBasemap.value = selection.basemap;
+	localLod.value = selection.lod;
 
-			viewerNoticeText: "",
+} );
 
-			lods: getLodOptions( versionData ),
-			locations: this.$root.$data.viewerLocations,
-			visibleAttributes: getVisibleAttributes( versionData ),
+const basemapPreset = computed( {
+	get: () => localBasemap.value,
+	set( basemap ) {
 
-			pickedBuilding: null,
-			pickedTile: null,
+		localBasemap.value = basemap;
+		updateViewerQuery( { basemap } );
 
-			buildingSearchStatus: '',
-			searchPlaceLabel: '',
-			colormapConfig,
-			selectedColormap: colormapConfig ? colormapConfig.default : null,
-			attributionClearance: null
+	}
+} );
+
+const tileset = computed( {
+	get: () => localLod.value,
+	set( lod ) {
+
+		localLod.value = lod;
+		updateViewerQuery( { lod } );
+
+	}
+} );
+
+const downloadTab = computed( () => {
+
+	const tab = route.query.download;
+	if ( tab === 'webservices' ) return 'other';
+	return [ 'tiles', 'other' ].includes( tab ) ? tab : null;
+
+} );
+
+const downloadPressed = ref( Boolean( downloadTab.value ) );
+
+watch( downloadTab, tab => {
+
+	downloadPressed.value = Boolean( tab );
+
+} );
+
+function onDownloadToggle( pressed ) {
+
+	downloadPressed.value = pressed;
+	updateDownloadQuery( pressed ? 'tiles' : null, selectedDownloadTile.value );
+
+}
+
+const tileIndexUrl = computed( () => {
+
+	const url = versionData.TILE_INDEX;
+	return isDefinedUrl( url ) ? url : null;
+
+} );
+
+const tileDownloadPicking = computed( () => (
+	downloadTab.value === 'tiles' && Boolean(
+		tilesUrl.value && tileIndexUrl.value && tileFormats.length
+	)
+) );
+
+const selectedDownloadTile = computed( () => {
+
+	const tid = route.query.tid;
+	return downloadTab.value && typeof tid === 'string' && /^\d+-\d+-\d+$/.test( tid ) ? tid : null;
+
+} );
+
+const locationBoxText = computed( () => (
+	buildingSearchStatus.value ? t( 'SearchBar.' + buildingSearchStatus.value ) : viewerNoticeText.value
+) );
+
+const showLocationBox = computed( () => Boolean( locationBoxText.value ) );
+
+const viewerStyle = computed( () => (
+	attributionClearance.value === null ? {} : { '--attribution-clearance': `${ attributionClearance.value }px` }
+) );
+
+const availableLodCount = computed( () => Object.keys( lods ).length );
+const showColormapSelector = computed( () => Boolean( colormapConfig && colormapConfig.toolbar ) );
+
+const colormapSelectorOptions = computed( () => {
+
+	if ( ! colormapConfig ) return {};
+	const options = {
+		[ NO_COLORMAP ]: {
+			name: t( 'viewer.colormapNone' ),
+			icon: 'palette-off'
+		}
+	};
+	return Object.keys( colormapConfig.maps ).reduce( ( result, id ) => {
+
+		const entry = colormapConfig.maps[ id ];
+		result[ id ] = {
+			name: resolveLocalizedText( entry.name, locale.value, id ),
+			icon: entry.icon
 		};
+		return result;
 
-	},
-	computed: {
-		downloadTab() {
+	}, options );
 
-			const tab = this.$route.query.download;
-			// 'webservices' is a legacy tab that is now part of 'other'.
-			if ( tab === 'webservices' ) return 'other';
-			return [ 'tiles', 'other' ].includes( tab ) ? tab : null;
+} );
 
-		},
-		tileIndexUrl() {
+const colormap = computed( () => getActiveColormap( colormapConfig, selectedColormap.value ) );
+const colormapTitle = computed( () => resolveColormapTitle( colormap.value, locale.value ) );
+const colormapLegend = computed( () => getAttributeLegend( colormap.value, locale.value ) );
 
-			const url = this.BAG3DVersionData.TILE_INDEX;
-			return isDefinedUrl( url ) ? url : null;
+const tilesUrl = computed( () => getTilesetSources( versionData )[ tileset.value ] || null );
 
-		},
-		tileDownloadPicking() {
+const reportDataIssueUrl = computed( () => (
+	`https://docs.google.com/forms/d/e/1FAIpQLScIVBEWkpOraOIpOb1SOwRvpSnlQxLFDDYsqK4MrZgOqvNjWw/viewform?entry.401142300=${ tilesUrl.value }&entry.1880096492=${ encodeURIComponent( appConfig.webUrl + '/#' + route.fullPath ) }`
+) );
 
-			return this.downloadTab === 'tiles' && Boolean(
-				this.tilesUrl && this.tileIndexUrl && this.tileFormats.length
-			);
+function updateDownloadQuery( tab, tid ) {
 
-		},
-		selectedDownloadTile() {
+	const query = { ...route.query };
+	if ( tab ) {
 
-			const tid = this.$route.query.tid;
-			return this.downloadTab && typeof tid === 'string' && /^\d+-\d+-\d+$/.test( tid ) ? tid : null;
+		query.download = tab;
+		if ( tid ) query.tid = tid;
+		else delete query.tid;
 
-		},
-		viewerSelection() {
+	} else {
 
-			return getViewerSelection( this.$route.query, this.basemaps, this.lods,
-				this.$root.$data.settings.defaultBasemap );
+		delete query.download;
 
-		},
-		locationBoxText() {
+	}
+	router.replace( { query } ).catch( () => {} );
 
-			if ( this.buildingSearchStatus ) return this.$t( 'SearchBar.' + this.buildingSearchStatus );
-			return this.viewerNoticeText;
+}
 
-		},
-		showLocationBox() {
+function updateViewerQuery( changes = {}, replace = false ) {
 
-			return Boolean( this.locationBoxText );
+	const current = router.currentRoute.value;
+	const query = getViewerQuery( current.query, { ...viewerSelection.value, ...changes } );
+	if ( query.basemap === current.query.basemap && query.lod === current.query.lod ) return;
+	router[ replace ? 'replace' : 'push' ]( { path: current.path, hash: current.hash, query } ).catch( () => {} );
 
-		},
-		basemapPreset: {
-			get() {
+}
 
-				return this.viewerSelection.basemap;
+function updateAttributionClearance() {
 
-			},
-			set( basemap ) {
+	if ( ! attributionElement || ! viewerRef.value ) return;
+	const viewerBounds = viewerRef.value.getBoundingClientRect();
+	const attributionBounds = attributionElement.getBoundingClientRect();
+	if ( attributionBounds.height === 0 ) return;
+	attributionClearance.value = Math.ceil( viewerBounds.bottom - attributionBounds.top + 8 );
 
-				this.updateViewerQuery( { basemap } );
+}
 
-			}
-		},
-		tileset: {
-			get() {
+function observeAttributionControl() {
 
-				return this.viewerSelection.lod;
+	if ( ! viewerRef.value ) return;
+	const element = viewerRef.value.querySelector( '.maplibregl-ctrl-attrib' );
+	if ( element === attributionElement ) return;
+	attributionResizeObserver?.disconnect();
+	attributionElement = element;
+	if ( element ) {
 
-			},
-			set( lod ) {
-
-				this.updateViewerQuery( { lod } );
-
-			}
-		},
-		viewerStyle() {
-
-			return this.attributionClearance === null ? {} : {
-				'--attribution-clearance': `${ this.attributionClearance }px`
-			};
-
-		},
-		availableLodCount() {
-
-			return Object.keys( this.lods ).length;
-
-		},
-
-		showColormapSelector() {
-
-			return Boolean( this.colormapConfig && this.colormapConfig.toolbar );
-
-		},
-
-		colormapSelectorOptions() {
-
-			if ( ! this.colormapConfig ) return {};
-			const options = {
-				[ NO_COLORMAP ]: {
-					name: this.$t( 'viewer.colormapNone' ),
-					icon: 'palette-off'
-				}
-			};
-			return Object.keys( this.colormapConfig.maps ).reduce( ( result, id ) => {
-
-				const colormap = this.colormapConfig.maps[ id ];
-				result[ id ] = {
-					name: resolveLocalizedText( colormap.name, this.$i18n.locale, id ),
-					icon: colormap.icon
-				};
-				return result;
-
-			}, options );
-
-		},
-
-		colormap() {
-
-			return getActiveColormap( this.colormapConfig, this.selectedColormap );
-
-		},
-
-		colormapTitle() {
-
-			return resolveColormapTitle( this.colormap, this.$i18n.locale );
-
-		},
-
-		colormapLegend() {
-
-			return getAttributeLegend( this.colormap, this.$i18n.locale );
-
-		},
-
-		tilesUrl: function () {
-
-			return getTilesetSources( this.BAG3DVersionData )[ this.tileset ] || null;
-
-		},
-
-		reportDataIssueUrl: function () {
-
-			return `https://docs.google.com/forms/d/e/
-				1FAIpQLScIVBEWkpOraOIpOb1SOwRvpSnlQxLFDDYsqK4MrZgOqvNjWw/viewform?
-				entry.401142300=${ this.tilesUrl }&
-				entry.1880096492=${ escape( appConfig.webUrl + "/#" + this.$route.fullPath ) }`;
-
-		}
-
-	},
-
-	watch: {
-
-		async downloadTab( tab, previousTab ) {
-
-			if ( tab && ! previousTab ) {
-
-				this.buildingBeforeDownloads = this.pickedBuilding;
-				return;
-
-			}
-			if ( tab || ! this.buildingBeforeDownloads ) return;
-			const building = this.buildingBeforeDownloads;
-			this.buildingBeforeDownloads = null;
-			await this.$nextTick();
-			if ( ! this.downloadTab && this.pickedBuilding !== building ) {
-
-				this.$refs.threeviewer?.restoreBuildingSelection( building );
-
-			}
-
-		},
-		tilesUrl() {
-
-			this.cancelBuildingSearch();
-
-		},
-		$route( to ) {
-
-			if ( to.name === 'Viewer' ) this.updateViewerQuery( {}, true );
-
-		}
-
-	},
-	mounted() {
-
-		this.updateViewerQuery( {}, true );
-		this.initAttributionClearanceObserver();
-
-	},
-	beforeDestroy() {
-
-		if ( this.attributionResizeObserver ) this.attributionResizeObserver.disconnect();
-		if ( this.attributionMutationObserver ) this.attributionMutationObserver.disconnect();
-
-	},
-	methods: {
-		updateDownloadQuery( tab, tid ) {
-
-			const query = { ...this.$route.query };
-			if ( tab ) {
-
-				query.download = tab;
-				if ( tid ) query.tid = tid;
-				else delete query.tid;
-
-			} else {
-
-				delete query.download;
-
-			}
-			this.$router.replace( { query } ).catch( () => {} );
-
-		},
-		updateViewerQuery( changes = {}, replace = false ) {
-
-			const route = this.$router.currentRoute;
-			const query = getViewerQuery( route.query, { ...this.viewerSelection, ...changes } );
-			if ( query.basemap === route.query.basemap && query.lod === route.query.lod ) return;
-			this.$router[ replace ? 'replace' : 'push' ]( { path: route.path, hash: route.hash, query } ).catch( () => {} );
-
-		},
-		initAttributionClearanceObserver() {
-
-			if ( ! window.ResizeObserver ) return;
-			this.attributionElement = null;
-			this.attributionResizeObserver = new window.ResizeObserver( this.updateAttributionClearance );
-			this.observeAttributionControl();
-			if ( window.MutationObserver ) {
-
-				this.attributionMutationObserver = new window.MutationObserver( this.observeAttributionControl );
-				this.attributionMutationObserver.observe( this.$el, { childList: true, subtree: true } );
-
-			}
-
-		},
-		observeAttributionControl() {
-
-			const attributionElement = this.$el.querySelector( '.maplibregl-ctrl-attrib' );
-			if ( attributionElement === this.attributionElement ) return;
-			this.attributionResizeObserver.disconnect();
-			this.attributionElement = attributionElement;
-			if ( attributionElement ) {
-
-				this.attributionResizeObserver.observe( attributionElement );
-				this.updateAttributionClearance();
-
-			}
-
-		},
-		updateAttributionClearance() {
-
-			if ( ! this.attributionElement ) return;
-			const viewerBounds = this.$el.getBoundingClientRect();
-			const attributionBounds = this.attributionElement.getBoundingClientRect();
-			if ( attributionBounds.height === 0 ) return;
-			this.attributionClearance = Math.ceil( viewerBounds.bottom - attributionBounds.top + 8 );
-
-		},
-
-		onViewerNotice( notice ) {
-
-			if ( ! notice.visible ) {
-
-				this.viewerNoticeText = '';
-				return;
-
-			}
-			if ( notice.text ) this.viewerNoticeText = notice.text;
-			if ( notice.key ) this.viewerNoticeText = this.$t( notice.key );
-
-		},
-
-		cancelBuildingSearch() {
-
-			this.buildingSearch = null;
-			this.buildingSearchStatus = '';
-			this.$refs.threeviewer?.cancelBuildingSelection();
-
-		},
-		clearSearchPlace() {
-
-			this.searchPlaceLabel = '';
-			this.cancelBuildingSearch();
-			const { path, hash, query: { placeMarker, ...query } } = this.$route;
-			if ( placeMarker ) this.$router.replace( { path, hash, query } ).catch( () => {} );
-
-		},
-
-		async moveToPlace( location ) {
-
-			this.cancelBuildingSearch();
-			const viewer = this.$refs.threeviewer;
-			if ( ! viewer ) return;
-			viewer.clearSelection();
-			const { pandId, outline } = location;
-			const search = {};
-			this.buildingSearch = search;
-			const camera = viewer.getSearchCamera( location );
-			try {
-
-				await this.$router.push( {
-					path: this.$route.path,
-					hash: this.$route.hash,
-					query: getViewerQuery( {
-						...this.$route.query,
-						...camera,
-						placeMarker: true
-					}, this.viewerSelection )
-				} );
-
-			} catch ( error ) {
-
-				if ( error.name !== 'NavigationDuplicated' ) return;
-
-			}
-
-			await this.$nextTick();
-			if ( this.$refs.threeviewer !== viewer || this.buildingSearch !== search ) return;
-			this.searchPlaceLabel = location.label;
-			if ( outline ) viewer.showSearchOutline( outline );
-			if ( ! pandId || this.tileDownloadPicking ) {
-
-				this.buildingSearch = null;
-				return;
-
-			}
-
-			this.buildingSearchStatus = 'selectingBuilding';
-			const status = await viewer.selectBuildingById( pandId );
-			if ( this.buildingSearch !== search ) return;
-			this.buildingSearch = null;
-			this.buildingSearchStatus = status === 'unavailable' ? 'buildingUnavailable' : '';
-			if ( status === 'selected' && this.pickedBuilding ) {
-
-				viewer.refitSelectedBuilding( location, camera, this.pickedBuilding.featureId );
-
-			}
-
-		},
-
-		objectPicked( building ) {
-
-			this.pickedBuilding = building ?? null;
-			if ( building && building.source !== 'search' ) this.cancelBuildingSearch();
-
-		},
-		tilePicked( tile ) {
-
-			if ( this.downloadTab !== 'tiles' ) return;
-			this.pickedTile = tile;
-			this.updateDownloadQuery( 'tiles', tile?.tileID );
-
-		},
-
-		getReportDataIssuePathWithId: function ( identificatie ) {
-
-			window.open( this.reportDataIssueUrl + `&entry.547110854=${ identificatie }`, '_blank' );
-
-		},
-
-		toggleLocationBox: function () {
-
-			this.viewerNoticeText = '';
-			this.buildingSearchStatus = '';
-
-		}
+		attributionResizeObserver?.observe( element );
+		updateAttributionClearance();
 
 	}
 
-};
+}
+
+function initAttributionClearanceObserver() {
+
+	if ( typeof window === 'undefined' || ! window.ResizeObserver || ! viewerRef.value ) return;
+	attributionElement = null;
+	attributionResizeObserver = new window.ResizeObserver( updateAttributionClearance );
+	observeAttributionControl();
+	if ( window.MutationObserver ) {
+
+		attributionMutationObserver = new window.MutationObserver( observeAttributionControl );
+		attributionMutationObserver.observe( viewerRef.value, { childList: true, subtree: true } );
+
+	}
+
+}
+
+function onViewerNotice( notice ) {
+
+	if ( ! notice.visible ) {
+
+		viewerNoticeText.value = '';
+		return;
+
+	}
+	if ( notice.text ) viewerNoticeText.value = notice.text;
+	if ( notice.key ) viewerNoticeText.value = t( notice.key );
+
+}
+
+function cancelBuildingSearch() {
+
+	buildingSearch = null;
+	buildingSearchStatus.value = '';
+	threeviewer.value?.cancelBuildingSelection();
+
+}
+
+function clearSearchPlace() {
+
+	searchPlaceLabel.value = '';
+	cancelBuildingSearch();
+	const { path, hash, query: { placeMarker, ...query } } = route;
+	if ( placeMarker ) router.replace( { path, hash, query } ).catch( () => {} );
+
+}
+
+async function moveToPlace( location ) {
+
+	cancelBuildingSearch();
+	const viewer = threeviewer.value;
+	if ( ! viewer ) return;
+	viewer.clearSelection();
+	const { pandId, outline } = location;
+	const search = {};
+	buildingSearch = search;
+	const camera = viewer.getSearchCamera( location );
+	try {
+
+		await router.push( {
+			path: route.path,
+			hash: route.hash,
+			query: getViewerQuery( {
+				...route.query,
+				...camera,
+				placeMarker: true
+			}, viewerSelection.value )
+		} );
+
+	} catch {
+
+		return;
+
+	}
+
+	await nextTick();
+	if ( threeviewer.value !== viewer || buildingSearch !== search ) return;
+	searchPlaceLabel.value = location.label;
+	if ( outline ) viewer.showSearchOutline( outline );
+	if ( ! pandId || tileDownloadPicking.value ) {
+
+		buildingSearch = null;
+		return;
+
+	}
+
+	buildingSearchStatus.value = 'selectingBuilding';
+	const status = await viewer.selectBuildingById( pandId );
+	if ( buildingSearch !== search ) return;
+	buildingSearch = null;
+	buildingSearchStatus.value = status === 'unavailable' ? 'buildingUnavailable' : '';
+	if ( status === 'selected' && pickedBuilding.value ) {
+
+		viewer.refitSelectedBuilding( location, camera, pickedBuilding.value.featureId );
+
+	}
+
+}
+
+function objectPicked( building ) {
+
+	pickedBuilding.value = building ?? null;
+	if ( building && building.source !== 'search' ) cancelBuildingSearch();
+
+}
+
+function tilePicked( tile ) {
+
+	if ( downloadTab.value !== 'tiles' ) return;
+	pickedTile.value = tile;
+	updateDownloadQuery( 'tiles', tile?.tileID );
+
+}
+
+function getReportDataIssuePathWithId( identificatie ) {
+
+	window.open( reportDataIssueUrl.value + `&entry.547110854=${ identificatie }`, '_blank' );
+
+}
+
+function toggleLocationBox() {
+
+	viewerNoticeText.value = '';
+	buildingSearchStatus.value = '';
+
+}
+
+watch( downloadTab, async ( tab, previousTab ) => {
+
+	if ( tab && ! previousTab ) {
+
+		buildingBeforeDownloads = pickedBuilding.value;
+		return;
+
+	}
+	if ( tab || ! buildingBeforeDownloads ) return;
+	const building = buildingBeforeDownloads;
+	buildingBeforeDownloads = null;
+	await nextTick();
+	if ( ! downloadTab.value && pickedBuilding.value !== building ) {
+
+		threeviewer.value?.restoreBuildingSelection( building );
+
+	}
+
+} );
+
+watch( tilesUrl, () => {
+
+	cancelBuildingSearch();
+
+} );
+
+watch( () => route.fullPath, () => {
+
+	if ( route.name === 'Viewer' ) updateViewerQuery( {}, true );
+
+} );
+
+onMounted( () => {
+
+	updateViewerQuery( {}, true );
+	initAttributionClearanceObserver();
+
+} );
+
+onBeforeUnmount( () => {
+
+	attributionResizeObserver?.disconnect();
+	attributionMutationObserver?.disconnect();
+
+} );
 </script>
 
 <style>
-#building-info {
-	position: absolute;
-	z-index: 3;
-	left: 0.5rem;
-	bottom: var(--attribution-clearance, 3rem);
-	margin: 0;
-}
-
-.download-backdrop {
-	position: absolute;
-	z-index: 7;
-	inset: 0;
-	background: rgb(15 25 35 / 55%);
-}
-
-.download-backdrop-enter-active,
-.download-backdrop-leave-active {
-	transition: opacity 220ms ease;
-}
-
-.download-backdrop-enter,
-.download-backdrop-leave-to {
-	opacity: 0;
+#viewer {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
 }
 
 #map-options {
@@ -630,23 +603,28 @@ export default {
 	max-width: calc(100% - 1rem);
 }
 
-#map-options .download-toggle.is-active {
-	background-color: #4f7de6;
+.download-toggle {
+	gap: 0.4rem;
+	padding-inline: 0.7rem;
+	border-color: var(--ui-input);
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+	box-shadow: var(--ui-shadow);
 }
 
-#map-options .download-toggle.is-active:hover {
-	background-color: #3f6fdc;
+.download-toggle:hover:not([data-disabled]):not([data-pressed]) {
+	border-color: var(--ui-foreground);
+	background: var(--ui-muted);
 }
 
-#viewer {
-
-	position: relative;
-	width: 100%;
-	height: 100%;
-	overflow: hidden;
-	overscroll-behavior: none;
-
+#building-info {
+	position: absolute;
+	z-index: 3;
+	left: 0.5rem;
+	bottom: var(--attribution-clearance, 3rem);
+	margin: 0;
 }
+
 .viewer-data-unavailable {
 	position: absolute;
 	top: 50%;
@@ -657,56 +635,90 @@ export default {
 	max-width: 28rem;
 	padding: 1rem 1.25rem;
 	text-align: center;
-	background: rgba(255, 255, 255, 0.9);
-	border-radius: 0.25rem;
+	background: var(--ui-background);
+	border: 1px solid var(--ui-input);
+	box-shadow: var(--ui-shadow);
 	transform: translate(-50%, -50%);
 }
-#locationbox {
-	z-index: 2;
-	text-align: center;
-	bottom: 2rem;
-	padding: 0.5rem 0.75rem;
-	background: rgba(255,255,255,0.8);
-	border: 0;
-	transition: opacity 0.3s;
+
+.viewer-notice {
 	position: absolute;
+	z-index: 2;
 	left: 0;
 	right: 0;
-	margin-left: auto;
-	margin-right: auto;
+	bottom: 2.25rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-inline: auto;
 	width: fit-content;
 	max-width: calc(100% - 1rem);
+	padding: 0.45rem 0.5rem 0.45rem 0.75rem;
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+	border: 1px solid var(--ui-foreground);
+	box-shadow: var(--ui-shadow);
+	font-size: 0.8125rem;
 }
-#attribute-legend {
+
+.viewer-notice-close {
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border-color: transparent;
+	background: transparent;
+}
+
+.attribute-legend {
 	position: absolute;
 	z-index: 2;
 	right: 0.5rem;
 	bottom: var(--attribution-clearance, 3rem);
-	min-width: 10rem;
-	padding: 0.65rem 0.85rem;
-	margin: 0;
+	min-width: 10.5rem;
+	padding: 0.65rem 0.8rem;
+	background: var(--ui-background);
+	border: 1px solid var(--ui-input);
+	box-shadow: var(--ui-shadow);
 }
-#attribute-legend h4 {
-	margin: 0 0 0.35rem 0;
-	color: #333;
-	font-size: 0.75rem;
+
+.attribute-legend h4 {
+	margin: 0 0 0.4rem;
+	color: var(--ui-muted-foreground);
+	font-size: 0.7rem;
 	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 }
+
 .legend-row {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	margin-bottom: 0.15rem;
-	color: #333;
+	margin-bottom: 0.2rem;
+	color: var(--ui-foreground);
 	font-size: 0.75rem;
-	line-height: 1.4;
+	line-height: 1.35;
 }
+
+.legend-row:last-child {
+	margin-bottom: 0;
+}
+
 .legend-swatch {
 	flex: 0 0 auto;
-	width: 0.9rem;
-	height: 0.75rem;
-	border: 1px solid rgba(0, 0, 0, 0.15);
-	border-radius: 2px;
+	width: 0.85rem;
+	height: 0.7rem;
+	border: 1px solid rgb(15 23 42 / 0.25);
+}
+
+.fade-enter-active,
+.fade-leave-active {
+	transition: opacity 160ms ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+	opacity: 0;
 }
 
 @media screen and (max-width: 768px) {
@@ -714,12 +726,16 @@ export default {
 		flex-wrap: wrap;
 	}
 
+	.download-toggle-label {
+		display: none;
+	}
+
 	#building-info {
 		right: 0.5rem;
 		max-width: calc(100vw - 1rem);
 	}
 
-	#attribute-legend {
+	.attribute-legend {
 		bottom: calc(var(--attribution-clearance, 3rem) + 3.25rem);
 		max-width: calc(100vw - 1rem);
 	}

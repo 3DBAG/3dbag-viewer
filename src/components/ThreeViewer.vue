@@ -1,20 +1,30 @@
 <template>
-  <div id="canvas">
+  <div
+    id="canvas"
+    ref="containerRef"
+  >
     <SearchOutline ref="searchOutline" />
     <div
       v-if="tilesError"
       class="tiles-error"
       role="status"
     >
-      <strong>{{ $t( 'viewer.threeDUnavailable' ) }}</strong>
-      <span>{{ $t( 'viewer.threeDUnavailableDescription' ) }}</span>
+      <strong>{{ t( 'viewer.threeDUnavailable' ) }}</strong>
+      <span>{{ t( 'viewer.threeDUnavailableDescription' ) }}</span>
     </div>
   </div>
 </template>
 
-<script>
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { MapTilesViewer } from 'vimoc/maplibre/3dtiles';
+import { setWorkerUrl } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { DEFAULT_LRU_CACHE, LRUCache } from '3d-tiles-renderer/core';
+
+setWorkerUrl( maplibreWorkerUrl );
 import { bgLayer } from '@geo-frontend/nlmaps-maplibre';
 import { Vector3 } from 'three';
 import mapPin from '@/assets/map-pin.svg';
@@ -26,7 +36,7 @@ import { firstSymbolOrModel, TILE_INDEX_SELECTED_FILL_LAYER_ID, TileIndexOverlay
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
 import { normalizePandId } from '@/utils/pdokSearch';
-import { getSearchCamera } from '@/utils/searchCamera';
+import { getSearchCamera as computeSearchCamera } from '@/utils/searchCamera';
 
 const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter( Boolean );
 
@@ -42,7 +52,6 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 	reinitTiles( initializeCamera ) {
 
 		super.reinitTiles( initializeCamera );
-		// Vimoc already gives mobile viewers a private 64 MiB retention target.
 		if ( this.tiles.lruCache !== DEFAULT_LRU_CACHE ) return;
 		const cache = new LRUCache();
 		cache.unloadPriorityCallback = DEFAULT_LRU_CACHE.unloadPriorityCallback;
@@ -55,7 +64,6 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 
 		const wasVisible = this.buildingsVisible;
 		const visible = super.updateBuildingVisibility();
-		// Vimoc stops updating the renderer below the building zoom threshold.
 		if ( wasVisible && ! visible ) {
 
 			this.tiles.lruCache.markAllUnused();
@@ -112,7 +120,6 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 
 		super.updateTilesetBoundaryLayer();
 		if ( ! this.tilesetBoundary ) return;
-		// The grid can already be present when a new LoD finishes loading.
 		const beforeId = this.map.getLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID )?.id ?? firstSymbolOrModel( this.map, this.layerId );
 		this.map.moveLayer( this.maskLayerId, beforeId );
 		this.map.moveLayer( this.boundaryLayerId, beforeId );
@@ -125,7 +132,6 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 		const boundary = this.tilesetBoundary?.features.find( feature => feature.properties.kind === 'boundary' );
 		if ( ! boundary ) return;
 		const [[ west, south ], , [ east, north ]] = boundary.geometry.coordinates;
-		// Leave room to zoom out and pan the dataset above the download sheet.
 		const padLng = ( east - west ) / 2;
 		const padLat = ( north - south ) / 2;
 		this.map.setMaxBounds( [[ west - padLng, south - padLat ], [ east + padLng, north + padLat ]] );
@@ -134,320 +140,369 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 
 }
 
-export default {
-	name: 'ThreeViewer',
-	components: { SearchOutline },
-	props: {
-		tileIndexUrl: { type: String, default: null },
-		tileIndexEnabled: Boolean,
-		selectedTileId: { type: String, default: null },
-		tilesUrl: {
-			type: String,
-			default: appConfig.dataUrl + '/v20250903/cesium3dtiles/lod22/tileset.json'
-		},
-		basemapPreset: {
-			type: String,
-			default: DEFAULT_BASEMAP,
-			validator: value => [ 'openfreemap', 'standaard', 'grijs', 'luchtfoto' ].includes( value )
-		},
-		colormap: {
-			type: Object,
-			default: null
-		},
-		locations: {
-			type: Array,
-			default: () => []
-		},
-		documentationEnabled: {
-			type: Boolean,
-			default: false
-		}
+const props = defineProps( {
+	tileIndexUrl: { type: String, default: null },
+	tileIndexEnabled: Boolean,
+	selectedTileId: { type: String, default: null },
+	tilesUrl: {
+		type: String,
+		default: appConfig.dataUrl + '/v20250903/cesium3dtiles/lod22/tileset.json'
 	},
-	data() {
-
-		return { tilesError: null };
-
+	basemapPreset: {
+		type: String,
+		default: DEFAULT_BASEMAP,
+		validator: value => [ 'openfreemap', 'standaard', 'grijs', 'luchtfoto' ].includes( value )
 	},
-	computed: {
-		viewerAttribution() {
-
-			const label = '© 3DBAG by tudelft3d and 3DGI';
-			return this.documentationEnabled ?
-				`<a href="${ appConfig.docsUrl }/${ this.$route.params.locale }/copyright">${ label }</a>` : label;
-
-		}
+	colormap: {
+		type: Object,
+		default: null
 	},
-	watch: {
-		tileIndexUrl() {
-
-			this.setTileIndexMode( this.tileIndexOverlay.showTileIndex );
-
-		},
-		tileIndexEnabled( enabled ) {
-
-			this.setTileIndexMode( enabled );
-
-		},
-		selectedTileId( id ) {
-
-			if ( this.tileIndexEnabled ) this.tileIndexOverlay.setSelectedTile( id?.replaceAll( '-', '/' ) ?? null );
-
-		},
-		tilesUrl( value ) {
-
-			this.viewer.setTilesUrl( value );
-
-		},
-		basemapPreset( value ) {
-
-			this.viewer.setBasemapPreset( value );
-
-		},
-		colormap( value ) {
-
-			this.viewer.setColormap( value );
-
-		},
-		locations( value ) {
-
-			this.viewer.setLocations( toEngineLocations( value ) );
-
-		},
-		viewerAttribution( value ) {
-
-			if ( this.viewer ) this.viewer.setAttribution( value );
-
-		},
-		$route( to, from ) {
-
-			const cameraChanged = [ 'rdx', 'rdy', 'ox', 'oy', 'oz' ]
-				.some( key => to.query[ key ] !== from.query[ key ] ) ||
-				( to.query.placeMarker && to.query.placeMarker !== from.query.placeMarker );
-			if ( cameraChanged && ! this.ignoreRouteCameraUpdate ) {
-
-				const position = rdCameraToLngLat( to.query );
-				if ( position ) this.viewer.setCameraPosition( position );
-
-			}
-			if ( to.params.locale !== from.params.locale ) this.viewer.setLocale( to.params.locale );
-
-		}
+	locations: {
+		type: Array,
+		default: () => []
 	},
-	beforeCreate() {
-
-		this.viewer = null;
-		this.tileIndexOverlay = null;
-		this.tileIndexDebugControl = null;
-		this.ignoreRouteCameraUpdate = false;
-
-	},
-	mounted() {
-
-		this.viewer = new PaddedMapTilesViewer( this.$el, {
-			tilesUrl: this.tilesUrl,
-			constrainToTileset: false,
-			minTilesZoom: 13,
-			basemapPreset: this.basemapPreset,
-			basemapStyles: {
-				standaard: () => bgLayer( 'standaard' ),
-				grijs: () => bgLayer( 'grijs' ),
-				luchtfoto: () => bgLayer( 'luchtfoto' ),
-				openfreemap: appConfig.mapStyleUrl
-			},
-			colormap: this.colormap,
-			locations: toEngineLocations( this.locations ),
-			attribution: this.viewerAttribution,
-			locale: this.$route.params.locale,
-			initialCamera: rdCameraToLngLat( this.$route.query ),
-			initialMapView: { center: [ 5.3876389, 52.1561606 ], zoom: 7, pitch: 45 },
-			markerUrl: mapPin,
-			debugContainer: process.env.NODE_ENV === 'development' ? document.getElementById( 'debug-panel' ) : null,
-			config: {
-				mapStyleUrl: appConfig.mapStyleUrl,
-				terrainTileJsonUrl: appConfig.terrainTileJsonUrl,
-				terrainEncoding: appConfig.terrainEncoding
-			}
-		} );
-		this.viewer.setMeshColor( '#f2efea' );
-		this.tileIndexOverlay = new TileIndexOverlay( this.viewer.map, this.tileIndexUrl,
-			value => this.$emit( 'tile-picked', value ), this.viewer.layerId, this.viewer.tileBuildingHighlight );
-		if ( this.viewer.debugContainer ) {
-
-			this.tileIndexDebugControl = new TileIndexDebugControl( this.viewer,
-				enabled => this.setTileIndexMode( this.tileIndexEnabled || enabled ),
-				colors => this.tileIndexOverlay.setColors( colors ) );
-
-		}
-		this.setTileIndexMode( this.tileIndexEnabled );
-		this.viewer.on( 'tiles-error', error => this.tilesError = error );
-		this.viewer.on( 'object-picked', value => {
-
-			if ( this.tileIndexOverlay.showTileIndex ) return;
-			const fromSearch = value?.source === 'programmatic';
-			if ( fromSearch && this.restoringBuilding ) {
-
-				this.$emit( 'object-picked', {
-					...this.restoringBuilding,
-					featureId: value.featureId,
-					batchID: value.batchID
-				} );
-				return;
-
-			}
-			this.$emit( 'object-picked', fromSearch ? { ...value, source: 'search' } : value );
-
-		} );
-		this.viewer.on( 'cam-offset', value => this.$emit( 'cam-offset', value ) );
-		this.viewer.on( 'marker-cleared', () => this.$emit( 'marker-cleared' ) );
-		this.viewer.on( 'cam-rotation-z', value => this.$emit( 'cam-rotation-z', value ) );
-		this.viewer.on( 'camera-change', this.updateRouteFromCamera );
-		this.viewer.on( 'notice', notice => this.$emit( 'notice', notice ) );
-
-	},
-	beforeDestroy() {
-
-		this.$refs.searchOutline?.clear();
-		if ( this.tileIndexDebugControl ) this.tileIndexDebugControl.destroy();
-		if ( this.tileIndexOverlay ) this.tileIndexOverlay.destroy();
-		if ( this.viewer ) this.viewer.destroy();
-		this.viewer = null;
-
-	},
-	methods: {
-		clearSearchMarker() {
-
-			if ( this.viewer.pendingCamera ) this.viewer.pendingCamera.placeMarker = false;
-			this.viewer.removeMarker();
-			this.$emit( 'marker-cleared' );
-
-		},
-		showSearchOutline( geometry ) {
-
-			this.$refs.searchOutline.show( geometry, this.viewer.map );
-
-		},
-		getSearchCamera( location, modelRadius ) {
-
-			return getSearchCamera( location, {
-				width: this.$el.clientWidth,
-				height: this.$el.clientHeight,
-				fov: this.viewer?.map?.getVerticalFieldOfView() ?? 37
-			}, modelRadius );
-
-		},
-		refitSelectedBuilding( location, initialCamera, featureId ) {
-
-			const mesh = this.viewer.selectedObject;
-			if ( ! mesh ) return;
-			const material = Array.isArray( mesh.material ) ? mesh.material[ 0 ] : mesh.material;
-			const featureIds = mesh.geometry.getAttribute( material.userData.highlightAttribute );
-			const positions = mesh.geometry.getAttribute( 'position' );
-			const origin = this.viewer.getViewPivot();
-			if ( ! featureIds || ! positions || ! origin ) return;
-
-			// Measure the picked feature in the renderer's metre-based world frame.
-			const vertex = new Vector3();
-			let radiusSquared = 0;
-			for ( let index = 0; index < positions.count; index ++ ) {
-
-				if ( featureIds.getX( index ) !== featureId ) continue;
-				vertex.fromBufferAttribute( positions, index ).applyMatrix4( mesh.matrixWorld );
-				radiusSquared = Math.max( radiusSquared, vertex.distanceToSquared( origin ) );
-
-			}
-
-			const camera = this.getSearchCamera( location, Math.sqrt( radiusSquared ) );
-			if ( camera.oy > initialCamera.oy ) this.viewer.setCameraPosition( rdCameraToLngLat( camera ) );
-
-		},
-		selectBuildingById( pandId ) {
-
-			return this.viewer.selectFeature( ( { attributes } ) => normalizePandId( attributes.identificatie ) === pandId );
-
-		},
-		async restoreBuildingSelection( building ) {
-
-			const pandId = normalizePandId( building.attributes.identificatie );
-			if ( ! pandId ) return;
-			this.restoringBuilding = building;
-			await this.selectBuildingById( pandId );
-			if ( this.restoringBuilding === building ) this.restoringBuilding = null;
-
-		},
-		clearSelection() {
-
-			if ( ! this.viewer ) return;
-			this.viewer.clearSelection();
-			this.viewer.requestRender();
-			this.$emit( 'object-picked', undefined );
-
-		},
-		cancelBuildingSelection() {
-
-			this.viewer?.cancelFeatureSelection();
-			this.$refs.searchOutline?.clear();
-
-		},
-		setTileIndexMode( enabled ) {
-
-			this.tileIndexOverlay.setTileIndexVisibility( enabled, this.tileIndexUrl );
-			const tiles = this.tileIndexOverlay.showTileIndex;
-			if ( tiles && this.tileIndexEnabled && this.selectedTileId ) {
-
-				this.tileIndexOverlay.setSelectedTile( this.selectedTileId.replaceAll( '-', '/' ) );
-
-			}
-			this.viewer.setPickingEnabled( ! tiles );
-			if ( tiles ) this.$emit( 'object-picked', undefined );
-			if ( this.tileIndexDebugControl ) this.tileIndexDebugControl.setState( tiles, Boolean( this.tileIndexUrl ) );
-
-		},
-		pointCameraToNorth() {
-
-			if ( this.viewer ) this.viewer.pointCameraToNorth();
-
-		},
-		updateRouteFromCamera( camera ) {
-
-			const route = this.$router.currentRoute;
-			const query = { ...route.query, ...lngLatCameraToRd( camera ) };
-			delete query.placeMarker;
-			this.ignoreRouteCameraUpdate = true;
-			this.$router.push( { path: route.path, hash: route.hash, query } )
-				.catch( () => {} )
-				.finally( () => {
-
-					this.$nextTick( () => this.ignoreRouteCameraUpdate = false );
-
-				} );
-
-		}
+	documentationEnabled: {
+		type: Boolean,
+		default: false
 	}
-};
+} );
+
+const emit = defineEmits( [
+	'tile-picked',
+	'object-picked',
+	'cam-offset',
+	'marker-cleared',
+	'cam-rotation-z',
+	'notice'
+] );
+
+const route = useRoute();
+const router = useRouter();
+const { t } = useI18n();
+
+const containerRef = ref( null );
+const searchOutline = ref( null );
+const tilesError = ref( null );
+
+let viewer = null;
+let tileIndexOverlay = null;
+let tileIndexDebugControl = null;
+let ignoreRouteCameraUpdate = false;
+let restoringBuilding = null;
+
+const viewerAttribution = computed( () => {
+
+	const label = '© 3DBAG by tudelft3d and 3DGI';
+	return props.documentationEnabled ?
+		`<a href="${ appConfig.docsUrl }/${ route.params.locale }/copyright">${ label }</a>` : label;
+
+} );
+
+function setTileIndexMode( enabled ) {
+
+	if ( ! tileIndexOverlay || ! viewer ) return;
+	tileIndexOverlay.setTileIndexVisibility( enabled, props.tileIndexUrl );
+	const tiles = tileIndexOverlay.showTileIndex;
+	if ( tiles && props.tileIndexEnabled && props.selectedTileId ) {
+
+		tileIndexOverlay.setSelectedTile( props.selectedTileId.replaceAll( '-', '/' ) );
+
+	}
+	viewer.setPickingEnabled( ! tiles );
+	if ( tiles ) emit( 'object-picked', undefined );
+	if ( tileIndexDebugControl ) tileIndexDebugControl.setState( tiles, Boolean( props.tileIndexUrl ) );
+
+}
+
+function updateRouteFromCamera( camera ) {
+
+	const current = router.currentRoute.value;
+	const query = { ...current.query, ...lngLatCameraToRd( camera ) };
+	delete query.placeMarker;
+	ignoreRouteCameraUpdate = true;
+	router.push( { path: current.path, hash: current.hash, query } )
+		.catch( () => {} )
+		.finally( () => {
+
+			nextTick( () => ignoreRouteCameraUpdate = false );
+
+		} );
+
+}
+
+watch( () => props.tileIndexUrl, () => {
+
+	if ( tileIndexOverlay ) setTileIndexMode( tileIndexOverlay.showTileIndex );
+
+} );
+
+watch( () => props.tileIndexEnabled, enabled => {
+
+	setTileIndexMode( enabled );
+
+} );
+
+watch( () => props.selectedTileId, id => {
+
+	if ( props.tileIndexEnabled && tileIndexOverlay ) {
+
+		tileIndexOverlay.setSelectedTile( id?.replaceAll( '-', '/' ) ?? null );
+
+	}
+
+} );
+
+watch( () => props.tilesUrl, value => {
+
+	viewer?.setTilesUrl( value );
+
+} );
+
+watch( () => props.basemapPreset, value => {
+
+	viewer?.setBasemapPreset( value );
+
+} );
+
+watch( () => props.colormap, value => {
+
+	viewer?.setColormap( value );
+
+} );
+
+watch( () => props.locations, value => {
+
+	viewer?.setLocations( toEngineLocations( value ) );
+
+} );
+
+watch( viewerAttribution, value => {
+
+	viewer?.setAttribution( value );
+
+} );
+
+watch( () => ( { query: { ...route.query }, locale: route.params.locale } ), ( to, from ) => {
+
+	if ( ! viewer ) return;
+	const cameraChanged = [ 'rdx', 'rdy', 'ox', 'oy', 'oz' ]
+		.some( key => to.query[ key ] !== from?.query?.[ key ] ) ||
+		( to.query.placeMarker && to.query.placeMarker !== from?.query?.placeMarker );
+	if ( cameraChanged && ! ignoreRouteCameraUpdate ) {
+
+		const position = rdCameraToLngLat( to.query );
+		if ( position ) viewer.setCameraPosition( position );
+
+	}
+	if ( to.locale !== from?.locale ) viewer.setLocale( String( to.locale || 'en' ) );
+
+} );
+
+onMounted( () => {
+
+	viewer = new PaddedMapTilesViewer( containerRef.value, {
+		tilesUrl: props.tilesUrl,
+		constrainToTileset: false,
+		minTilesZoom: 13,
+		basemapPreset: props.basemapPreset,
+		basemapStyles: {
+			standaard: () => bgLayer( 'standaard' ),
+			grijs: () => bgLayer( 'grijs' ),
+			luchtfoto: () => bgLayer( 'luchtfoto' ),
+			openfreemap: appConfig.mapStyleUrl
+		},
+		colormap: props.colormap,
+		locations: toEngineLocations( props.locations ),
+		attribution: viewerAttribution.value,
+		locale: String( route.params.locale || 'en' ),
+		initialCamera: rdCameraToLngLat( route.query ),
+		initialMapView: { center: [ 5.3876389, 52.1561606 ], zoom: 7, pitch: 45 },
+		markerUrl: mapPin,
+		debugContainer: import.meta.env.DEV ? document.getElementById( 'debug-panel' ) : null,
+		config: {
+			mapStyleUrl: appConfig.mapStyleUrl,
+			terrainTileJsonUrl: appConfig.terrainTileJsonUrl,
+			terrainEncoding: appConfig.terrainEncoding
+		}
+	} );
+	viewer.setMeshColor( '#f2efea' );
+	tileIndexOverlay = new TileIndexOverlay(
+		viewer.map,
+		props.tileIndexUrl,
+		value => emit( 'tile-picked', value ),
+		viewer.layerId,
+		viewer.tileBuildingHighlight
+	);
+	if ( viewer.debugContainer ) {
+
+		tileIndexDebugControl = new TileIndexDebugControl(
+			viewer,
+			enabled => setTileIndexMode( props.tileIndexEnabled || enabled ),
+			colors => tileIndexOverlay.setColors( colors )
+		);
+
+	}
+	setTileIndexMode( props.tileIndexEnabled );
+	viewer.on( 'tiles-error', error => tilesError.value = error );
+	viewer.on( 'object-picked', value => {
+
+		if ( tileIndexOverlay.showTileIndex ) return;
+		const fromSearch = value?.source === 'programmatic';
+		if ( fromSearch && restoringBuilding ) {
+
+			emit( 'object-picked', {
+				...restoringBuilding,
+				featureId: value.featureId,
+				batchID: value.batchID
+			} );
+			return;
+
+		}
+		emit( 'object-picked', fromSearch ? { ...value, source: 'search' } : value );
+
+	} );
+	viewer.on( 'cam-offset', value => emit( 'cam-offset', value ) );
+	viewer.on( 'marker-cleared', () => emit( 'marker-cleared' ) );
+	viewer.on( 'cam-rotation-z', value => emit( 'cam-rotation-z', value ) );
+	viewer.on( 'camera-change', updateRouteFromCamera );
+	viewer.on( 'notice', notice => emit( 'notice', notice ) );
+
+} );
+
+onBeforeUnmount( () => {
+
+	searchOutline.value?.clear();
+	if ( tileIndexDebugControl ) tileIndexDebugControl.destroy();
+	if ( tileIndexOverlay ) tileIndexOverlay.destroy();
+	if ( viewer ) viewer.destroy();
+	viewer = null;
+
+} );
+
+function clearSearchMarker() {
+
+	if ( ! viewer ) return;
+	if ( viewer.pendingCamera ) viewer.pendingCamera.placeMarker = false;
+	viewer.removeMarker();
+	emit( 'marker-cleared' );
+
+}
+
+function showSearchOutline( geometry ) {
+
+	if ( viewer ) searchOutline.value?.show( geometry, viewer.map );
+
+}
+
+function getSearchCamera( location, modelRadius ) {
+
+	return computeSearchCamera( location, {
+		width: containerRef.value?.clientWidth || 0,
+		height: containerRef.value?.clientHeight || 0,
+		fov: viewer?.map?.getVerticalFieldOfView() ?? 37
+	}, modelRadius );
+
+}
+
+function refitSelectedBuilding( location, initialCamera, featureId ) {
+
+	const mesh = viewer?.selectedObject;
+	if ( ! mesh ) return;
+	const material = Array.isArray( mesh.material ) ? mesh.material[ 0 ] : mesh.material;
+	const featureIds = mesh.geometry.getAttribute( material.userData.highlightAttribute );
+	const positions = mesh.geometry.getAttribute( 'position' );
+	const origin = viewer.getViewPivot();
+	if ( ! featureIds || ! positions || ! origin ) return;
+
+	const vertex = new Vector3();
+	let radiusSquared = 0;
+	for ( let index = 0; index < positions.count; index ++ ) {
+
+		if ( featureIds.getX( index ) !== featureId ) continue;
+		vertex.fromBufferAttribute( positions, index ).applyMatrix4( mesh.matrixWorld );
+		radiusSquared = Math.max( radiusSquared, vertex.distanceToSquared( origin ) );
+
+	}
+
+	const camera = getSearchCamera( location, Math.sqrt( radiusSquared ) );
+	if ( camera.oy > initialCamera.oy ) viewer.setCameraPosition( rdCameraToLngLat( camera ) );
+
+}
+
+function selectBuildingById( pandId ) {
+
+	return viewer?.selectFeature( ( { attributes } ) => normalizePandId( attributes.identificatie ) === pandId );
+
+}
+
+async function restoreBuildingSelection( building ) {
+
+	const pandId = normalizePandId( building.attributes.identificatie );
+	if ( ! pandId ) return;
+	restoringBuilding = building;
+	await selectBuildingById( pandId );
+	if ( restoringBuilding === building ) restoringBuilding = null;
+
+}
+
+function clearSelection() {
+
+	if ( ! viewer ) return;
+	viewer.clearSelection();
+	viewer.requestRender();
+	emit( 'object-picked', undefined );
+
+}
+
+function cancelBuildingSelection() {
+
+	viewer?.cancelFeatureSelection();
+	searchOutline.value?.clear();
+
+}
+
+function pointCameraToNorth() {
+
+	viewer?.pointCameraToNorth();
+
+}
+
+defineExpose( {
+	clearSearchMarker,
+	showSearchOutline,
+	getSearchCamera,
+	refitSelectedBuilding,
+	selectBuildingById,
+	restoreBuildingSelection,
+	clearSelection,
+	cancelBuildingSelection,
+	pointCameraToNorth
+} );
 </script>
 
 <style scoped>
 #canvas {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
 }
 
 .tiles-error {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  left: 50%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  max-width: 28rem;
-  padding: 1rem 1.25rem;
-  text-align: center;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 0.25rem;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+	position: absolute;
+	z-index: 2;
+	top: 50%;
+	left: 50%;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	max-width: 28rem;
+	padding: 1rem 1.25rem;
+	text-align: center;
+	background: var(--ui-background);
+	border: 1px solid var(--ui-input);
+	box-shadow: var(--ui-shadow);
+	transform: translate(-50%, -50%);
+	pointer-events: none;
 }
 </style>

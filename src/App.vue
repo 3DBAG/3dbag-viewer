@@ -1,30 +1,34 @@
 <template>
   <div
-    id="app"
+    id="app-shell"
     :class="{ 'has-page-menu': currentRouteName !== 'Viewer' }"
     :style="appStyle"
   >
     <header class="site-header">
       <div
         v-if="serviceNoticeVisible"
-        ref="serviceNotice"
+        ref="serviceNoticeEl"
         class="service-notice"
         role="status"
         aria-live="polite"
       >
-        <b-icon
+        <AppIcon
           class="service-notice-icon"
-          icon="alert"
-          aria-hidden="true"
+          name="alert"
+          :size="15"
         />
-        <span class="is-sr-only">{{ serviceNoticeTitle }}:</span>
+        <span class="sr-only">{{ serviceNoticeTitle }}:</span>
         <span>{{ serviceNoticeBody }}</span>
-        <button
-          class="delete service-notice-close"
-          type="button"
-          :aria-label="$t('serviceNotice.dismiss')"
+        <Button
+          class="service-notice-close"
+          :aria-label="t( 'serviceNotice.dismiss' )"
           @click="dismissServiceNotice"
-        />
+        >
+          <AppIcon
+            name="close"
+            :size="14"
+          />
+        </Button>
       </div>
     </header>
     <div
@@ -37,191 +41,161 @@
   </div>
 </template>
 
-<script>
-
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { Button } from '@ui-sdk/vue/button';
+import AppIcon from '@/components/AppIcon.vue';
 import AppMenu from '@/components/AppMenu.vue';
+import { useAppState } from '@/appState';
 import { resolveLocalizedText } from '@/utils/attributeStyles';
 
-export default {
+const appState = useAppState();
+const route = useRoute();
+const { t } = useI18n();
 
-	name: 'App',
-	components: {
-		AppMenu
-	},
+const serviceNotice = computed( () => appState.serviceNotice );
+const serviceNoticeVisible = ref( Boolean( serviceNotice.value ) );
+const serviceNoticeHeight = ref( 0 );
+const serviceNoticeEl = ref( null );
+let serviceNoticeObserver = null;
 
-	data() {
+const currentLocale = computed( () => String( route.params.locale || 'en' ) );
+const currentRouteName = computed( () => route.name );
 
-		return {
+const serviceNoticeTitle = computed( () => resolveLocalizedText(
+	serviceNotice.value?.title,
+	currentLocale.value,
+	t( 'serviceNotice.title' )
+) );
 
-			serviceNoticeVisible: Boolean( this.$root.$data.serviceNotice ),
-			serviceNoticeHeight: 0,
-			serviceNoticeObserver: null,
+const serviceNoticeBody = computed( () => {
 
-		};
+	const body = serviceNotice.value?.body;
+	if ( ! body ) return '';
+	const fallback = typeof body === 'string' ? body : Object.values( body )[ 0 ];
+	return resolveLocalizedText( body, currentLocale.value, fallback );
 
-	},
+} );
 
-	computed: {
-		serviceNotice() {
+const appStyle = computed( () => ( {
+	'--service-notice-height': `${ serviceNoticeHeight.value }px`
+} ) );
 
-			return this.$root.$data.serviceNotice;
+function updateServiceNoticeHeight() {
 
-		},
-		serviceNoticeTitle() {
+	if ( serviceNoticeEl.value ) {
 
-			return resolveLocalizedText( this.serviceNotice.title, this.currentLocale, this.$t( 'serviceNotice.title' ) );
+		serviceNoticeHeight.value = serviceNoticeEl.value.offsetHeight;
 
-		},
-		serviceNoticeBody() {
-
-			const body = this.serviceNotice.body;
-			const fallback = typeof body === 'string' ? body : Object.values( body )[ 0 ];
-			return resolveLocalizedText( body, this.currentLocale, fallback );
-
-		},
-		appStyle() {
-
-			return this.serviceNoticeHeight === null ? {} : {
-				'--service-notice-height': `${ this.serviceNoticeHeight }px`
-			};
-
-		},
-		currentLocale() {
-
-			return this.$route.params.locale;
-
-		},
-		currentRouteName() {
-
-			return this.$route.name;
-
-		}
-	},
-
-	mounted() {
-
-		this.$nextTick( () => {
-
-			if ( ! this.serviceNoticeVisible ) return;
-
-			this.updateServiceNoticeHeight();
-			window.addEventListener( 'resize', this.updateServiceNoticeHeight );
-
-			if ( typeof ResizeObserver !== 'undefined' ) {
-
-				this.serviceNoticeObserver = new ResizeObserver( this.updateServiceNoticeHeight );
-				this.serviceNoticeObserver.observe( this.$refs.serviceNotice );
-
-			}
-
-		} );
-
-	},
-
-	beforeDestroy() {
-
-		window.removeEventListener( 'resize', this.updateServiceNoticeHeight );
-
-		if ( this.serviceNoticeObserver ) this.serviceNoticeObserver.disconnect();
-
-	},
-
-	methods: {
-		dismissServiceNotice() {
-
-			this.serviceNoticeVisible = false;
-			this.serviceNoticeHeight = 0;
-
-			if ( this.serviceNoticeObserver ) {
-
-				this.serviceNoticeObserver.disconnect();
-				this.serviceNoticeObserver = null;
-
-			}
-
-		},
-		updateServiceNoticeHeight() {
-
-			if ( this.$refs.serviceNotice ) {
-
-				this.serviceNoticeHeight = this.$refs.serviceNotice.offsetHeight;
-
-			}
-
-		},
 	}
 
-};
+}
+
+function dismissServiceNotice() {
+
+	serviceNoticeVisible.value = false;
+	serviceNoticeHeight.value = 0;
+
+	if ( serviceNoticeObserver ) {
+
+		serviceNoticeObserver.disconnect();
+		serviceNoticeObserver = null;
+
+	}
+
+}
+
+onMounted( async () => {
+
+	await nextTick();
+	if ( ! serviceNoticeVisible.value ) return;
+
+	updateServiceNoticeHeight();
+	window.addEventListener( 'resize', updateServiceNoticeHeight );
+
+	if ( typeof ResizeObserver !== 'undefined' && serviceNoticeEl.value ) {
+
+		serviceNoticeObserver = new ResizeObserver( updateServiceNoticeHeight );
+		serviceNoticeObserver.observe( serviceNoticeEl.value );
+
+	}
+
+} );
+
+onBeforeUnmount( () => {
+
+	window.removeEventListener( 'resize', updateServiceNoticeHeight );
+	if ( serviceNoticeObserver ) serviceNoticeObserver.disconnect();
+
+} );
 </script>
 
 <style>
-html, body {
-  height: 100%;
-  width: 100%;
-  margin: 0px;
+#app,
+#app-shell {
+	height: 100%;
+	width: 100%;
 }
 
-#app {
-
-  --service-notice-height: 3rem;
-
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  box-sizing: border-box;
-  height: 100%;
-  width: 100%;
-  margin: 0;
-  padding: var(--service-notice-height) 0 0 0;
-
+#app-shell {
+	--service-notice-height: 0px;
+	box-sizing: border-box;
+	padding: var(--service-notice-height) 0 0 0;
 }
 
-#app.has-page-menu {
-  padding-top: calc(var(--service-notice-height) + 3.5rem);
+#app-shell.has-page-menu {
+	padding-top: calc(var(--service-notice-height) + 3.5rem);
 }
 
 .site-header {
-  position: fixed;
-  z-index: 30;
-  top: 0;
-  right: 0;
-  left: 0;
+	position: fixed;
+	z-index: 30;
+	top: 0;
+	right: 0;
+	left: 0;
 }
 
 .service-notice {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: 100%;
-  min-height: 3rem;
-  padding: 0.65rem 1rem;
-  color: white;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  text-align: center;
-  background-color: #da2a2a;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0.5rem 1rem;
+	color: #ffffff;
+	font-size: 0.8125rem;
+	line-height: 1.35;
+	text-align: center;
+	background: var(--ui-destructive);
+	border-bottom: 1px solid rgb(0 0 0 / 0.15);
 }
 
 .service-notice-icon {
-  flex: 0 0 auto;
+	flex: 0 0 auto;
 }
 
 .service-notice-close {
-  flex: 0 0 auto;
-  margin-left: 0.25rem;
+	flex: 0 0 auto;
+	width: 1.75rem;
+	height: 1.75rem;
+	margin-left: 0.25rem;
+	padding: 0;
+	color: #ffffff;
+	background: transparent;
+	border-color: rgb(255 255 255 / 0.45);
+}
+
+.service-notice-close:hover:not([data-disabled]) {
+	background: rgb(255 255 255 / 0.16);
 }
 
 .page-menu {
-  position: fixed;
-  z-index: 30;
-  top: calc(var(--service-notice-height) + 0.5rem);
-  left: 0.5rem;
-}
-
-@media screen and (max-width: 768px) {
-  #app {
-    --service-notice-height: 5.5rem;
-  }
-
+	position: fixed;
+	z-index: 30;
+	top: calc(var(--service-notice-height) + 0.5rem);
+	left: 0.5rem;
 }
 </style>

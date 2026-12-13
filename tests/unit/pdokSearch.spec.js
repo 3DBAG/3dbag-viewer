@@ -15,7 +15,7 @@ function reply( data ) {
 
 const originalFetch = global.fetch;
 
-beforeEach( () => global.fetch = jest.fn() );
+beforeEach( () => global.fetch = vi.fn() );
 afterEach( () => global.fetch = originalFetch );
 
 it( 'encodes input and groups suggestions by the first ranked result of each type', async () => {

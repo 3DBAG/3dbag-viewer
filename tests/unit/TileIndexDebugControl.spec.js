@@ -10,16 +10,16 @@ it( 'attaches after the renderer pane appears and synchronizes picking mode', ()
 			off: ( event, handler ) => { if ( listeners[ event ] === handler ) delete listeners[ event ]; }
 		}
 	};
-	const onChange = jest.fn();
-	const onColorsChange = jest.fn();
+	const onChange = vi.fn();
+	const onColorsChange = vi.fn();
 	const control = new TileIndexDebugControl( viewer, onChange, onColorsChange );
 	control.setState( true, true );
 	listeners.render();
 	const inputs = {};
 	const folder = {
-		addInput: jest.fn( ( target, key ) => {
+		addInput: vi.fn( ( target, key ) => {
 
-			const input = { refresh: jest.fn(), on: ( event, handler ) => {
+			const input = { refresh: vi.fn(), on: ( event, handler ) => {
 
 				input.change = value => {
 
@@ -34,9 +34,9 @@ it( 'attaches after the renderer pane appears and synchronizes picking mode', ()
 			return input;
 
 		} ),
-		dispose: jest.fn()
+		dispose: vi.fn()
 	};
-	viewer.pane = { addFolder: jest.fn( () => folder ) };
+	viewer.pane = { addFolder: vi.fn( () => folder ) };
 	listeners.render();
 	expect( folder.addInput ).toHaveBeenCalledWith( { showTileIndex: true }, 'showTileIndex', { label: 'Tile index' } );
 	expect( listeners.render ).toBeUndefined();
@@ -58,8 +58,8 @@ it( 'attaches after the renderer pane appears and synchronizes picking mode', ()
 
 it( 'removes its render listener when destroyed before the pane is ready', () => {
 
-	const map = { on: jest.fn(), off: jest.fn() };
-	const control = new TileIndexDebugControl( { map, pane: null }, jest.fn(), jest.fn() );
+	const map = { on: vi.fn(), off: vi.fn() };
+	const control = new TileIndexDebugControl( { map, pane: null }, vi.fn(), vi.fn() );
 	control.destroy();
 	expect( map.off ).toHaveBeenCalledWith( 'render', control.attach );
 

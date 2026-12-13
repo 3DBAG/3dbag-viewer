@@ -1,29 +1,27 @@
-import Vue from 'vue';
-import Router from 'vue-router';
-import ThreeViewer from '@/pages/Viewer';
-import Documentation from '@/pages/Documentation';
-import DashboardView from '@/pages/DashboardView';
-import i18n from "@/locale/i18n";
+import { createRouter, createWebHistory, RouterView } from 'vue-router';
+import Viewer from '@/pages/Viewer.vue';
+import Documentation from '@/pages/Documentation.vue';
+import DashboardView from '@/pages/DashboardView.vue';
+import defaultI18n from '@/locale/i18n';
 
-Vue.use( Router );
+export function createAppRouter( { history = createWebHistory(), i18n = defaultI18n } = {} ) {
 
-const router = new Router( {
-	linkActiveClass: "is-active",
-	mode: 'history',
-	routes: [
+	const fallbackLocale = String( i18n.global.fallbackLocale.value || 'en' );
+
+	const routes = [
 		{
 			path: '/',
-			redirect: `/${i18n.fallbackLocale}/viewer`,
+			redirect: `/${ fallbackLocale }/viewer`,
 		},
 		{
 			path: '/:locale',
-			component: { render: h => h( 'router-view' ) },
+			component: RouterView,
 			name: 'pages',
 			children: [
 				{
 					path: 'viewer',
 					name: 'Viewer',
-					component: ThreeViewer
+					component: Viewer
 				},
 				{
 					path: 'download',
@@ -50,48 +48,60 @@ const router = new Router( {
 				}
 			],
 		},
-	],
+	];
 
-	scrollBehavior( to ) {
+	const router = createRouter( {
+		linkActiveClass: 'is-active',
+		history,
+		routes,
+		scrollBehavior( to ) {
 
-		if ( to.hash ) return { selector: to.hash };
+			if ( to.hash ) return { el: to.hash };
 
-	}
-} );
+		}
+	} );
 
-const previousQuery = {};
-const pages = router.options.routes.find( route => route.name === 'pages' ).children;
+	const previousQuery = {};
+	const pages = routes.find( route => route.name === 'pages' ).children;
 
-router.beforeEach( ( to, from, next ) => {
+	router.beforeEach( ( to, from ) => {
 
-	if ( Object.keys( from.query ).length ) {
+		if ( Object.keys( from.query ).length ) {
 
-		const query = { ...from.query };
-		if ( from.name === 'Viewer' ) delete query.download;
-		previousQuery[ from.name ] = query;
+			const query = { ...from.query };
+			if ( from.name === 'Viewer' ) delete query.download;
+			previousQuery[ from.name ] = query;
 
-	}
+		}
 
-	// Redirect unprefixed page URLs such as /dashboard to the current locale.
-	if ( ! i18n.availableLocales.includes( to.params.locale ) ) {
+		const localeParam = Array.isArray( to.params.locale ) ? to.params.locale[ 0 ] : to.params.locale;
+		const fromLocale = Array.isArray( from.params.locale ) ? from.params.locale[ 0 ] : from.params.locale;
+		const available = i18n.global.availableLocales;
 
-		const page = pages.find( route => route.path === to.params.locale?.toLowerCase() );
-		if ( ! page ) return next( '/' );
-		const locale = i18n.availableLocales.includes( from.params.locale ) ? from.params.locale : i18n.fallbackLocale;
-		return next( { name: page.name, query: to.query, hash: to.hash, params: { locale } } );
+		if ( ! available.includes( localeParam ) ) {
 
-	}
+			const page = pages.find( route => route.path === localeParam?.toLowerCase() );
+			if ( ! page ) return '/';
+			const locale = available.includes( fromLocale ) ? fromLocale : fallbackLocale;
+			return { name: page.name, query: to.query, hash: to.hash, params: { locale } };
 
-	i18n.locale = to.params.locale;
-	if ( from.name !== to.name && to.name in previousQuery ) {
+		}
 
-		const query = { ...previousQuery[ to.name ], ...to.query };
-		delete previousQuery[ to.name ];
-		return next( { name: to.name, query, hash: to.hash, params: to.params } );
+		i18n.global.locale.value = localeParam;
+		if ( typeof document !== 'undefined' ) document.documentElement.lang = localeParam;
 
-	}
-	next();
+		if ( from.name !== to.name && to.name in previousQuery ) {
 
-} );
+			const query = { ...previousQuery[ to.name ], ...to.query };
+			delete previousQuery[ to.name ];
+			return { name: to.name, query, hash: to.hash, params: to.params };
 
-export default router;
+		}
+
+	} );
+
+	return router;
+
+}
+
+export default createAppRouter();

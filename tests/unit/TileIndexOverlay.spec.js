@@ -1,7 +1,7 @@
 import { TileIndexOverlay, containsTilePoint } from '@/map/TileIndexOverlay';
 
 let mockFeatures = [];
-jest.mock( 'flatgeobuf', () => ( {
+vi.mock( 'flatgeobuf', () => ( {
 	geojson: { deserialize: async function* () {
 
 		for ( const feature of mockFeatures ) yield await feature;
@@ -9,7 +9,7 @@ jest.mock( 'flatgeobuf', () => ( {
 	} },
 	generic: { GeometryType: { Polygon: 3 } }
 } ) );
-jest.mock( '@/utils/globeCoordinates', () => ( {
+vi.mock( '@/utils/globeCoordinates', () => ( {
 	lngLatToRd: ( lng, lat ) => [ lng, lat ],
 	rdToLngLat: ( x, y ) => [ x, y ]
 } ) );
@@ -35,7 +35,7 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null ) {
 		isStyleLoaded: () => ready,
 		getLayersOrder: () => order,
 		getSource: id => sources[ id ],
-		addSource: ( id, source ) => sources[ id ] = { ...source, setData: jest.fn() },
+		addSource: ( id, source ) => sources[ id ] = { ...source, setData: vi.fn() },
 		removeSource: id => delete sources[ id ],
 		getLayer: id => layers[ id ],
 		addLayer: ( layer, beforeId ) => {
@@ -52,15 +52,15 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null ) {
 
 		},
 		moveLayer: ( id, beforeId ) => insertLayer( id, beforeId ),
-		setPaintProperty: jest.fn(),
-		setFeatureState: jest.fn(),
-		removeFeatureState: jest.fn(),
+		setPaintProperty: vi.fn(),
+		setFeatureState: vi.fn(),
+		removeFeatureState: vi.fn(),
 		getTerrain: () => null,
 		getZoom: () => 12,
-		project: jest.fn( () => ( { x: 20, y: 20 } ) ),
+		project: vi.fn( () => ( { x: 20, y: 20 } ) ),
 		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } )
 	};
-	const picked = jest.fn();
+	const picked = vi.fn();
 	return {
 		map, sources, layers, order, listeners, picked,
 		overlay: new TileIndexOverlay( map, '/index.fgb', picked, modelsLayerId )
@@ -73,7 +73,7 @@ beforeEach( () => { mockFeatures = [] } );
 it( 'waits for style readiness, restores layers after style changes, and cleans up', () => {
 
 	const { overlay, map, sources, layers, listeners } = setup( false );
-	overlay.loadTileIndex = jest.fn();
+	overlay.loadTileIndex = vi.fn();
 	overlay.setTileIndexVisibility( true );
 	expect( Object.keys( layers ) ).toHaveLength( 0 );
 	listeners[ 'style.load' ]();
@@ -96,7 +96,7 @@ it( 'keeps the grid with the draped basemap below road labels and the occluded l
 	const initial = [ 'basemap', 'road-labels', 'vimoc-tiles', 'place-labels' ];
 	const { overlay, order, layers } = setup( true, initial, 'vimoc-tiles' );
 	layers[ 'road-labels' ].type = 'symbol';
-	overlay.loadTileIndex = jest.fn();
+	overlay.loadTileIndex = vi.fn();
 	overlay.setTileIndexVisibility( true );
 
 	expect( order ).toEqual( [
@@ -117,8 +117,8 @@ it( 'keeps the grid with the draped basemap below road labels and the occluded l
 it( 'picks tiles from map clicks in tile mode and clears the highlight above the horizon', () => {
 
 	const { overlay, map, listeners, picked, sources } = setup();
-	overlay.loadTileIndex = jest.fn();
-	overlay.buildingHighlight = { setPolygon: jest.fn() };
+	overlay.loadTileIndex = vi.fn();
+	overlay.buildingHighlight = { setPolygon: vi.fn() };
 	overlay.tileIndexData = { features: [
 		{ properties: { tile_id: '1/2/3' }, geometry: {
 			type: 'Polygon', coordinates: [[[ 3, 50 ], [ 5, 50 ], [ 5, 52 ], [ 3, 52 ], [ 3, 50 ]]]
@@ -150,7 +150,7 @@ it( 'picks tiles from map clicks in tile mode and clears the highlight above the
 it( 'updates the draped and occluded colors and retains them when the overlay is hidden', () => {
 
 	const { overlay, map, layers } = setup();
-	overlay.loadTileIndex = jest.fn();
+	overlay.loadTileIndex = vi.fn();
 	map.getTerrain = () => ( { source: 'dem' } );
 	overlay.tileIndexData = { features: [ { properties: { tile_id: '1/2/3' } } ] };
 	overlay.setTileIndexVisibility( true );
@@ -174,10 +174,10 @@ it( 'updates the draped and occluded colors and retains them when the overlay is
 it( 'defers terrain sourcedata refreshes until the map is idle', () => {
 
 	const { overlay, map, listeners } = setup();
-	overlay.loadTileIndex = jest.fn();
+	overlay.loadTileIndex = vi.fn();
 	map.getTerrain = () => ( { source: 'dem' } );
 	overlay.setTileIndexVisibility( true );
-	const spy = jest.spyOn( overlay.occludedLayer, 'markDirty' );
+	const spy = vi.spyOn( overlay.occludedLayer, 'markDirty' );
 
 	listeners.sourcedata( { sourceId: 'dem', sourceDataType: 'content' } );
 	listeners.sourcedata( { sourceId: 'dem', sourceDataType: 'content' } );
