@@ -2,10 +2,10 @@ import { DEFAULT_TILE_INDEX_COLORS } from '@/map/TileIndexOccludedLayer';
 
 export class TileIndexDebugControl {
 
-	constructor( viewer, onChange, onColorsChange ) {
+	constructor( viewer, onChange, onColorsChange, onAnimateChange = () => {} ) {
 
 		this.viewer = viewer;
-		this.state = { showTileIndex: false };
+		this.state = { showTileIndex: false, animateTileZoom: false };
 		this.colors = { ...DEFAULT_TILE_INDEX_COLORS };
 		this.available = false;
 		this.folder = null;
@@ -18,6 +18,8 @@ export class TileIndexDebugControl {
 			this.folder.hidden = ! this.available;
 			this.input = this.folder.addInput( this.state, 'showTileIndex', { label: 'Tile index' } )
 				.on( 'change', onChange );
+			this.folder.addInput( this.state, 'animateTileZoom', { label: 'Animate tile zoom' } )
+				.on( 'change', onAnimateChange );
 			const updateColors = () => onColorsChange( this.colors );
 			this.folder.addInput( this.colors, 'boundaryColor', { label: 'Tile boundary' } ).on( 'change', updateColors );
 			this.folder.addInput( this.colors, 'highlightColor', { label: 'Tile highlight' } ).on( 'change', updateColors );

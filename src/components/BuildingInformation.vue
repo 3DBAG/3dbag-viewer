@@ -59,7 +59,7 @@
                     v-if="documentationEnabled"
                     target="_blank"
                     rel="noopener noreferrer"
-                    :href="config.docsUrl + '/' + currentLocale + '/schema/attributes/#' + name"
+                    :href="appConfig.docsUrl + '/' + currentLocale + '/schema/attributes/#' + name"
                   >{{ name }}</a>
                   <span v-else>{{ name }}</span>
                 </td>
@@ -80,7 +80,7 @@
             <a
               target="_blank"
               rel="noopener noreferrer"
-              :href="config.docsUrl + '/' + currentLocale + '/schema/attributes/'"
+              :href="appConfig.docsUrl + '/' + currentLocale + '/schema/attributes/'"
             >{{ t( 'documentation' ) }}</a>.
           </p>
           <Button
@@ -165,7 +165,6 @@ const emit = defineEmits( [ 'report-data' ] );
 
 const route = useRoute();
 const { t } = useI18n();
-const config = appConfig;
 const open = ref( false );
 
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );

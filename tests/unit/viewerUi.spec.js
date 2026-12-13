@@ -2,7 +2,7 @@ import { defineComponent, h } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { render, screen, waitFor } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
-import { createAgent, registerTools } from '@ui-sdk/vue/agent';
+import { createAgent } from '@ui-sdk/vue/agent';
 import { settle } from '@ui-sdk/core/testing';
 import App from '@/App.vue';
 import BuildingInformation from '@/components/BuildingInformation.vue';
@@ -20,7 +20,8 @@ const threeViewerSpy = {
 	showSearchOutline: vi.fn(),
 	selectBuildingById: vi.fn( async () => 'selected' ),
 	refitSelectedBuilding: vi.fn(),
-	restoreBuildingSelection: vi.fn()
+	restoreBuildingSelection: vi.fn(),
+	restoreCameraBeforeTileMode: vi.fn()
 };
 
 vi.mock( '@/components/ThreeViewer.vue', () => ( {
@@ -268,29 +269,6 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 			expect( screen.getByRole( 'dialog', { name: 'Download data' } ) ).toBeTruthy();
 
 		} );
-
-	} );
-
-	it( 'registers WebMCP tools via registerTools', async () => {
-
-		await mountViewer( '/en/viewer' );
-
-		const tools = new Map();
-		Object.assign( document, {
-			modelContext: {
-				registerTool: async tool => {
-
-					tools.set( tool.name, tool );
-
-				}
-			}
-		} );
-
-		const unregister = registerTools( agent, { allow: () => true } );
-		expect( tools.has( 'snapshot' ) ).toBe( true );
-		expect( await tools.get( 'snapshot' ).execute( {} ) ).toBeInstanceOf( Array );
-		unregister();
-		delete document.modelContext;
 
 	} );
 

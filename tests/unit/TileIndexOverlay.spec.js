@@ -1,4 +1,4 @@
-import { TileIndexOverlay, containsTilePoint } from '@/map/TileIndexOverlay';
+import { TileIndexOverlay, containsTilePoint, findZoomForWholeTile } from '@/map/TileIndexOverlay';
 
 let mockFeatures = [];
 vi.mock( 'flatgeobuf', () => ( {
@@ -56,7 +56,14 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null ) {
 		setFeatureState: vi.fn(),
 		removeFeatureState: vi.fn(),
 		getTerrain: () => null,
+		getContainer: () => ( { clientWidth: 1280, clientHeight: 820 } ),
+		getCenter: () => ( { lng: 4.370, lat: 52.00625 } ),
 		getZoom: () => 12,
+		getMinZoom: () => 5,
+		getBearing: () => 0,
+		getPitch: () => 45,
+		getVerticalFieldOfView: () => 37,
+		easeTo: vi.fn( ( options, eventData ) => listeners.movestart?.( eventData ) ),
 		project: vi.fn( () => ( { x: 20, y: 20 } ) ),
 		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } )
 	};
@@ -241,5 +248,86 @@ it( 'ignores results still arriving after tile mode is disabled', async () => {
 	await loading;
 	expect( overlay.tileIndexData.features ).toHaveLength( 0 );
 	expect( overlay.tileIndexQueryRect ).toBeNull();
+
+} );
+
+it( 'computes a zoom-out level when no entire tile fits in the viewport and skips zooming when one fits', () => {
+
+	const tile = {
+		type: 'Feature',
+		properties: { tile_id: '10/284/560' },
+		geometry: {
+			type: 'Polygon',
+			coordinates: [[[ 4.368, 52.005 ], [ 4.372, 52.005 ], [ 4.372, 52.0075 ], [ 4.368, 52.0075 ], [ 4.368, 52.005 ]]]
+		}
+	};
+	const baseView = {
+		width: 1280,
+		height: 820,
+		center: { lng: 4.370, lat: 52.00625 },
+		minZoom: 5,
+		bearing: 35,
+		pitch: 45,
+		fov: 37
+	};
+
+	const zoomedInTarget = findZoomForWholeTile( [ tile ], { ...baseView, zoom: 18 } );
+	expect( zoomedInTarget ).not.toBeNull();
+	expect( zoomedInTarget ).toBeLessThan( 18 );
+	expect( zoomedInTarget ).toBeGreaterThan( 13 );
+	expect( findZoomForWholeTile( [ tile ], { ...baseView, zoom: zoomedInTarget } ) ).toBeNull();
+
+	expect( findZoomForWholeTile( [ tile ], { ...baseView, zoom: 12 } ) ).toBeNull();
+
+} );
+
+it( 'zooms out once on entering tile download mode and restores the camera only if it did not move', async () => {
+
+	const { overlay, map, listeners } = setup();
+	const originalCenter = { lng: 4.370, lat: 52.00625 };
+	map.getCenter = () => originalCenter;
+	map.getZoom = () => 18;
+	map.getBearing = () => 25;
+
+	mockFeatures = [
+		{
+			type: 'Feature',
+			properties: { tile_id: '10/284/560' },
+			geometry: {
+				type: 'Polygon',
+				coordinates: [[[ 4.368, 52.005 ], [ 4.372, 52.005 ], [ 4.372, 52.0075 ], [ 4.368, 52.0075 ], [ 4.368, 52.005 ]]]
+			}
+		}
+	];
+
+	overlay.setTileIndexVisibility( true, 'https://example.test/tiles.fgb', { ensureWholeTileVisible: true } );
+	await new Promise( done => setTimeout( done, 20 ) );
+	expect( map.easeTo ).toHaveBeenCalledTimes( 1 );
+	expect( map.easeTo.mock.calls[ 0 ][ 0 ].zoom ).toBeLessThan( 18 );
+	expect( map.easeTo.mock.calls[ 0 ][ 0 ].duration ).toBe( 0 );
+
+	map.easeTo.mockClear();
+	overlay.tileIndexQueryRect = null;
+	await overlay.loadTileIndex();
+	expect( map.easeTo ).not.toHaveBeenCalled();
+
+	overlay.restorePreZoomCamera();
+	expect( map.easeTo ).toHaveBeenCalledWith(
+		{ center: originalCenter, zoom: 18, bearing: 25, pitch: 45, duration: 0 },
+		{ source: 'tile-index-auto-zoom' }
+	);
+
+	overlay.setTileIndexVisibility( false );
+	map.easeTo.mockClear();
+	overlay.animateTileZoom = true;
+	overlay.setTileIndexVisibility( true, 'https://example.test/tiles.fgb', { ensureWholeTileVisible: true } );
+	await new Promise( done => setTimeout( done, 20 ) );
+	expect( map.easeTo ).toHaveBeenCalledTimes( 1 );
+	expect( map.easeTo.mock.calls[ 0 ][ 0 ] ).toMatchObject( { duration: 600, essential: true } );
+
+	listeners.movestart?.( {} );
+	map.easeTo.mockClear();
+	overlay.restorePreZoomCamera();
+	expect( map.easeTo ).not.toHaveBeenCalled();
 
 } );

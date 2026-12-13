@@ -21,12 +21,12 @@
           <a
             v-if="menu.documentation"
             class="app-menu-version"
-            :href="config.docsUrl + '/' + currentLocale + '/overview/release_notes/'"
-          >{{ appState.versionNumber }}</a>
+            :href="appConfig.docsUrl + '/' + currentLocale + '/overview/release_notes/'"
+          >{{ versionNumber }}</a>
           <span
             v-else
             class="app-menu-version"
-          >{{ appState.versionNumber }}</span>
+          >{{ versionNumber }}</span>
           <span
             v-if="releaseType"
             class="app-menu-release-type"
@@ -67,7 +67,7 @@
             </li>
             <li v-if="menu.documentation">
               <a
-                :href="config.docsUrl + '/' + currentLocale"
+                :href="appConfig.docsUrl + '/' + currentLocale"
                 class="app-menu-link"
               >
                 <AppIcon
@@ -84,7 +84,7 @@
             </li>
             <li v-if="menu.feedback">
               <a
-                :href="currentLocale === 'en' ? config.feedbackUrlEn : config.feedbackUrlNl"
+                :href="currentLocale === 'en' ? appConfig.feedbackUrlEn : appConfig.feedbackUrlNl"
                 class="app-menu-link"
               >
                 <AppIcon
@@ -129,7 +129,7 @@
         <div class="app-menu-credits">
           <span class="app-menu-credits-brand">3DBAG</span>
           <span>by</span>
-          <a :href="config.geoinfoUrl">
+          <a :href="appConfig.geoinfoUrl">
             <img
               src="@/assets/logo.svg"
               width="18"
@@ -139,7 +139,7 @@
             <span>tudelft3d</span>
           </a>
           <span>&amp;</span>
-          <a :href="config.threeDgiUrl">
+          <a :href="appConfig.threeDgiUrl">
             <img
               src="@/assets/logo-3dgi.svg"
               width="18"
@@ -173,15 +173,13 @@ import AppIcon from '@/components/AppIcon.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
 
-const appState = useAppState();
+const { menu, versionData, versionNumber } = useAppState();
 const route = useRoute();
 const router = useRouter();
 const { t, availableLocales } = useI18n();
 
-const config = appConfig;
 const open = ref( false );
-const menu = computed( () => appState.menu );
-const releaseType = computed( () => appState.versionData[ 'release-type' ] );
+const releaseType = versionData[ 'release-type' ];
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const currentRouteName = computed( () => route.name );
 

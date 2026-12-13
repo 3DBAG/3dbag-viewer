@@ -199,10 +199,10 @@ const viewerAttribution = computed( () => {
 
 } );
 
-function setTileIndexMode( enabled ) {
+function setTileIndexMode( enabled, ensureWholeTileVisible = false ) {
 
 	if ( ! tileIndexOverlay || ! viewer ) return;
-	tileIndexOverlay.setTileIndexVisibility( enabled, props.tileIndexUrl );
+	tileIndexOverlay.setTileIndexVisibility( enabled, props.tileIndexUrl, { ensureWholeTileVisible } );
 	const tiles = tileIndexOverlay.showTileIndex;
 	if ( tiles && props.tileIndexEnabled && props.selectedTileId ) {
 
@@ -239,7 +239,7 @@ watch( () => props.tileIndexUrl, () => {
 
 watch( () => props.tileIndexEnabled, enabled => {
 
-	setTileIndexMode( enabled );
+	setTileIndexMode( enabled, enabled );
 
 } );
 
@@ -339,7 +339,8 @@ onMounted( () => {
 		tileIndexDebugControl = new TileIndexDebugControl(
 			viewer,
 			enabled => setTileIndexMode( props.tileIndexEnabled || enabled ),
-			colors => tileIndexOverlay.setColors( colors )
+			colors => tileIndexOverlay.setColors( colors ),
+			enabled => tileIndexOverlay.animateTileZoom = enabled
 		);
 
 	}
@@ -474,6 +475,12 @@ function pointCameraToNorth() {
 
 }
 
+function restoreCameraBeforeTileMode() {
+
+	tileIndexOverlay?.restorePreZoomCamera();
+
+}
+
 defineExpose( {
 	clearSearchMarker,
 	showSearchOutline,
@@ -483,7 +490,8 @@ defineExpose( {
 	restoreBuildingSelection,
 	clearSelection,
 	cancelBuildingSelection,
-	pointCameraToNorth
+	pointCameraToNorth,
+	restoreCameraBeforeTileMode
 } );
 </script>
 

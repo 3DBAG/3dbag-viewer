@@ -545,7 +545,9 @@ watch( downloadTab, async ( tab, previousTab ) => {
 		return;
 
 	}
-	if ( tab || ! buildingBeforeDownloads ) return;
+	if ( tab ) return;
+	threeviewer.value?.restoreCameraBeforeTileMode();
+	if ( ! buildingBeforeDownloads ) return;
 	const building = buildingBeforeDownloads;
 	buildingBeforeDownloads = null;
 	await nextTick();

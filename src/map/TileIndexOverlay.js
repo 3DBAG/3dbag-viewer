@@ -116,6 +116,90 @@ export function containsTilePoint( [ outer, ...holes ], point ) {
 
 }
 
+function lngLatToMercator( lng, lat ) {
+
+	const clampedLat = Math.max( - 85.051129, Math.min( 85.051129, lat ) );
+	const rad = clampedLat * Math.PI / 180;
+	return [
+		( lng + 180 ) / 360,
+		( 1 - Math.log( Math.tan( rad ) + 1 / Math.cos( rad ) ) / Math.PI ) / 2
+	];
+
+}
+
+function tileFitsAtZoom( offsets, view, zoom ) {
+
+	const { halfW, halfH, minX, maxX, minY, maxY, cosPitch, sinPitch, cameraDistance } = view;
+	const scale = 512 * Math.pow( 2, zoom );
+
+	for ( const [ rx, ry ] of offsets ) {
+
+		const px = rx * scale;
+		const py = ry * scale;
+		const z = cameraDistance - py * sinPitch;
+		if ( z <= 1 ) return false;
+		const factor = cameraDistance / z;
+		const sx = halfW + px * factor;
+		const sy = halfH + py * cosPitch * factor;
+		if ( sx < minX || sx > maxX || sy < minY || sy > maxY ) return false;
+
+	}
+	return true;
+
+}
+
+export function findZoomForWholeTile( features, { width, height, center, zoom, minZoom = 0, bearing = 0, pitch = 0, fov = 36.87 } ) {
+
+	if ( ! features.length || ! width || ! height ) return null;
+	const [ centerX, centerY ] = lngLatToMercator( center.lng, center.lat );
+	const bearingRad = bearing * Math.PI / 180;
+	const pitchRad = pitch * Math.PI / 180;
+	const cosBearing = Math.cos( bearingRad );
+	const sinBearing = Math.sin( bearingRad );
+	const padX = Math.min( 24, width * 0.1 );
+	const view = {
+		halfW: width / 2,
+		halfH: height / 2,
+		minX: padX,
+		maxX: width - padX,
+		minY: Math.min( 56, height * 0.15 ),
+		maxY: height - Math.min( 120, height * 0.25 ),
+		cosPitch: Math.cos( pitchRad ),
+		sinPitch: Math.sin( pitchRad ),
+		cameraDistance: ( height / 2 ) / Math.tan( fov * Math.PI / 360 )
+	};
+
+	const tileOffsets = features.map( feature => feature.geometry.coordinates[ 0 ].map( ( [ lng, lat ] ) => {
+
+		const [ mx, my ] = lngLatToMercator( lng, lat );
+		const dx = mx - centerX;
+		const dy = my - centerY;
+		return [ dx * cosBearing + dy * sinBearing, - dx * sinBearing + dy * cosBearing ];
+
+	} ) );
+
+	if ( tileOffsets.some( offsets => tileFitsAtZoom( offsets, view, zoom ) ) ) return null;
+
+	let bestZoom = minZoom;
+	for ( const offsets of tileOffsets ) {
+
+		if ( ! tileFitsAtZoom( offsets, view, minZoom ) ) continue;
+		let lo = minZoom;
+		let hi = zoom;
+		for ( let step = 0; step < 18; step ++ ) {
+
+			const mid = ( lo + hi ) / 2;
+			if ( tileFitsAtZoom( offsets, view, mid ) ) lo = mid;
+			else hi = mid;
+
+		}
+		if ( lo > bestZoom ) bestZoom = lo;
+
+	}
+	return bestZoom < zoom ? bestZoom : null;
+
+}
+
 export class TileIndexOverlay {
 
 	constructor( map, url, onPicked, modelsLayerId = null, buildingHighlight = null ) {
@@ -132,6 +216,9 @@ export class TileIndexOverlay {
 		this.tileIndexQueryRect = null;
 		this.tileIndexRequestId = 0;
 		this.selectedTileId = null;
+		this.pendingEnsureTileVisible = false;
+		this.animateTileZoom = false;
+		this.preTileZoomCamera = null;
 		this.terrainDataPending = false;
 		this.styleReady = map.isStyleLoaded();
 		this.onStyleLoading = () => this.styleReady = false;
@@ -139,6 +226,11 @@ export class TileIndexOverlay {
 
 			this.styleReady = true;
 			this.updateTileIndexOverlay();
+
+		};
+		this.onMoveStart = event => {
+
+			if ( event?.source !== 'tile-index-auto-zoom' ) this.preTileZoomCamera = null;
 
 		};
 		this.onMoveEnd = () => {
@@ -170,6 +262,7 @@ export class TileIndexOverlay {
 		};
 		map.on( 'style.load', this.onStyleLoad );
 		map.on( 'styledataloading', this.onStyleLoading );
+		map.on( 'movestart', this.onMoveStart );
 		map.on( 'moveend', this.onMoveEnd );
 		map.on( 'click', this.onClick );
 		map.on( 'terrain', this.onTerrainChange );
@@ -181,11 +274,13 @@ export class TileIndexOverlay {
 
 		this.map.off( 'style.load', this.onStyleLoad );
 		this.map.off( 'styledataloading', this.onStyleLoading );
+		this.map.off( 'movestart', this.onMoveStart );
 		this.map.off( 'moveend', this.onMoveEnd );
 		this.map.off( 'click', this.onClick );
 		this.map.off( 'terrain', this.onTerrainChange );
 		this.map.off( 'sourcedata', this.onSourceData );
 		this.map.off( 'idle', this.onIdle );
+		this.preTileZoomCamera = null;
 		this.setTileIndexVisibility( false );
 
 	}
@@ -237,9 +332,20 @@ export class TileIndexOverlay {
 		this.buildingHighlight.setPolygon( tile?.geometry.coordinates );
 
 	}
-	setTileIndexVisibility( visible, url = this.tileIndexUrl ) {
+	setTileIndexVisibility( visible, url = this.tileIndexUrl, { ensureWholeTileVisible = false } = {} ) {
 
-		this.showTileIndex = Boolean( visible && url );
+		const nextVisible = Boolean( visible && url );
+		const entering = nextVisible && ! this.showTileIndex;
+		this.showTileIndex = nextVisible;
+		if ( ! this.showTileIndex ) {
+
+			this.pendingEnsureTileVisible = false;
+
+		} else if ( ensureWholeTileVisible && entering ) {
+
+			this.pendingEnsureTileVisible = true;
+
+		}
 		if ( ! this.showTileIndex || url !== this.tileIndexUrl ) {
 
 			this.terrainDataPending = false;
@@ -251,6 +357,51 @@ export class TileIndexOverlay {
 		}
 		this.tileIndexUrl = url;
 		this.updateTileIndexOverlay();
+
+	}
+	easeToCamera( options ) {
+
+		const eventData = { source: 'tile-index-auto-zoom' };
+		if ( ! this.animateTileZoom ) {
+
+			this.map.easeTo( { ...options, duration: 0 }, eventData );
+			return;
+
+		}
+		const prefersReducedMotion = window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
+		// Vimoc constructs MapLibre with reduceMotion: true; mark this transition essential unless the OS requests reduced motion.
+		this.map.easeTo( { ...options, duration: 600, essential: ! prefersReducedMotion }, eventData );
+
+	}
+	restorePreZoomCamera() {
+
+		const saved = this.preTileZoomCamera;
+		this.preTileZoomCamera = null;
+		if ( saved ) this.easeToCamera( saved );
+
+	}
+	ensureWholeTileVisible() {
+
+		if ( ! this.pendingEnsureTileVisible || ! this.showTileIndex ) return;
+		this.pendingEnsureTileVisible = false;
+		const container = this.map.getContainer();
+		const center = this.map.getCenter();
+		const zoom = this.map.getZoom();
+		const bearing = this.map.getBearing();
+		const pitch = this.map.getPitch();
+		const targetZoom = findZoomForWholeTile( this.tileIndexData.features, {
+			width: container.clientWidth,
+			height: container.clientHeight,
+			center,
+			zoom,
+			minZoom: this.map.getMinZoom(),
+			bearing,
+			pitch,
+			fov: this.map.getVerticalFieldOfView()
+		} );
+		if ( targetZoom === null ) return;
+		if ( ! this.preTileZoomCamera ) this.preTileZoomCamera = { center, zoom, bearing, pitch };
+		this.easeToCamera( { zoom: targetZoom } );
 
 	}
 	updateTileIndexOverlay() {
@@ -335,7 +486,12 @@ export class TileIndexOverlay {
 			if ( Object.values( viewport ).some( value => ! Number.isFinite( value ) ) ) return;
 			const cached = this.tileIndexQueryRect;
 			if ( cached && viewport.minX >= cached.minX && viewport.minY >= cached.minY &&
-				viewport.maxX <= cached.maxX && viewport.maxY <= cached.maxY ) return;
+				viewport.maxX <= cached.maxX && viewport.maxY <= cached.maxY ) {
+
+				this.ensureWholeTileVisible();
+				return;
+
+			}
 			const paddingX = Math.max( 250, ( viewport.maxX - viewport.minX ) / 2 );
 			const paddingY = Math.max( 250, ( viewport.maxY - viewport.minY ) / 2 );
 			const rect = {
@@ -364,6 +520,7 @@ export class TileIndexOverlay {
 			source.setData( this.tileIndexData );
 			this.occludedLayer.setData( features, this.selectedTileId );
 			this.updateBuildingHighlight();
+			this.ensureWholeTileVisible();
 
 		} catch ( error ) {
 

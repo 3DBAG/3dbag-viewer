@@ -27,7 +27,6 @@
           />
         </span>
         <ComboboxInput
-          ref="inputRef"
           class="viewer-search-input"
           autocomplete="off"
           autocorrect="off"
@@ -77,7 +76,7 @@
             >
               <ComboboxItemIcon class="viewer-search-option-icon">
                 <AppIcon
-                  :name="groupIcon( option.type )"
+                  :name="GROUP_ICONS[ option.type ] || 'map-marker'"
                   :size="14"
                 />
               </ComboboxItemIcon>
@@ -157,7 +156,6 @@ const emit = defineEmits( [ 'search-start', 'select-place', 'clear-place' ] );
 
 const { t } = useI18n();
 
-const inputRef = ref( null );
 const query = ref( props.selectedLabel );
 const selectedValue = ref( props.selectedLabel ? '__selected__' : null );
 const results = ref( [] );
@@ -178,13 +176,7 @@ const comboboxItems = computed( () => options.value.map( option => ( {
 	label: option.label
 } ) ) );
 
-const comboboxStatus = computed( () => {
-
-	if ( status.value === 'loading' || status.value === 'locating' ) return 'loading';
-	if ( status.value === 'error' ) return 'error';
-	return 'idle';
-
-} );
+const comboboxStatus = computed( () => ( isWaiting.value ? 'loading' : status.value === 'error' ? 'error' : 'idle' ) );
 
 const statusMessage = computed( () => {
 
@@ -215,12 +207,6 @@ function itemToLabel( value ) {
 	if ( found ) return found.label;
 	if ( value === '__selected__' ) return props.selectedLabel;
 	return String( value ?? '' );
-
-}
-
-function groupIcon( type ) {
-
-	return GROUP_ICONS[ type ] || 'map-marker';
 
 }
 

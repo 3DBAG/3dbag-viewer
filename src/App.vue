@@ -42,7 +42,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
@@ -51,12 +51,11 @@ import AppMenu from '@/components/AppMenu.vue';
 import { useAppState } from '@/appState';
 import { resolveLocalizedText } from '@/utils/attributeStyles';
 
-const appState = useAppState();
+const { serviceNotice } = useAppState();
 const route = useRoute();
 const { t } = useI18n();
 
-const serviceNotice = computed( () => appState.serviceNotice );
-const serviceNoticeVisible = ref( Boolean( serviceNotice.value ) );
+const serviceNoticeVisible = ref( Boolean( serviceNotice ) );
 const serviceNoticeHeight = ref( 0 );
 const serviceNoticeEl = ref( null );
 let serviceNoticeObserver = null;
@@ -65,14 +64,14 @@ const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const currentRouteName = computed( () => route.name );
 
 const serviceNoticeTitle = computed( () => resolveLocalizedText(
-	serviceNotice.value?.title,
+	serviceNotice?.title,
 	currentLocale.value,
 	t( 'serviceNotice.title' )
 ) );
 
 const serviceNoticeBody = computed( () => {
 
-	const body = serviceNotice.value?.body;
+	const body = serviceNotice?.body;
 	if ( ! body ) return '';
 	const fallback = typeof body === 'string' ? body : Object.values( body )[ 0 ];
 	return resolveLocalizedText( body, currentLocale.value, fallback );
@@ -85,11 +84,7 @@ const appStyle = computed( () => ( {
 
 function updateServiceNoticeHeight() {
 
-	if ( serviceNoticeEl.value ) {
-
-		serviceNoticeHeight.value = serviceNoticeEl.value.offsetHeight;
-
-	}
+	if ( serviceNoticeEl.value ) serviceNoticeHeight.value = serviceNoticeEl.value.offsetHeight;
 
 }
 
@@ -97,24 +92,16 @@ function dismissServiceNotice() {
 
 	serviceNoticeVisible.value = false;
 	serviceNoticeHeight.value = 0;
-
-	if ( serviceNoticeObserver ) {
-
-		serviceNoticeObserver.disconnect();
-		serviceNoticeObserver = null;
-
-	}
+	serviceNoticeObserver?.disconnect();
+	serviceNoticeObserver = null;
 
 }
 
-onMounted( async () => {
+onMounted( () => {
 
-	await nextTick();
 	if ( ! serviceNoticeVisible.value ) return;
-
 	updateServiceNoticeHeight();
 	window.addEventListener( 'resize', updateServiceNoticeHeight );
-
 	if ( typeof ResizeObserver !== 'undefined' && serviceNoticeEl.value ) {
 
 		serviceNoticeObserver = new ResizeObserver( updateServiceNoticeHeight );
@@ -127,7 +114,7 @@ onMounted( async () => {
 onBeforeUnmount( () => {
 
 	window.removeEventListener( 'resize', updateServiceNoticeHeight );
-	if ( serviceNoticeObserver ) serviceNoticeObserver.disconnect();
+	serviceNoticeObserver?.disconnect();
 
 } );
 </script>

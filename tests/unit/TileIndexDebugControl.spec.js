@@ -12,7 +12,8 @@ it( 'attaches after the renderer pane appears and synchronizes picking mode', ()
 	};
 	const onChange = vi.fn();
 	const onColorsChange = vi.fn();
-	const control = new TileIndexDebugControl( viewer, onChange, onColorsChange );
+	const onAnimateChange = vi.fn();
+	const control = new TileIndexDebugControl( viewer, onChange, onColorsChange, onAnimateChange );
 	control.setState( true, true );
 	listeners.render();
 	const inputs = {};
@@ -38,11 +39,14 @@ it( 'attaches after the renderer pane appears and synchronizes picking mode', ()
 	};
 	viewer.pane = { addFolder: vi.fn( () => folder ) };
 	listeners.render();
-	expect( folder.addInput ).toHaveBeenCalledWith( { showTileIndex: true }, 'showTileIndex', { label: 'Tile index' } );
+	expect( folder.addInput ).toHaveBeenCalledWith( { showTileIndex: true, animateTileZoom: false }, 'showTileIndex', { label: 'Tile index' } );
+	expect( folder.addInput ).toHaveBeenCalledWith( { showTileIndex: true, animateTileZoom: false }, 'animateTileZoom', { label: 'Animate tile zoom' } );
 	expect( listeners.render ).toBeUndefined();
 	expect( folder.hidden ).toBe( false );
 	inputs.showTileIndex.change( false );
 	expect( onChange ).toHaveBeenCalledWith( false );
+	inputs.animateTileZoom.change( true );
+	expect( onAnimateChange ).toHaveBeenCalledWith( true );
 	inputs.boundaryColor.change( '#0000ff' );
 	inputs.highlightColor.change( '#ff0000' );
 	expect( onColorsChange ).toHaveBeenLastCalledWith( { boundaryColor: '#0000ff', highlightColor: '#ff0000' } );

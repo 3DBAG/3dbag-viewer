@@ -94,7 +94,7 @@
                 >
                   <span class="tile-summary-label">{{ t( 'tilenumber' ) }}</span>
                   <strong class="tile-summary-id">{{ selectedTile }}</strong>
-                  <span class="tile-summary-version">{{ appState.versionNumber }}</span>
+                  <span class="tile-summary-version">{{ versionNumber }}</span>
                 </div>
                 <ul class="tile-download-list">
                   <li
@@ -280,7 +280,7 @@
                             </a>
                           </span>
                         </td>
-                        <td><code>{{ appState.versionNumber }}</code></td>
+                        <td><code>{{ versionNumber }}</code></td>
                       </tr>
                     </tbody>
                   </table>
@@ -334,7 +334,7 @@
                           </span>
                         </td>
                         <td>{{ gpkgDump.filesize || '—' }}</td>
-                        <td><code>{{ appState.versionNumber }}</code></td>
+                        <td><code>{{ versionNumber }}</code></td>
                       </tr>
                     </tbody>
                   </table>
@@ -369,7 +369,7 @@
                           >{{ getUrlFileName( file.url ) }}</a>
                         </td>
                         <td>{{ t( file.descriptionKey ) }}</td>
-                        <td><code>{{ appState.versionNumber }}</code></td>
+                        <td><code>{{ versionNumber }}</code></td>
                       </tr>
                     </tbody>
                   </table>
@@ -554,15 +554,10 @@ const props = defineProps( {
 
 const emit = defineEmits( [ 'tab-change', 'close' ] );
 
-const appState = useAppState();
+const { menu, settings, versionData, versionNumber, versionsDataArchived } = useAppState();
 const route = useRoute();
 const { t } = useI18n();
 const config = appConfig;
-
-const menu = computed( () => appState.menu );
-const settings = computed( () => appState.settings );
-const versionData = computed( () => appState.versionData );
-const versionsDataArchived = computed( () => appState.versionsDataArchived );
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 
 const activeTab = ref( props.tab );
@@ -585,20 +580,20 @@ const tileFiles = computed( () => {
 	const [ x, y, z ] = props.selectedTile.split( '-' );
 	return props.tileFormats.map( ( { key, hashProperty } ) => ( {
 		format: key,
-		url: versionData.value[ key ].replaceAll( '{TID_X}', x ).replaceAll( '{TID_Y}', y ).replaceAll( '{TID_Z}', z ),
+		url: versionData[ key ].replaceAll( '{TID_X}', x ).replaceAll( '{TID_Y}', y ).replaceAll( '{TID_Z}', z ),
 		sha256: props.tileAttributes?.[ hashProperty ]
 	} ) );
 
 } );
 
-const gpkgDump = computed( () => getGpkgDump( versionData.value ) );
-const metadataUrl = computed( () => ( isDefinedUrl( versionData.value.metadata ) ? versionData.value.metadata : null ) );
-const auxiliaryFiles = computed( () => getAuxiliaryFiles( versionData.value ) );
-const webServiceRows = computed( () => getWebServiceRows( versionData.value ) );
-const archivedVersions = computed( () => getArchivedVersions( versionsDataArchived.value ) );
-const hasArchivedMetadata = computed( () => archivedVersions.value.some( entry => entry.metadata ) );
-const hasArchivedGpkgDump = computed( () => archivedVersions.value.some( entry => entry.gpkgDump ) );
-const hasArchivedTileIndex = computed( () => archivedVersions.value.some( entry => entry.tileIndex ) );
+const gpkgDump = getGpkgDump( versionData );
+const metadataUrl = isDefinedUrl( versionData.metadata ) ? versionData.metadata : null;
+const auxiliaryFiles = getAuxiliaryFiles( versionData );
+const webServiceRows = getWebServiceRows( versionData );
+const archivedVersions = getArchivedVersions( versionsDataArchived );
+const hasArchivedMetadata = archivedVersions.some( entry => entry.metadata );
+const hasArchivedGpkgDump = archivedVersions.some( entry => entry.gpkgDump );
+const hasArchivedTileIndex = archivedVersions.some( entry => entry.tileIndex );
 
 function onOpenChange( nextOpen ) {
 
@@ -682,7 +677,7 @@ async function copyHash( hash ) {
 
 function getCJLoupeUrl( file ) {
 
-	if ( ! settings.value.cjloupe || ! [ 'CityJSON', 'CityJSONL' ].includes( file.format ) ) return null;
+	if ( ! settings.cjloupe || ! [ 'CityJSON', 'CityJSONL' ].includes( file.format ) ) return null;
 	return `https://3dgi.github.io/CJLoupe/?cj=${ encodeURIComponent( file.url ) }`;
 
 }
@@ -693,7 +688,7 @@ async function toggleMetadataPreview() {
 	if ( ! showMetadataJSON.value || metadataJSON.value ) return;
 	try {
 
-		const response = await fetch( metadataUrl.value );
+		const response = await fetch( metadataUrl );
 		metadataJSON.value = await response.json();
 
 	} catch ( error ) {
