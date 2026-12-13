@@ -40,12 +40,86 @@ import { getSearchCamera as computeSearchCamera } from '@/utils/searchCamera';
 
 const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter( Boolean );
 
+let brtLabelsPromise = null;
+
+function getWhiteHalo( paint = {} ) {
+
+	const haloColor = paint[ 'text-halo-color' ];
+	const haloWidth = paint[ 'text-halo-width' ];
+	return {
+		'text-halo-color': Array.isArray( haloColor ) && haloColor.at( - 1 ) === 'transparent' ?
+			[ ...haloColor.slice( 0, - 1 ), '#ffffff' ] : '#ffffff',
+		'text-halo-width': Array.isArray( haloWidth ) && haloWidth.at( - 1 ) === 0 ?
+			[ ...haloWidth.slice( 0, - 1 ), 1.5 ] : 1.5,
+		'text-halo-blur': 0.5
+	};
+
+}
+
 class PaddedMapTilesViewer extends MapTilesViewer {
 
 	constructor( container, options ) {
 
 		super( container, options );
 		this.tileBuildingHighlight = new TileBuildingHighlight();
+
+	}
+
+	onStyleLoad() {
+
+		super.onStyleLoad();
+		if ( this.basemapPreset === 'standaard' ) {
+
+			for ( const layer of this.map.getStyle().layers ) {
+
+				if ( layer.type !== 'symbol' ) continue;
+				for ( const [ prop, value ] of Object.entries( getWhiteHalo( layer.paint ) ) ) {
+
+					this.map.setPaintProperty( layer.id, prop, value );
+
+				}
+
+			}
+
+		} else if ( this.basemapPreset === 'luchtfoto' ) {
+
+			this.addLuchtfotoLabels();
+
+		}
+
+	}
+
+	async addLuchtfotoLabels() {
+
+		const generation = this.basemapGeneration;
+		try {
+
+			brtLabelsPromise ??= fetch( appConfig.brtStyleUrl )
+				.then( res => res.json() )
+				.then( ( { glyphs, sources, layers } ) => ( {
+					glyphs,
+					sources,
+					layers: layers
+						.filter( layer => layer.type === 'symbol' )
+						.map( layer => ( { ...layer, paint: { ...layer.paint, ...getWhiteHalo( layer.paint ) } } ) )
+				} ) )
+				.catch( error => {
+
+					brtLabelsPromise = null;
+					throw error;
+
+				} );
+			const { glyphs, sources, layers } = await brtLabelsPromise;
+			if ( this.destroying || this.basemapPreset !== 'luchtfoto' || generation !== this.basemapGeneration ) return;
+			this.map.setGlyphs( glyphs );
+			for ( const [ id, source ] of Object.entries( sources ) ) this.map.addSource( id, source );
+			for ( const layer of layers ) this.map.addLayer( layer );
+
+		} catch ( error ) {
+
+			console.warn( 'Failed to load BRT luchtfoto labels.', error );
+
+		}
 
 	}
 
@@ -151,7 +225,7 @@ const props = defineProps( {
 	basemapPreset: {
 		type: String,
 		default: DEFAULT_BASEMAP,
-		validator: value => [ 'openfreemap', 'standaard', 'grijs', 'luchtfoto' ].includes( value )
+		validator: value => [ 'openfreemap', 'standaard', 'luchtfoto' ].includes( value )
 	},
 	colormap: {
 		type: Object,
@@ -308,8 +382,7 @@ onMounted( () => {
 		minTilesZoom: 13,
 		basemapPreset: props.basemapPreset,
 		basemapStyles: {
-			standaard: () => bgLayer( 'standaard' ),
-			grijs: () => bgLayer( 'grijs' ),
+			standaard: appConfig.brtStyleUrl,
 			luchtfoto: () => bgLayer( 'luchtfoto' ),
 			openfreemap: appConfig.mapStyleUrl
 		},

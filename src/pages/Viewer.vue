@@ -207,10 +207,6 @@ const basemaps = {
 		name: 'BRT Achtergrondkaart',
 		icon: 'map'
 	},
-	grijs: {
-		name: 'BRT Achtergrondkaart (Grijs)',
-		icon: 'map'
-	},
 	luchtfoto: {
 		name: 'Luchtfoto Actueel',
 		icon: 'map'

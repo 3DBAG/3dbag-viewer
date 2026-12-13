@@ -1,6 +1,6 @@
 import { getViewerSelection, getViewerQuery } from '@/utils/viewerRoute';
 
-const basemaps = { standaard: {}, grijs: {}, luchtfoto: {}, openfreemap: {} };
+const basemaps = { standaard: {}, luchtfoto: {}, openfreemap: {} };
 const lods = { lod22: {}, lod13: {} };
 const resolve = query => getViewerSelection( query, basemaps, lods, 'openfreemap' );
 
