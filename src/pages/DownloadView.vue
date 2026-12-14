@@ -531,7 +531,10 @@
                     :size="14"
                   />
                 </TabsTabIcon>
-                <span>{{ t( item.labelKey ) }}</span>
+                <span
+                  class="download-tab-label"
+                  :data-label="t( item.labelKey )"
+                >{{ t( item.labelKey ) }}</span>
               </TabsTab>
               <TabsIndicator class="download-tabs-indicator" />
             </TabsList>
@@ -797,6 +800,20 @@ function getCJLoupeUrl( file ) {
 .download-tab[data-selected] {
 	color: var(--ui-foreground);
 	font-weight: 600;
+}
+
+.download-tab-label {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.download-tab-label::after {
+	content: attr(data-label);
+	font-weight: 600;
+	height: 0;
+	visibility: hidden;
+	overflow: hidden;
 }
 
 .download-tabs-indicator {
@@ -1075,11 +1092,11 @@ function getCJLoupeUrl( file ) {
 .download-card-head {
 	display: flex;
 	flex-direction: column;
-	gap: 0.3rem;
+	gap: 0.45rem;
 }
 
 .download-section-head {
-	padding: 0.9rem 1.1rem;
+	padding: 1.25rem 1.5rem;
 	border-bottom: 1px solid var(--ui-border);
 	background: var(--ui-background);
 }
@@ -1102,7 +1119,7 @@ function getCJLoupeUrl( file ) {
 	margin: 0;
 	color: var(--ui-muted-foreground);
 	font-size: 0.82rem;
-	line-height: 1.45;
+	line-height: 1.55;
 }
 
 .service-list,
@@ -1115,15 +1132,15 @@ function getCJLoupeUrl( file ) {
 }
 
 .aux-file-list {
-	gap: 0.65rem;
+	gap: 0.9rem;
 }
 
 .service-item,
 .download-card {
 	display: flex;
 	flex-direction: column;
-	gap: 0.65rem;
-	padding: 0.95rem 1.1rem;
+	gap: 0.9rem;
+	padding: 1.35rem 1.5rem;
 	border-bottom: 1px solid var(--ui-border);
 	background: var(--surface-subtle);
 }
@@ -1134,8 +1151,8 @@ function getCJLoupeUrl( file ) {
 }
 
 .service-item {
-	gap: 0.4rem;
-	padding: 0.7rem 1.1rem;
+	gap: 0.55rem;
+	padding: 1.05rem 1.5rem;
 }
 
 .service-item-head,
@@ -1175,7 +1192,7 @@ function getCJLoupeUrl( file ) {
 .url-field-value {
 	flex: 1;
 	min-width: 0;
-	padding: 0.35rem 0.6rem;
+	padding: 0.48rem 0.75rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -1190,7 +1207,7 @@ function getCJLoupeUrl( file ) {
 	flex: none;
 	gap: 0.3rem;
 	height: auto;
-	padding: 0 0.65rem;
+	padding: 0 0.8rem;
 	border: 0;
 	border-left: 1px solid var(--ui-border);
 	background: var(--surface-subtle);
@@ -1208,7 +1225,7 @@ function getCJLoupeUrl( file ) {
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 2rem;
+	width: 2.2rem;
 	border-left: 1px solid var(--ui-border);
 	background: var(--surface-subtle);
 	color: var(--ui-muted-foreground);
@@ -1244,7 +1261,7 @@ function getCJLoupeUrl( file ) {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 0.65rem;
 }
 
 .dl-button-compact {
@@ -1321,8 +1338,8 @@ function getCJLoupeUrl( file ) {
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.75rem;
-	padding-top: 0.65rem;
+	gap: 0.9rem;
+	padding-top: 0.9rem;
 	border-top: 1px solid var(--ui-border);
 }
 
@@ -1365,7 +1382,7 @@ function getCJLoupeUrl( file ) {
 }
 
 .terms-card {
-	gap: 0.5rem;
+	gap: 0.75rem;
 }
 
 .terms-text {
