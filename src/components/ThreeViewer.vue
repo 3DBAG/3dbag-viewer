@@ -32,6 +32,7 @@ import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
 import { TileBuildingHighlight } from '@/map/TileBuildingHighlight';
 import { TileIndexDebugControl } from '@/map/TileIndexDebugControl';
+import { DEFAULT_TILE_INDEX_COLORS } from '@/map/TileIndexOccludedLayer';
 import { firstSymbolOrModel, TILE_INDEX_SELECTED_FILL_LAYER_ID, TileIndexOverlay } from '@/map/TileIndexOverlay';
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
@@ -39,6 +40,10 @@ import { normalizePandId } from '@/utils/pdokSearch';
 import { getSearchCamera as computeSearchCamera } from '@/utils/searchCamera';
 
 const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter( Boolean );
+const tileIndexColorsForBasemap = basemap => ( {
+	...DEFAULT_TILE_INDEX_COLORS,
+	boundaryColor: basemap === 'luchtfoto' ? '#ffffff' : DEFAULT_TILE_INDEX_COLORS.boundaryColor
+} );
 
 let brtLabelsPromise = null;
 
@@ -68,24 +73,7 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 	onStyleLoad() {
 
 		super.onStyleLoad();
-		if ( this.basemapPreset === 'standaard' ) {
-
-			for ( const layer of this.map.getStyle().layers ) {
-
-				if ( layer.type !== 'symbol' ) continue;
-				for ( const [ prop, value ] of Object.entries( getWhiteHalo( layer.paint ) ) ) {
-
-					this.map.setPaintProperty( layer.id, prop, value );
-
-				}
-
-			}
-
-		} else if ( this.basemapPreset === 'luchtfoto' ) {
-
-			this.addLuchtfotoLabels();
-
-		}
+		if ( this.basemapPreset === 'luchtfoto' ) this.addLuchtfotoLabels();
 
 	}
 
@@ -225,7 +213,7 @@ const props = defineProps( {
 	basemapPreset: {
 		type: String,
 		default: DEFAULT_BASEMAP,
-		validator: value => [ 'openfreemap', 'standaard', 'luchtfoto' ].includes( value )
+		validator: value => [ 'openfreemap', 'luchtfoto' ].includes( value )
 	},
 	colormap: {
 		type: Object,
@@ -336,6 +324,9 @@ watch( () => props.tilesUrl, value => {
 
 watch( () => props.basemapPreset, value => {
 
+	const colors = tileIndexColorsForBasemap( value );
+	tileIndexOverlay?.setColors( colors );
+	tileIndexDebugControl?.setColors( colors );
 	viewer?.setBasemapPreset( value );
 
 } );
@@ -382,7 +373,6 @@ onMounted( () => {
 		minTilesZoom: 13,
 		basemapPreset: props.basemapPreset,
 		basemapStyles: {
-			standaard: appConfig.brtStyleUrl,
 			luchtfoto: () => bgLayer( 'luchtfoto' ),
 			openfreemap: appConfig.mapStyleUrl
 		},
@@ -418,6 +408,9 @@ onMounted( () => {
 		);
 
 	}
+	const initialTileColors = tileIndexColorsForBasemap( props.basemapPreset );
+	tileIndexOverlay.setColors( initialTileColors );
+	tileIndexDebugControl?.setColors( initialTileColors );
 	setTileIndexMode( props.tileIndexEnabled );
 	viewer.on( 'tiles-error', error => tilesError.value = error );
 	viewer.on( 'object-picked', value => {

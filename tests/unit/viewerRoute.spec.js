@@ -1,6 +1,6 @@
 import { getViewerSelection, getViewerQuery } from '@/utils/viewerRoute';
 
-const basemaps = { standaard: {}, luchtfoto: {}, openfreemap: {} };
+const basemaps = { openfreemap: {}, luchtfoto: {} };
 const lods = { lod22: {}, lod13: {} };
 const resolve = query => getViewerSelection( query, basemaps, lods, 'openfreemap' );
 
@@ -45,8 +45,8 @@ describe( 'viewer URL selections', () => {
 
 	it( 'omits LoD when the manifest has no supported tileset', () => {
 
-		const selection = getViewerSelection( { lod: 'lod13' }, basemaps, {}, 'standaard' );
-		expect( getViewerQuery( { lod: 'lod13' }, selection ) ).toEqual( { basemap: 'standaard' } );
+		const selection = getViewerSelection( { lod: 'lod13' }, basemaps, {}, 'luchtfoto' );
+		expect( getViewerQuery( { lod: 'lod13' }, selection ) ).toEqual( { basemap: 'luchtfoto' } );
 
 	} );
 

@@ -29,6 +29,8 @@
 	--surface-elevated: #ffffff;
 	--surface-subtle: #f8fafc;
 	--success: #15803d;
+	--highlight: #ffc107;
+	--highlight-hover: #eab308;
 }
 
 *,

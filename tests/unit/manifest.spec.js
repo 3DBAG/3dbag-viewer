@@ -68,7 +68,7 @@ describe( 'manifest configuration', () => {
 
 	it( 'accepts supported default basemaps and falls back for invalid configuration', () => {
 
-		for ( const defaultBasemap of [ 'standaard', 'luchtfoto', 'openfreemap' ] ) {
+		for ( const defaultBasemap of [ 'openfreemap', 'luchtfoto' ] ) {
 
 			expect( normalizeSettings( { settings: { defaultBasemap } } ).defaultBasemap ).toBe( defaultBasemap );
 

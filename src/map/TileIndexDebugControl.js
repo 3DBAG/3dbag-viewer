@@ -10,6 +10,7 @@ export class TileIndexDebugControl {
 		this.available = false;
 		this.folder = null;
 		this.input = null;
+		this.colorInputs = [];
 		// vimoc creates its pane when the custom map layer is added.
 		this.attach = () => {
 
@@ -19,13 +20,21 @@ export class TileIndexDebugControl {
 			this.input = this.folder.addInput( this.state, 'showTileIndex', { label: 'Tile index' } )
 				.on( 'change', onChange );
 			const updateColors = () => onColorsChange( this.colors );
-			this.folder.addInput( this.colors, 'boundaryColor', { label: 'Tile boundary' } ).on( 'change', updateColors );
-			this.folder.addInput( this.colors, 'highlightColor', { label: 'Tile highlight' } ).on( 'change', updateColors );
+			this.colorInputs = [
+				this.folder.addInput( this.colors, 'boundaryColor', { label: 'Tile boundary' } ).on( 'change', updateColors ),
+				this.folder.addInput( this.colors, 'highlightColor', { label: 'Tile highlight' } ).on( 'change', updateColors )
+			];
 			viewer.map.off( 'render', this.attach );
 
 		};
 		viewer.map.on( 'render', this.attach );
 		this.attach();
+
+	}
+	setColors( colors ) {
+
+		Object.assign( this.colors, colors );
+		this.colorInputs.forEach( input => input.refresh() );
 
 	}
 	setState( enabled, available ) {

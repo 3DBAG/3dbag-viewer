@@ -203,17 +203,13 @@ const visibleAttributes = getVisibleAttributes( versionData );
 const colormapConfig = getColormapConfig( versionData );
 
 const basemaps = {
-	standaard: {
-		name: 'BRT Achtergrondkaart',
+	openfreemap: {
+		name: 'OpenFreeMap',
 		icon: 'map'
 	},
 	luchtfoto: {
 		name: 'Luchtfoto Actueel',
 		icon: 'camera'
-	},
-	openfreemap: {
-		name: 'OpenFreeMap',
-		icon: 'map'
 	}
 };
 
@@ -623,7 +619,7 @@ onBeforeUnmount( () => {
 	position: absolute;
 	z-index: 3;
 	left: 0.5rem;
-	bottom: var(--attribution-clearance, 3rem);
+	bottom: 0.5rem;
 	margin: 0;
 }
 
@@ -645,10 +641,10 @@ onBeforeUnmount( () => {
 
 .viewer-notice {
 	position: absolute;
-	z-index: 2;
+	z-index: 3;
 	left: 0;
 	right: 0;
-	bottom: 2.25rem;
+	bottom: 0.5rem;
 	display: inline-flex;
 	align-items: center;
 	gap: 0.5rem;

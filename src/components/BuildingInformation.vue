@@ -227,14 +227,16 @@ onMounted( () => {
 }
 
 .building-info-trigger {
-	border-color: var(--ui-foreground);
-	background: var(--ui-primary);
-	color: var(--ui-primary-foreground);
+	border-color: var(--highlight);
+	background: var(--highlight);
+	color: var(--ui-foreground);
+	font-weight: 600;
 	padding-inline: 0.7rem;
 }
 
 .building-info-trigger:hover:not([data-disabled]) {
-	background: #1e293b;
+	background: var(--highlight-hover);
+	border-color: var(--highlight-hover);
 }
 
 .building-metric {
@@ -245,7 +247,7 @@ onMounted( () => {
 	padding-inline: 0.65rem;
 	background: var(--ui-background);
 	color: var(--ui-foreground);
-	border: 1px solid var(--ui-input);
+	border: 1px solid var(--highlight);
 	border-left: 0;
 	font-size: 0.8125rem;
 	font-variant-numeric: tabular-nums;

@@ -1,5 +1,5 @@
 export const TILE_INDEX_OCCLUDED_LAYER_ID = '3dbag-tile-index-occluded';
-export const DEFAULT_TILE_INDEX_COLORS = { boundaryColor: '#6a94bf', highlightColor: '#224d7c' };
+export const DEFAULT_TILE_INDEX_COLORS = { boundaryColor: '#13286c', highlightColor: '#ffce00' };
 
 const EARTH_CIRCUMFERENCE = 2 * Math.PI * 6371008.8;
 const OCCLUDED_LINE_OPACITY = 0.18;

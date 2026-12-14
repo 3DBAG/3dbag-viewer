@@ -55,7 +55,7 @@ export function normalizeSettings( manifest ) {
 	const { cjloupe, defaultBasemap } = asRecord( manifest?.settings );
 	return {
 		cjloupe: cjloupe === true,
-		defaultBasemap: [ 'standaard', 'luchtfoto', 'openfreemap' ].includes( defaultBasemap ) ?
+		defaultBasemap: [ 'openfreemap', 'luchtfoto' ].includes( defaultBasemap ) ?
 			defaultBasemap : DEFAULT_BASEMAP
 	};
 

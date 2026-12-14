@@ -998,15 +998,15 @@ onBeforeUnmount( () => {
 .dl-group {
 	display: inline-flex;
 	align-items: stretch;
-	border: 1px solid var(--ui-primary);
+	border: 1px solid var(--highlight);
 }
 
 .dl-button,
 .dl-addon {
 	display: inline-flex;
 	align-items: center;
-	color: var(--ui-primary-foreground);
-	background: var(--ui-primary);
+	color: var(--ui-foreground);
+	background: var(--highlight);
 	text-decoration: none;
 	transition: background-color 120ms ease;
 }
@@ -1020,14 +1020,14 @@ onBeforeUnmount( () => {
 .dl-addon {
 	justify-content: center;
 	width: 2.1rem;
-	color: rgb(255 255 255 / 0.8);
-	border-left: 1px solid rgb(255 255 255 / 0.18);
+	color: rgb(15 23 42 / 0.78);
+	border-left: 1px solid rgb(15 23 42 / 0.16);
 }
 
 .dl-button:hover,
 .dl-addon:hover {
-	color: #ffffff;
-	background: #1e293b;
+	color: var(--ui-foreground);
+	background: var(--highlight-hover);
 }
 
 .dl-button:focus-visible,
@@ -1053,7 +1053,7 @@ onBeforeUnmount( () => {
 }
 
 .dl-button-ext {
-	color: rgb(255 255 255 / 0.72);
+	color: rgb(15 23 42 / 0.72);
 	font-family: var(--ui-font-mono);
 	font-size: 0.68rem;
 }
