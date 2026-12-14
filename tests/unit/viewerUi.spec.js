@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/vue/agent';
 import { settle } from '@ui-sdk/core/testing';
 import App from '@/App.vue';
+import AppMenu from '@/components/AppMenu.vue';
 import BuildingInformation from '@/components/BuildingInformation.vue';
 import SearchBar from '@/components/SearchBar.vue';
 import { APP_STATE_KEY, createAppState } from '@/appState';
@@ -271,6 +272,55 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 			expect( screen.getByRole( 'dialog', { name: 'Download data' } ) ).toBeTruthy();
 
 		} );
+
+	} );
+
+} );
+
+describe( 'AppMenu', () => {
+
+	it( 'navigates menu items with arrow keys, Home, End, and closes on Escape', async () => {
+
+		const user = userEvent.setup();
+		const i18n = createAppI18n( 'en' );
+		const router = createAppRouter( { history: createMemoryHistory(), i18n } );
+		await router.push( '/en/viewer' );
+		await router.isReady();
+
+		render( AppMenu, {
+			global: {
+				plugins: [ router, i18n ],
+				provide: {
+					[ APP_STATE_KEY ]: createAppState( testManifest )
+				}
+			}
+		} );
+
+		const trigger = screen.getByRole( 'button', { name: '3DBAG' } );
+		trigger.focus();
+		await user.keyboard( '{ArrowDown}' );
+
+		const webservices = await screen.findByRole( 'link', { name: 'Webservices' } );
+		const about = screen.getByRole( 'button', { name: 'About 3DBAG' } );
+		await waitFor( () => expect( document.activeElement ).toBe( webservices ) );
+
+		await user.keyboard( '{ArrowDown}' );
+		expect( document.activeElement ).toBe( screen.getByRole( 'link', { name: 'Dashboard' } ) );
+
+		await user.keyboard( '{End}' );
+		expect( document.activeElement ).toBe( about );
+
+		await user.keyboard( '{ArrowDown}' );
+		expect( document.activeElement ).toBe( webservices );
+
+		await user.keyboard( '{ArrowUp}' );
+		expect( document.activeElement ).toBe( about );
+
+		await user.keyboard( '{Home}' );
+		expect( document.activeElement ).toBe( webservices );
+
+		await user.keyboard( '{Escape}' );
+		await waitFor( () => expect( document.activeElement ).toBe( trigger ) );
 
 	} );
 

@@ -79,7 +79,7 @@
     "sections": "Download sections",
     "tiles": "Tiles",
     "webservices": "Webservices",
-    "other": "Other",
+    "other": "Full dataset",
     "terms": "Terms of use",
     "termsAttribution": "{product} by the {group} and {threeDgi} is licensed under {license}.",
     "termsResearchGroup": "3D geoinformation research group",
@@ -117,6 +117,7 @@
     "restored": "in PostgreSQL",
     "sha256inwfs": "See tile index",
     "gpkg_dump": "GPKG dump",
+    "gpkg_dump_title": "National GPKG",
     "tile_index": "Tile index",
     "archived_title": "Previous versions",
     "tile_index_par": "Download the complete tile index directly in the FlatGeoBuf format. This contains the download links for each tile."

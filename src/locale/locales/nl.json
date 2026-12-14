@@ -87,7 +87,7 @@
     "sections": "Downloadsecties",
     "tiles": "Tegels",
     "webservices": "Webservices",
-    "other": "Overig",
+    "other": "Hele dataset",
     "terms": "Gebruikersvoorwaarden",
     "termsAttribution": "{product} door de {group} en {threeDgi} is gelicentieerd onder {license}.",
     "termsResearchGroup": "3D geoinformation-onderzoeksgroep",
@@ -125,6 +125,7 @@
     "restored": "in PostgreSQL",
     "sha256inwfs": "Zie tegel index",
     "gpkg_dump": "GPKG dump",
+    "gpkg_dump_title": "Landelijke GPKG",
     "tile_index": "Tegel index",
     "archived_title": "Vorige versies",
     "tile_index_par": "Download de complete tegel index in het FlatGeoBuf formaat. Deze bevat voor iedere tegel de downloadlinks."

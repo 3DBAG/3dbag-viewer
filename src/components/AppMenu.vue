@@ -1,7 +1,10 @@
 <template>
   <div class="app-menu">
     <Popover v-model:open="open">
-      <PopoverTrigger class="app-menu-trigger">
+      <PopoverTrigger
+        class="app-menu-trigger"
+        @keydown="onTriggerKeyDown"
+      >
         <AppIcon
           :name="open ? 'close' : 'menu'"
           :size="15"
@@ -13,12 +16,15 @@
         side="bottom"
         align="start"
         :side-offset="6"
+        :initial-focus="resolveInitialFocus"
+        @keydown="onPopupKeyDown"
       >
         <PopoverTitle class="sr-only">
           {{ t( 'nav.menu' ) }}
         </PopoverTitle>
 
         <nav
+          ref="navRef"
           class="app-menu-nav"
           :aria-label="t( 'nav.menu' )"
         >
@@ -34,6 +40,25 @@
                   :size="15"
                 />
                 <span>{{ t( 'nav.3dmap' ) }}</span>
+              </RouterLink>
+            </li>
+            <li v-if="hasWebservices">
+              <RouterLink
+                :to="{
+                  name: 'Viewer',
+                  params: { locale: currentLocale },
+                  query: { ...( currentRouteName === 'Viewer' ? route.query : {} ), download: 'webservices' }
+                }"
+                active-class=""
+                class="app-menu-link"
+                :class="{ 'is-active': currentRouteName === 'Viewer' && route.query.download === 'webservices' }"
+                @click="open = false"
+              >
+                <AppIcon
+                  name="web"
+                  :size="15"
+                />
+                <span>{{ t( 'download.webservices' ) }}</span>
               </RouterLink>
             </li>
             <li v-if="menu.dashboard">
@@ -280,6 +305,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
 import { saveStoredLocale } from '@/locale/i18n';
+import { getWebServiceRows } from '@/utils/manifest';
 
 const { menu, versionData, versionNumber } = useAppState();
 const route = useRoute();
@@ -288,7 +314,10 @@ const { t, availableLocales } = useI18n();
 
 const open = ref( false );
 const aboutOpen = ref( false );
+const navRef = ref( null );
+let focusFirstOnOpen = false;
 const releaseType = versionData[ 'release-type' ];
+const hasWebservices = getWebServiceRows( versionData ).length > 0;
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const currentRouteName = computed( () => route.name );
 
@@ -306,6 +335,39 @@ watch( () => route.name, () => {
 	open.value = false;
 
 } );
+
+function resolveInitialFocus() {
+
+	if ( ! focusFirstOnOpen ) return null;
+	focusFirstOnOpen = false;
+	return navRef.value?.querySelector( '.app-menu-link' ) ?? null;
+
+}
+
+function onTriggerKeyDown( event ) {
+
+	if ( event.key !== 'ArrowDown' || open.value ) return;
+	event.preventDefault();
+	focusFirstOnOpen = true;
+	open.value = true;
+
+}
+
+function onPopupKeyDown( event ) {
+
+	if ( ! [ 'ArrowDown', 'ArrowUp', 'Home', 'End' ].includes( event.key ) ) return;
+	const items = [ ...( navRef.value?.querySelectorAll( '.app-menu-link' ) || [] ) ];
+	if ( ! items.length ) return;
+	const index = items.indexOf( document.activeElement );
+	if ( index === - 1 && document.activeElement !== event.currentTarget ) return;
+	event.preventDefault();
+	const nextIndex = event.key === 'Home' ? 0 :
+		event.key === 'End' ? items.length - 1 :
+			event.key === 'ArrowDown' ? ( index + 1 ) % items.length :
+				( index <= 0 ? items.length - 1 : index - 1 );
+	items[ nextIndex ].focus();
+
+}
 
 function onLocaleChange( nextLocale ) {
 

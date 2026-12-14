@@ -638,6 +638,17 @@ const webServiceRows = getWebServiceRows( versionData );
 const archivedVersions = getArchivedVersions( versionsDataArchived );
 
 const datasetCards = computed( () => [
+	gpkgDump && {
+		key: 'gpkg-dump',
+		id: 'downloads-gpkg-dump',
+		title: t( 'download.gpkg_dump_title' ),
+		description: t( 'download.gpgkdumppar' ),
+		format: 'GPKG',
+		pills: [ 'GPKG', ...( gpkgDump.filesize ? [ gpkgDump.filesize ] : [] ) ],
+		url: gpkgDump.url,
+		sha256: gpkgDump.sha256,
+		docsPath: '/delivery/gpkg'
+	},
 	props.tileIndexUrl && {
 		key: 'tile-index',
 		title: t( 'download.tile_index' ),
@@ -646,17 +657,6 @@ const datasetCards = computed( () => [
 		pills: [ 'FlatGeoBuf' ],
 		url: props.tileIndexUrl,
 		docsPath: '/delivery/fgb'
-	},
-	gpkgDump && {
-		key: 'gpkg-dump',
-		id: 'downloads-gpkg-dump',
-		title: 'GPKG data dump',
-		description: t( 'download.gpgkdumppar' ),
-		format: 'GPKG',
-		pills: [ 'GPKG', ...( gpkgDump.filesize ? [ gpkgDump.filesize ] : [] ) ],
-		url: gpkgDump.url,
-		sha256: gpkgDump.sha256,
-		docsPath: '/delivery/gpkg'
 	}
 ].filter( Boolean ) );
 
