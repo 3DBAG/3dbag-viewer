@@ -117,7 +117,7 @@
                       </a>
                       <a
                         v-if="menu.documentation"
-                        :href="config.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
+                        :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
                         class="dl-addon"
                         target="_blank"
                         rel="noopener noreferrer"
@@ -130,21 +130,19 @@
                         />
                       </a>
                     </div>
-                    <Button
+                    <CopyButton
                       v-if="file.sha256"
                       class="dl-hash"
-                      :class="{ 'is-copied': copiedHash === file.sha256 }"
+                      :value="file.sha256"
+                      :icon-size="12"
                       :title="file.sha256"
                       :aria-label="t( 'download.copySha' ) + ' ' + file.format"
-                      @click="copyHash( file.sha256 )"
                     >
-                      <span class="dl-hash-label">SHA-256</span>
-                      <code>{{ copiedHash === file.sha256 ? t( 'download.copied' ) : shortHash( file.sha256 ) }}</code>
-                      <AppIcon
-                        :name="copiedHash === file.sha256 ? 'check' : 'content-copy'"
-                        :size="12"
-                      />
-                    </Button>
+                      <template #default="{ copied }">
+                        <span class="dl-hash-label">SHA-256</span>
+                        <code>{{ copied ? t( 'download.copied' ) : shortHash( file.sha256 ) }}</code>
+                      </template>
+                    </CopyButton>
                     <span
                       v-else
                       class="dl-hash is-unavailable"
@@ -154,10 +152,6 @@
                     </span>
                   </li>
                 </ul>
-                <span
-                  class="sr-only"
-                  aria-live="polite"
-                >{{ copiedHash ? t( 'download.copied' ) : '' }}</span>
               </div>
 
               <p
@@ -171,239 +165,229 @@
 
           <TabsPanel
             value="webservices"
-            class="download-panel"
+            class="download-panel download-panel-flush"
           >
-            <div class="prose download-prose">
-              <h3 id="webservices">
-                {{ t( 'download.webservices' ) }}
-              </h3>
-              <p v-if="!webServiceRows.length">
-                {{ t( 'download.webservicesUnavailable' ) }}
-              </p>
-              <p v-if="webServiceRows.length">
-                {{ t( 'download.webservicespar' ) }}
-              </p>
-
-              <div
-                v-if="webServiceRows.length"
-                class="data-table-wrap"
-              >
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Type</th>
-                      <th>URL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      v-for="source in webServiceRows"
-                      :key="source.key"
-                    >
-                      <td>
-                        <span class="cell-with-help">
-                          <span>{{ source.label }}</span>
-                          <a
-                            v-if="menu.documentation"
-                            :href="config.docsUrl + '/' + currentLocale + source.docsPath"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            :aria-label="t( 'download.documentation' ) + ' ' + source.label"
-                          >
-                            <AppIcon
-                              name="help-circle"
-                              :size="14"
-                            />
-                          </a>
-                        </span>
-                      </td>
-                      <td>
-                        <a :href="source.href">{{ source.href }}</a>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+            <div class="download-section">
+              <div class="download-section-head">
+                <h3 id="webservices">
+                  {{ t( 'download.webservices' ) }}
+                </h3>
+                <p class="download-section-desc">
+                  {{ webServiceRows.length ? t( 'download.webservicespar' ) : t( 'download.webservicesUnavailable' ) }}
+                </p>
               </div>
+
+              <ul
+                v-if="webServiceRows.length"
+                class="service-list"
+              >
+                <li
+                  v-for="source in webServiceRows"
+                  :key="source.key"
+                  class="service-item"
+                >
+                  <div class="service-item-head">
+                    <span class="service-item-label">{{ source.label }}</span>
+                    <a
+                      v-if="menu.documentation"
+                      class="doc-icon-link"
+                      :href="appConfig.docsUrl + '/' + currentLocale + source.docsPath"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      :title="t( 'download.documentation' ) + ' ' + source.label"
+                      :aria-label="t( 'download.documentation' ) + ' ' + source.label"
+                    >
+                      <AppIcon
+                        name="book-open-variant"
+                        :size="14"
+                      />
+                    </a>
+                  </div>
+                  <div class="url-field">
+                    <code
+                      class="url-field-value"
+                      :title="source.href"
+                    >{{ source.href }}</code>
+                    <CopyButton
+                      class="url-field-btn"
+                      :value="source.href"
+                      :label="t( 'download.copy' )"
+                      :aria-label="t( 'download.copyUrl' ) + ' ' + source.label"
+                    />
+                    <a
+                      class="url-field-open"
+                      :href="source.href"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      :title="t( 'download.openUrl' )"
+                      :aria-label="t( 'download.openUrl' ) + ' ' + source.label"
+                    >
+                      <AppIcon
+                        name="open-in-new"
+                        :size="13"
+                      />
+                    </a>
+                  </div>
+                </li>
+              </ul>
             </div>
           </TabsPanel>
 
           <TabsPanel
             value="other"
-            class="download-panel"
+            class="download-panel download-panel-flush"
           >
-            <div class="prose download-prose">
-              <template v-if="tileIndexUrl">
-                <h3>{{ t( 'download.tile_index' ) }}</h3>
-                <p>{{ t( 'download.tile_index_par' ) }}</p>
-                <div class="data-table-wrap">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>{{ t( 'download.file' ) }}</th>
-                        <th>{{ t( 'download.format' ) }}</th>
-                        <th>{{ t( 'download.version' ) }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>
-                          <a
-                            :href="tileIndexUrl"
-                            download
-                          >{{ tileIndexUrl }}</a>
-                        </td>
-                        <td>
-                          <span class="cell-with-help">
-                            <span>FlatGeoBuf</span>
-                            <a
-                              v-if="menu.documentation"
-                              :href="config.docsUrl + '/' + currentLocale + '/delivery/fgb'"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              :aria-label="t( 'download.documentation' ) + ' FlatGeoBuf'"
-                            >
-                              <AppIcon
-                                name="help-circle"
-                                :size="14"
-                              />
-                            </a>
-                          </span>
-                        </td>
-                        <td><code>{{ versionNumber }}</code></td>
-                      </tr>
-                    </tbody>
-                  </table>
+            <div class="download-cards">
+              <section
+                v-for="card in datasetCards"
+                :key="card.key"
+                class="download-card"
+              >
+                <div class="download-card-head">
+                  <div class="download-card-title-row">
+                    <h3 :id="card.id">
+                      {{ card.title }}
+                    </h3>
+                    <span
+                      v-for="pill in card.pills"
+                      :key="pill"
+                      class="meta-pill"
+                    >{{ pill }}</span>
+                    <span class="meta-pill meta-pill-mono">{{ versionNumber }}</span>
+                  </div>
+                  <p class="download-section-desc">
+                    {{ card.description }}
+                  </p>
                 </div>
-              </template>
-
-              <hr v-if="tileIndexUrl && gpkgDump">
-
-              <template v-if="gpkgDump">
-                <h3 id="downloads-gpkg-dump">
-                  GPKG data dump
-                </h3>
-                <p>{{ t( 'download.gpgkdumppar' ) }}</p>
-                <div class="data-table-wrap">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>{{ t( 'download.file' ) }}</th>
-                        <th>SHA-256</th>
-                        <th>{{ t( 'download.format' ) }}</th>
-                        <th>{{ t( 'download.size' ) }}</th>
-                        <th>{{ t( 'download.version' ) }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>
-                          <a
-                            :href="gpkgDump.url"
-                            download
-                          >{{ getUrlFileName( gpkgDump.url ) }}</a>
-                        </td>
-                        <td>
-                          <code>{{ gpkgDump.sha256 || '—' }}</code>
-                        </td>
-                        <td>
-                          <span class="cell-with-help">
-                            <span>GPKG</span>
-                            <a
-                              v-if="menu.documentation"
-                              :href="config.docsUrl + '/' + currentLocale + '/delivery/gpkg'"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              :aria-label="t( 'download.documentation' ) + ' GPKG'"
-                            >
-                              <AppIcon
-                                name="help-circle"
-                                :size="14"
-                              />
-                            </a>
-                          </span>
-                        </td>
-                        <td>{{ gpkgDump.filesize || '—' }}</td>
-                        <td><code>{{ versionNumber }}</code></td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div class="download-card-actions">
+                  <div class="dl-group">
+                    <a
+                      :href="card.url"
+                      class="dl-button dl-button-compact"
+                      :title="getUrlFileName( card.url )"
+                      download
+                    >
+                      <AppIcon
+                        class="dl-button-icon"
+                        name="download"
+                        :size="15"
+                      />
+                      <span class="dl-button-text">
+                        <span class="dl-button-format">{{ t( 'download.downloadFile' ) }}</span>
+                        <span class="dl-button-ext">{{ getUrlFileName( card.url ) }}</span>
+                      </span>
+                    </a>
+                    <a
+                      v-if="menu.documentation"
+                      :href="appConfig.docsUrl + '/' + currentLocale + card.docsPath"
+                      class="dl-addon"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      :title="t( 'download.documentation' ) + ' ' + card.format"
+                      :aria-label="t( 'download.documentation' ) + ' ' + card.format"
+                    >
+                      <AppIcon
+                        name="book-open-variant"
+                        :size="14"
+                      />
+                    </a>
+                  </div>
+                  <CopyButton
+                    v-if="card.sha256"
+                    class="copy-pill"
+                    :value="card.sha256"
+                    :title="card.sha256"
+                    :aria-label="t( 'download.copySha' ) + ' ' + card.format"
+                  >
+                    <template #default="{ copied }">
+                      <span class="dl-hash-label">SHA-256</span>
+                      <code>{{ copied ? t( 'download.copied' ) : shortHash( card.sha256 ) }}</code>
+                    </template>
+                  </CopyButton>
+                  <CopyButton
+                    class="copy-pill"
+                    :value="card.url"
+                    :label="t( 'download.copyUrl' )"
+                    :title="card.url"
+                    :aria-label="t( 'download.copyUrl' ) + ' ' + card.title"
+                  />
                 </div>
-              </template>
+              </section>
 
-              <template v-if="auxiliaryFiles.length">
-                <h3 id="metadata">
-                  Metadata
-                </h3>
-                <p>{{ t( 'download.metadatapar' ) }}</p>
-                <div class="data-table-wrap">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>{{ t( 'download.format' ) }}</th>
-                        <th>{{ t( 'download.file' ) }}</th>
-                        <th>{{ t( 'download.description' ) }}</th>
-                        <th>{{ t( 'download.version' ) }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr
-                        v-for="file in auxiliaryFiles"
-                        :key="file.key"
+              <section
+                v-if="auxiliaryFiles.length"
+                class="download-card"
+              >
+                <div class="download-card-head">
+                  <div class="download-card-title-row">
+                    <h3 id="metadata">
+                      Metadata
+                    </h3>
+                    <span class="meta-pill meta-pill-mono">{{ versionNumber }}</span>
+                  </div>
+                  <p class="download-section-desc">
+                    {{ t( 'download.metadatapar' ) }}
+                  </p>
+                </div>
+                <ul class="aux-file-list">
+                  <li
+                    v-for="file in auxiliaryFiles"
+                    :key="file.key"
+                    class="aux-file-item"
+                  >
+                    <div class="aux-file-info">
+                      <div class="aux-file-head">
+                        <strong class="aux-file-name">{{ getUrlFileName( file.url ) }}</strong>
+                        <span class="meta-pill">{{ file.format }}</span>
+                      </div>
+                      <p class="download-section-desc">
+                        {{ t( file.descriptionKey ) }}
+                      </p>
+                    </div>
+                    <div class="aux-file-actions">
+                      <a
+                        :href="file.url"
+                        class="dl-btn-sm"
+                        :title="getUrlFileName( file.url )"
+                        download
                       >
-                        <td><code>{{ file.format }}</code></td>
-                        <td>
-                          <a
-                            :href="file.url"
-                            download
-                          >{{ getUrlFileName( file.url ) }}</a>
-                        </td>
-                        <td>{{ t( file.descriptionKey ) }}</td>
-                        <td><code>{{ versionNumber }}</code></td>
-                      </tr>
-                    </tbody>
-                  </table>
+                        <AppIcon
+                          name="download"
+                          :size="13"
+                        />
+                        <span>{{ t( 'download.downloadFile' ) }}</span>
+                      </a>
+                      <CopyButton
+                        class="copy-pill copy-pill-sm"
+                        :value="file.url"
+                        :label="t( 'download.copyUrl' )"
+                        :title="file.url"
+                        :aria-label="t( 'download.copyUrl' ) + ' ' + getUrlFileName( file.url )"
+                      />
+                    </div>
+                  </li>
+                </ul>
+              </section>
+
+              <section
+                v-if="archivedVersions.length"
+                class="download-card"
+              >
+                <div class="download-card-head">
+                  <h3 id="downloads-versions-dump">
+                    {{ t( 'download.archived_title' ) }}
+                  </h3>
                 </div>
-              </template>
-
-              <Button
-                v-if="metadataUrl"
-                class="metadata-preview-button"
-                :aria-expanded="String( showMetadataJSON )"
-                @click="toggleMetadataPreview"
-              >
-                <AppIcon
-                  name="magnify"
-                  :size="14"
-                />
-                <span>{{ t( 'download.previewMetadata' ) }}</span>
-              </Button>
-              <div
-                v-if="showMetadataJSON && metadataJSON"
-                class="metadata-preview"
-              >
-                <VueJsonPretty
-                  :data="metadataJSON"
-                  :show-length="true"
-                />
-              </div>
-
-              <template v-if="archivedVersions.length">
-                <h3 id="downloads-versions-dump">
-                  {{ t( 'download.archived_title' ) }}
-                </h3>
                 <div class="data-table-wrap">
-                  <table class="data-table">
+                  <table class="data-table archived-table">
                     <thead>
                       <tr>
                         <th>{{ t( 'download.version' ) }}</th>
-                        <th v-if="hasArchivedMetadata">
-                          Metadata
-                        </th>
-                        <th v-if="hasArchivedGpkgDump">
-                          {{ t( 'download.gpkg_dump' ) }}
-                        </th>
-                        <th v-if="hasArchivedTileIndex">
-                          {{ t( 'download.tile_index' ) }}
+                        <th
+                          v-for="col in archivedColumns"
+                          :key="col.key"
+                        >
+                          {{ col.heading }}
                         </th>
                       </tr>
                     </thead>
@@ -413,104 +397,120 @@
                         :key="entry.version"
                       >
                         <td><code>{{ entry.version }}</code></td>
-                        <td v-if="hasArchivedMetadata">
-                          <a
-                            v-if="entry.metadata"
-                            :href="entry.metadata"
-                            download
-                          >{{ getUrlFileName( entry.metadata ) }}</a>
-                          <span v-else>—</span>
-                        </td>
-                        <td v-if="hasArchivedGpkgDump">
-                          <a
-                            v-if="entry.gpkgDump"
-                            :href="entry.gpkgDump.url"
-                            download
-                          >{{ getUrlFileName( entry.gpkgDump.url ) }}</a>
-                          <template v-if="entry.gpkgDump">
-                            (<a :href="entry.gpkgDump.url + '.sha256.txt'">SHA-256</a>)
-                          </template>
-                          <span v-else>—</span>
-                        </td>
-                        <td v-if="hasArchivedTileIndex">
-                          <a
-                            v-if="entry.tileIndex"
-                            :href="entry.tileIndex"
-                            download
-                          >{{ entry.tileIndex }}</a>
+                        <td
+                          v-for="col in archivedColumns"
+                          :key="col.key"
+                        >
+                          <div
+                            v-if="col.url( entry )"
+                            class="table-actions"
+                          >
+                            <a
+                              :href="col.url( entry )"
+                              class="dl-btn-sm"
+                              :title="getUrlFileName( col.url( entry ) )"
+                              download
+                            >
+                              <AppIcon
+                                name="download"
+                                :size="13"
+                              />
+                              <span>{{ col.buttonLabel }}</span>
+                            </a>
+                            <a
+                              v-if="col.shaUrl"
+                              :href="col.shaUrl( entry )"
+                              class="table-secondary-link"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >SHA-256</a>
+                            <CopyButton
+                              class="copy-icon-btn"
+                              :value="col.url( entry )"
+                              :icon-size="12"
+                              :title="t( 'download.copyUrl' )"
+                              :aria-label="t( 'download.copyUrl' ) + ' ' + entry.version + ' ' + col.buttonLabel"
+                            />
+                          </div>
                           <span v-else>—</span>
                         </td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
-              </template>
+              </section>
             </div>
           </TabsPanel>
 
           <TabsPanel
             value="terms"
-            class="download-panel"
+            class="download-panel download-panel-flush"
           >
-            <div class="prose download-prose">
-              <h3>{{ t( 'download.terms' ) }}</h3>
-              <i18n-t
-                keypath="download.termsAttribution"
-                tag="p"
-                xmlns:cc="http://creativecommons.org/ns#"
-                xmlns:dct="http://purl.org/dc/terms/"
-              >
-                <template #product>
-                  <a
-                    property="dct:title"
-                    rel="cc:attributionURL"
-                    :href="config.webUrl"
-                  >3DBAG</a>
-                </template>
-                <template #group>
-                  <a
-                    rel="cc:attributionURL dct:creator"
-                    property="cc:attributionName"
-                    :href="config.geoinfoUrl"
-                  >{{ t( 'download.termsResearchGroup' ) }}</a>
-                </template>
-                <template #threeDgi>
-                  <a
-                    rel="cc:attributionURL dct:creator"
-                    property="cc:attributionName"
-                    :href="config.threeDgiUrl"
-                  >3DGI</a>
-                </template>
-                <template #license>
-                  <a
-                    class="cc-link"
-                    :href="config.creativecommonsUrl"
-                    target="_blank"
-                    rel="license noopener noreferrer"
-                  >CC BY 4.0<img
-                    class="cc-icon"
-                    alt=""
-                    :src="config.creativeCommonsIconUrl + '/cc.svg?ref=chooser-v1'"
-                  ><img
-                    class="cc-icon"
-                    alt=""
-                    :src="config.creativeCommonsIconUrl + '/by.svg?ref=chooser-v1'"
-                  ></a>
-                </template>
-              </i18n-t>
-              <i18n-t
-                v-if="menu.documentation"
-                keypath="download.termsReadMore"
-                tag="p"
-              >
-                <template #link>
-                  <a
-                    :href="config.docsUrl + '/' + currentLocale + '/copyright'"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >{{ t( 'download.termsReadMoreLink' ) }}</a>
-                </template>
-              </i18n-t>
+            <div class="download-section">
+              <div class="download-section-head">
+                <h3>{{ t( 'download.terms' ) }}</h3>
+              </div>
+              <div class="download-card terms-card">
+                <i18n-t
+                  keypath="download.termsAttribution"
+                  tag="p"
+                  class="terms-text"
+                  xmlns:cc="http://creativecommons.org/ns#"
+                  xmlns:dct="http://purl.org/dc/terms/"
+                >
+                  <template #product>
+                    <a
+                      property="dct:title"
+                      rel="cc:attributionURL"
+                      :href="appConfig.webUrl"
+                    >3DBAG</a>
+                  </template>
+                  <template #group>
+                    <a
+                      rel="cc:attributionURL dct:creator"
+                      property="cc:attributionName"
+                      :href="appConfig.geoinfoUrl"
+                    >{{ t( 'download.termsResearchGroup' ) }}</a>
+                  </template>
+                  <template #threeDgi>
+                    <a
+                      rel="cc:attributionURL dct:creator"
+                      property="cc:attributionName"
+                      :href="appConfig.threeDgiUrl"
+                    >3DGI</a>
+                  </template>
+                  <template #license>
+                    <a
+                      class="cc-link"
+                      :href="appConfig.creativecommonsUrl"
+                      target="_blank"
+                      rel="license noopener noreferrer"
+                    >CC BY 4.0<img
+                      class="cc-icon"
+                      alt=""
+                      :src="appConfig.creativeCommonsIconUrl + '/cc.svg?ref=chooser-v1'"
+                    ><img
+                      class="cc-icon"
+                      alt=""
+                      :src="appConfig.creativeCommonsIconUrl + '/by.svg?ref=chooser-v1'"
+                    ></a>
+                  </template>
+                </i18n-t>
+                <i18n-t
+                  v-if="menu.documentation"
+                  keypath="download.termsReadMore"
+                  tag="p"
+                  class="terms-text"
+                >
+                  <template #link>
+                    <a
+                      :href="appConfig.docsUrl + '/' + currentLocale + '/copyright'"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >{{ t( 'download.termsReadMoreLink' ) }}</a>
+                  </template>
+                </i18n-t>
+              </div>
             </div>
           </TabsPanel>
 
@@ -552,11 +552,9 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import VueJsonPretty from 'vue-json-pretty';
-import 'vue-json-pretty/lib/styles.css';
 import { Button } from '@ui-sdk/vue/button';
 import {
 	Dialog,
@@ -574,14 +572,14 @@ import {
 	TabsTabIcon
 } from '@ui-sdk/vue/tabs';
 import AppIcon from '@/components/AppIcon.vue';
+import CopyButton from '@/components/CopyButton.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
 import {
 	getArchivedVersions,
 	getAuxiliaryFiles,
 	getGpkgDump,
-	getWebServiceRows,
-	isDefinedUrl
+	getWebServiceRows
 } from '@/utils/manifest';
 
 const DOWNLOAD_TABS = [
@@ -607,14 +605,9 @@ const emit = defineEmits( [ 'tab-change', 'zoom-out', 'close' ] );
 const { menu, settings, versionData, versionNumber, versionsDataArchived } = useAppState();
 const route = useRoute();
 const { t } = useI18n();
-const config = appConfig;
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 
 const activeTab = ref( props.tab );
-const showMetadataJSON = ref( false );
-const metadataJSON = ref( null );
-const copiedHash = ref( null );
-let copiedTimeout = null;
 
 watch( () => props.tab, value => {
 
@@ -637,13 +630,38 @@ const tileFiles = computed( () => {
 } );
 
 const gpkgDump = getGpkgDump( versionData );
-const metadataUrl = isDefinedUrl( versionData.metadata ) ? versionData.metadata : null;
 const auxiliaryFiles = getAuxiliaryFiles( versionData );
 const webServiceRows = getWebServiceRows( versionData );
 const archivedVersions = getArchivedVersions( versionsDataArchived );
-const hasArchivedMetadata = archivedVersions.some( entry => entry.metadata );
-const hasArchivedGpkgDump = archivedVersions.some( entry => entry.gpkgDump );
-const hasArchivedTileIndex = archivedVersions.some( entry => entry.tileIndex );
+
+const datasetCards = computed( () => [
+	props.tileIndexUrl && {
+		key: 'tile-index',
+		title: t( 'download.tile_index' ),
+		description: t( 'download.tile_index_par' ),
+		format: 'FlatGeoBuf',
+		pills: [ 'FlatGeoBuf' ],
+		url: props.tileIndexUrl,
+		docsPath: '/delivery/fgb'
+	},
+	gpkgDump && {
+		key: 'gpkg-dump',
+		id: 'downloads-gpkg-dump',
+		title: 'GPKG data dump',
+		description: t( 'download.gpgkdumppar' ),
+		format: 'GPKG',
+		pills: [ 'GPKG', ...( gpkgDump.filesize ? [ gpkgDump.filesize ] : [] ) ],
+		url: gpkgDump.url,
+		sha256: gpkgDump.sha256,
+		docsPath: '/delivery/gpkg'
+	}
+].filter( Boolean ) );
+
+const archivedColumns = computed( () => [
+	{ key: 'metadata', heading: 'Metadata', buttonLabel: 'JSON', url: entry => entry.metadata },
+	{ key: 'gpkg', heading: t( 'download.gpkg_dump' ), buttonLabel: 'GPKG', url: entry => entry.gpkgDump?.url, shaUrl: entry => entry.gpkgDump.url + '.sha256.txt' },
+	{ key: 'tileIndex', heading: t( 'download.tile_index' ), buttonLabel: 'FlatGeoBuf', url: entry => entry.tileIndex }
+].filter( col => archivedVersions.some( entry => col.url( entry ) ) ) );
 
 function onOpenChange( nextOpen ) {
 
@@ -687,74 +705,12 @@ function shortHash( hash ) {
 
 }
 
-async function copyHash( hash ) {
-
-	try {
-
-		if ( navigator.clipboard && window.isSecureContext ) {
-
-			await navigator.clipboard.writeText( hash );
-
-		} else {
-
-			const textarea = document.createElement( 'textarea' );
-			textarea.value = hash;
-			textarea.setAttribute( 'readonly', '' );
-			textarea.style.position = 'fixed';
-			textarea.style.opacity = '0';
-			document.body.appendChild( textarea );
-			textarea.select();
-			document.execCommand( 'copy' );
-			document.body.removeChild( textarea );
-
-		}
-
-	} catch ( error ) {
-
-		console.error( error );
-		return;
-
-	}
-	copiedHash.value = hash;
-	clearTimeout( copiedTimeout );
-	copiedTimeout = setTimeout( () => {
-
-		copiedHash.value = null;
-
-	}, 1500 );
-
-}
-
 function getCJLoupeUrl( file ) {
 
 	if ( ! settings.cjloupe || ! [ 'CityJSON', 'CityJSONL' ].includes( file.format ) ) return null;
 	return `https://3dgi.github.io/CJLoupe/?cj=${ encodeURIComponent( file.url ) }`;
 
 }
-
-async function toggleMetadataPreview() {
-
-	showMetadataJSON.value = ! showMetadataJSON.value;
-	if ( ! showMetadataJSON.value || metadataJSON.value ) return;
-	try {
-
-		const response = await fetch( metadataUrl );
-		metadataJSON.value = await response.json();
-
-	} catch ( error ) {
-
-		showMetadataJSON.value = false;
-		console.error( error );
-
-	}
-
-}
-
-onBeforeUnmount( () => {
-
-	clearTimeout( copiedTimeout );
-
-} );
 </script>
 
 <style>
@@ -885,8 +841,8 @@ onBeforeUnmount( () => {
 	padding: 1.1rem 1.1rem 0.9rem;
 }
 
-.download-prose {
-	font-size: 0.85rem;
+.download-panel-flush:not([hidden]) {
+	padding: 0;
 }
 
 .download-prompt {
@@ -1098,27 +1054,332 @@ onBeforeUnmount( () => {
 	font-size: inherit;
 }
 
-.dl-hash.is-copied {
+.dl-hash.is-copied,
+.copy-pill.is-copied,
+.copy-icon-btn.is-copied,
+.url-field-btn.is-copied {
 	color: var(--success);
 	border-color: var(--success);
 }
 
-.cell-with-help {
+.download-section,
+.download-cards {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+}
+
+.download-section-head,
+.download-card-head {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.download-section-head {
+	padding: 0.9rem 1.1rem;
+	border-bottom: 1px solid var(--ui-border);
+	background: var(--ui-background);
+}
+
+.download-section-head:last-child {
+	border-bottom: 0;
+}
+
+.download-section-head h3,
+.download-card-head h3 {
+	margin: 0;
+	font-size: 0.85rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--ui-foreground);
+}
+
+.download-section-desc {
+	margin: 0;
+	color: var(--ui-muted-foreground);
+	font-size: 0.82rem;
+	line-height: 1.45;
+}
+
+.service-list,
+.aux-file-list {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.aux-file-list {
+	gap: 0.65rem;
+}
+
+.service-item,
+.download-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+	padding: 0.95rem 1.1rem;
+	border-bottom: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+}
+
+.service-item:last-child,
+.download-card:last-child {
+	border-bottom: 0;
+}
+
+.service-item {
+	gap: 0.4rem;
+	padding: 0.7rem 1.1rem;
+}
+
+.service-item-head,
+.download-card-title-row,
+.aux-file-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.service-item-label {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--ui-foreground);
+}
+
+.doc-icon-link {
+	display: inline-flex;
+	align-items: center;
+	color: var(--ui-muted-foreground);
+	text-decoration: none;
+}
+
+.doc-icon-link:hover {
+	color: var(--ui-foreground);
+}
+
+.url-field {
+	display: flex;
+	align-items: stretch;
+	min-width: 0;
+	border: 1px solid var(--ui-border);
+	background: var(--ui-background);
+}
+
+.url-field-value {
+	flex: 1;
+	min-width: 0;
+	padding: 0.35rem 0.6rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--ui-foreground);
+	font-family: var(--ui-font-mono);
+	font-size: 0.76rem;
+	line-height: 1.5;
+	user-select: all;
+}
+
+.url-field-btn {
+	flex: none;
+	gap: 0.3rem;
+	height: auto;
+	padding: 0 0.65rem;
+	border: 0;
+	border-left: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+	color: var(--ui-foreground);
+	font-size: 0.75rem;
+	font-weight: 500;
+}
+
+.url-field-btn:hover:not([data-disabled]) {
+	background: var(--ui-muted);
+}
+
+.url-field-open {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	border-left: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+	color: var(--ui-muted-foreground);
+	text-decoration: none;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+.url-field-open:hover {
+	background: var(--ui-muted);
+	color: var(--ui-foreground);
+}
+
+.meta-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.08rem 0.4rem;
+	border: 1px solid var(--ui-border);
+	background: var(--ui-background);
+	color: var(--ui-muted-foreground);
+	font-size: 0.7rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+
+.meta-pill-mono {
+	font-family: var(--ui-font-mono);
+	font-weight: 500;
+}
+
+.download-card-actions,
+.aux-file-actions,
+.table-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.dl-button-compact {
+	min-width: 0;
+	padding: 0.4rem 0.8rem 0.4rem 0.65rem;
+}
+
+.copy-pill {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.35rem;
-}
-
-.metadata-preview-button {
-	margin-top: 0.25rem;
-}
-
-.metadata-preview {
-	margin-top: 0.75rem;
-	padding: 0.75rem;
+	height: 2.25rem;
+	padding: 0 0.7rem;
 	border: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
-	overflow-x: auto;
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+	font-size: 0.75rem;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.copy-pill-sm {
+	height: 1.85rem;
+	padding: 0 0.55rem;
+}
+
+.copy-pill:hover:not([data-disabled]),
+.copy-icon-btn:hover:not([data-disabled]) {
+	background: var(--ui-muted);
+	border-color: var(--ui-input);
+}
+
+.copy-pill code {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font-family: var(--ui-font-mono);
+	font-size: 0.72rem;
+}
+
+.copy-icon-btn {
+	width: 1.85rem;
+	height: 1.85rem;
+	padding: 0;
+	border: 1px solid var(--ui-border);
+	background: var(--ui-background);
+	color: var(--ui-muted-foreground);
+}
+
+.dl-btn-sm {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	height: 1.85rem;
+	padding: 0 0.6rem;
+	border: 1px solid var(--highlight);
+	background: var(--highlight);
+	color: var(--ui-foreground);
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+	transition: background-color 120ms ease;
+}
+
+.dl-btn-sm:hover {
+	background: var(--highlight-hover);
+	border-color: var(--highlight-hover);
+}
+
+.aux-file-item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding-top: 0.65rem;
+	border-top: 1px solid var(--ui-border);
+}
+
+.aux-file-info {
+	display: flex;
+	flex: 1 1 18rem;
+	flex-direction: column;
+	gap: 0.2rem;
+	min-width: 0;
+}
+
+.aux-file-name {
+	font-family: var(--ui-font-mono);
+	font-size: 0.8rem;
+	color: var(--ui-foreground);
+}
+
+.archived-table {
+	background: var(--ui-background);
+}
+
+.table-secondary-link {
+	display: inline-flex;
+	align-items: center;
+	height: 1.85rem;
+	padding: 0 0.45rem;
+	border: 1px solid var(--ui-border);
+	background: var(--ui-background);
+	color: var(--ui-muted-foreground);
+	font-size: 0.7rem;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.table-secondary-link:hover {
+	color: var(--ui-foreground);
+	background: var(--ui-muted);
+	border-color: var(--ui-input);
+}
+
+.terms-card {
+	gap: 0.5rem;
+}
+
+.terms-text {
+	margin: 0;
+	font-size: 0.85rem;
+	line-height: 1.55;
+	color: var(--ui-foreground);
+}
+
+.terms-text a {
+	color: var(--accent);
+	text-decoration: none;
+}
+
+.terms-text a:hover {
+	text-decoration: underline;
 }
 
 .cc-link {

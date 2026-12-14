@@ -198,7 +198,7 @@ const heightTitle = computed( () => (
 
 function onOpenChange( nextOpen, details ) {
 
-	if ( ! nextOpen && details.reason === 'outside-press' ) {
+	if ( ! nextOpen && [ 'outside-press', 'focus-out', 'window-blur' ].includes( details.reason ) ) {
 
 		details.cancel();
 
