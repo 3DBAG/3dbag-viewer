@@ -23,38 +23,6 @@
           :value="activeTab"
           @value-change="onTabChange"
         >
-          <div class="download-tabs-bar">
-            <TabsList
-              class="download-tabs-list"
-              :aria-label="t( 'download.sections' )"
-            >
-              <TabsTab
-                v-for="item in DOWNLOAD_TABS"
-                :key="item.value"
-                :value="item.value"
-                class="download-tab"
-              >
-                <TabsTabIcon>
-                  <AppIcon
-                    :name="item.icon"
-                    :size="14"
-                  />
-                </TabsTabIcon>
-                <span>{{ t( item.labelKey ) }}</span>
-              </TabsTab>
-              <TabsIndicator class="download-tabs-indicator" />
-            </TabsList>
-            <DialogClose
-              class="download-close"
-              :aria-label="t( 'download.close' )"
-            >
-              <AppIcon
-                name="close"
-                :size="15"
-              />
-            </DialogClose>
-          </div>
-
           <TabsPanel
             value="tiles"
             class="download-panel"
@@ -545,6 +513,38 @@
               </i18n-t>
             </div>
           </TabsPanel>
+
+          <div class="download-tabs-bar">
+            <TabsList
+              class="download-tabs-list"
+              :aria-label="t( 'download.sections' )"
+            >
+              <TabsTab
+                v-for="item in DOWNLOAD_TABS"
+                :key="item.value"
+                :value="item.value"
+                class="download-tab"
+              >
+                <TabsTabIcon>
+                  <AppIcon
+                    :name="item.icon"
+                    :size="14"
+                  />
+                </TabsTabIcon>
+                <span>{{ t( item.labelKey ) }}</span>
+              </TabsTab>
+              <TabsIndicator class="download-tabs-indicator" />
+            </TabsList>
+            <DialogClose
+              class="download-close"
+              :aria-label="t( 'download.close' )"
+            >
+              <AppIcon
+                name="close"
+                :size="15"
+              />
+            </DialogClose>
+          </div>
         </Tabs>
       </div>
     </DialogContent>
@@ -773,9 +773,7 @@ onBeforeUnmount( () => {
 	margin: 0 auto;
 	padding: 0;
 	gap: 0;
-	width: fit-content;
-	min-width: min(24rem, calc(100vw - 1rem));
-	max-width: min(68rem, calc(100vw - 1rem));
+	width: min(58rem, calc(100vw - 1rem));
 	max-height: min(55dvh, 32rem);
 	border: 1px solid var(--ui-foreground);
 	border-bottom: 0;
@@ -787,7 +785,6 @@ onBeforeUnmount( () => {
 }
 
 .download-dialog.is-expanded {
-	width: min(68rem, calc(100vw - 1rem));
 	max-height: calc(100dvh - 3.5rem);
 }
 
@@ -815,7 +812,7 @@ onBeforeUnmount( () => {
 	align-items: stretch;
 	justify-content: space-between;
 	flex: none;
-	border-bottom: 1px solid var(--ui-border);
+	border-top: 1px solid var(--ui-border);
 	background: var(--surface-subtle);
 }
 
@@ -848,7 +845,7 @@ onBeforeUnmount( () => {
 
 .download-tabs-indicator {
 	position: absolute;
-	bottom: 0;
+	top: 0;
 	left: var(--active-tab-left);
 	width: var(--active-tab-width);
 	height: 2px;
@@ -885,7 +882,7 @@ onBeforeUnmount( () => {
 }
 
 .download-panel:not([hidden]) {
-	padding: 0.9rem 1.1rem 1.1rem;
+	padding: 1.1rem 1.1rem 0.9rem;
 }
 
 .download-prose {
@@ -943,9 +940,8 @@ onBeforeUnmount( () => {
 
 .tile-download {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.85rem 1.1rem;
+	gap: 1.1rem;
 }
 
 .tile-summary {
@@ -980,16 +976,19 @@ onBeforeUnmount( () => {
 
 .tile-download-list {
 	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-start;
-	gap: 0.75rem 0.9rem;
-	margin: 0;
-	padding: 0;
+	flex: 1;
+	min-width: 0;
+	gap: 0.9rem;
+	margin: -2px 0;
+	padding: 2px 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
 	list-style: none;
 }
 
 .tile-download-item {
 	display: flex;
+	flex: none;
 	flex-direction: column;
 	align-items: stretch;
 	gap: 0.3rem;
