@@ -47,16 +47,29 @@ const tileIndexColorsForBasemap = basemap => ( {
 
 let brtLabelsPromise = null;
 
-function getWhiteHalo( paint = {} ) {
+function styleBrtLabelLayer( layer ) {
 
+	const paint = layer.paint || {};
+	const textColor = paint[ 'text-color' ];
 	const haloColor = paint[ 'text-halo-color' ];
 	const haloWidth = paint[ 'text-halo-width' ];
+	const hideTransparent = Array.isArray( textColor ) && textColor.at( - 1 ) === 'transparent';
 	return {
-		'text-halo-color': Array.isArray( haloColor ) && haloColor.at( - 1 ) === 'transparent' ?
-			[ ...haloColor.slice( 0, - 1 ), '#ffffff' ] : '#ffffff',
-		'text-halo-width': Array.isArray( haloWidth ) && haloWidth.at( - 1 ) === 0 ?
-			[ ...haloWidth.slice( 0, - 1 ), 1.5 ] : 1.5,
-		'text-halo-blur': 0.5
+		...layer,
+		...( hideTransparent && {
+			filter: layer.filter ?
+				[ 'all', layer.filter, [ '!=', textColor, 'transparent' ]] :
+				[ '!=', textColor, 'transparent' ]
+		} ),
+		paint: {
+			...paint,
+			'text-halo-color': Array.isArray( haloColor ) && haloColor.at( - 1 ) === 'transparent' ?
+				[ ...haloColor.slice( 0, - 1 ).map( value => value === '#FF7F7F' ? '#dc2626' : value ), '#ffffff' ] :
+				'#ffffff',
+			'text-halo-width': Array.isArray( haloWidth ) && haloWidth.at( - 1 ) === 0 ?
+				[ ...haloWidth.slice( 0, - 1 ), 2 ] : 2,
+			'text-halo-blur': 0.3
+		}
 	};
 
 }
@@ -146,8 +159,8 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 					glyphs,
 					sources,
 					layers: layers
-						.filter( layer => layer.type === 'symbol' )
-						.map( layer => ( { ...layer, paint: { ...layer.paint, ...getWhiteHalo( layer.paint ) } } ) )
+						.filter( layer => layer.type === 'symbol' && layer.id !== 'waterdeelvlak_label' )
+						.map( styleBrtLabelLayer )
 				} ) )
 				.catch( error => {
 
