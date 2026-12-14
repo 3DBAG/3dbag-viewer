@@ -6,7 +6,10 @@ export const TILE_INDEX_SELECTED_FILL_LAYER_ID = '3dbag-tile-index-selected-fill
 const TILE_INDEX_LAYER_ID = '3dbag-tile-index';
 const TILE_INDEX_SELECTED_LINE_LAYER_ID = '3dbag-tile-index-selected-line';
 const EMPTY_TILE_INDEX = { type: 'FeatureCollection', features: [] };
+const TILE_HOVER_FILL_COLOR = '#ffda41';
 const IS_SELECTED = [ 'boolean', [ 'feature-state', 'selected' ], false ];
+const IS_HOVERED = [ 'boolean', [ 'feature-state', 'hovered' ], false ];
+const fillColorFor = highlightColor => [ 'case', IS_SELECTED, highlightColor, TILE_HOVER_FILL_COLOR ];
 
 // MapLibre drapes these style layers directly onto the terrain mesh.
 const DRAPED_LAYERS = [
@@ -14,9 +17,10 @@ const DRAPED_LAYERS = [
 		id: TILE_INDEX_SELECTED_FILL_LAYER_ID,
 		type: 'fill',
 		paint: {
-			'fill-color': DEFAULT_TILE_INDEX_COLORS.highlightColor,
+			'fill-color': fillColorFor( DEFAULT_TILE_INDEX_COLORS.highlightColor ),
 			'fill-color-transition': { duration: 0 },
-			'fill-opacity': [ 'case', IS_SELECTED, 0.22, 0 ]
+			'fill-opacity': [ 'case', IS_SELECTED, 0.22, IS_HOVERED, 0.22, 0 ],
+			'fill-opacity-transition': { duration: 0 }
 		}
 	},
 	{
@@ -217,6 +221,7 @@ export class TileIndexOverlay {
 		this.tileIndexQueryRect = null;
 		this.tileIndexRequestId = 0;
 		this.selectedTileId = null;
+		this.hoveredTileId = null;
 		this.tileZoomOutTarget = null;
 		this.terrainDataPending = false;
 		this.styleReady = map.isStyleLoaded();
@@ -235,6 +240,12 @@ export class TileIndexOverlay {
 
 		};
 		this.onClick = event => this.pickTileAt( event );
+		this.clearHover = () => this.setHoveredTile( null );
+		this.onMouseMove = event => {
+
+			if ( ! event.originalEvent?.buttons ) this.setHoveredTile( this.findTileAt( event )?.properties.tile_id ?? null );
+
+		};
 		this.onTerrainChange = () => {
 
 			this.terrainDataPending = false;
@@ -256,8 +267,11 @@ export class TileIndexOverlay {
 		};
 		map.on( 'style.load', this.onStyleLoad );
 		map.on( 'styledataloading', this.onStyleLoading );
+		map.on( 'move', this.clearHover );
 		map.on( 'moveend', this.onMoveEnd );
 		map.on( 'click', this.onClick );
+		map.on( 'mousemove', this.onMouseMove );
+		map.on( 'mouseout', this.clearHover );
 		map.on( 'terrain', this.onTerrainChange );
 		map.on( 'sourcedata', this.onSourceData );
 		map.on( 'idle', this.onIdle );
@@ -267,8 +281,11 @@ export class TileIndexOverlay {
 
 		this.map.off( 'style.load', this.onStyleLoad );
 		this.map.off( 'styledataloading', this.onStyleLoading );
+		this.map.off( 'move', this.clearHover );
 		this.map.off( 'moveend', this.onMoveEnd );
 		this.map.off( 'click', this.onClick );
+		this.map.off( 'mousemove', this.onMouseMove );
+		this.map.off( 'mouseout', this.clearHover );
 		this.map.off( 'terrain', this.onTerrainChange );
 		this.map.off( 'sourcedata', this.onSourceData );
 		this.map.off( 'idle', this.onIdle );
@@ -282,7 +299,9 @@ export class TileIndexOverlay {
 		for ( const layer of this.drapedLayers ) {
 
 			const property = layer.type + '-color';
-			const color = layer.id === TILE_INDEX_LAYER_ID ? boundaryColor : highlightColor;
+			const color = layer.id === TILE_INDEX_LAYER_ID ? boundaryColor :
+				layer.id === TILE_INDEX_SELECTED_FILL_LAYER_ID ? fillColorFor( highlightColor ) :
+					highlightColor;
 			layer.paint[ property ] = color;
 			if ( this.styleReady && this.map.getLayer( layer.id ) ) this.map.setPaintProperty( layer.id, property, color );
 
@@ -296,20 +315,26 @@ export class TileIndexOverlay {
 		}
 
 	}
+	setTileState( prevId, nextId, key ) {
+
+		if ( ! this.map.getSource( TILE_INDEX_SOURCE_ID ) ) return;
+		// Feature state invalidates MapLibre's cached terrain textures.
+		if ( prevId !== null ) this.map.removeFeatureState( { source: TILE_INDEX_SOURCE_ID, id: prevId }, key );
+		if ( nextId !== null ) this.map.setFeatureState( { source: TILE_INDEX_SOURCE_ID, id: nextId }, { [ key ]: true } );
+
+	}
+	setHoveredTile( tileId ) {
+
+		if ( this.hoveredTileId === tileId ) return;
+		this.setTileState( this.hoveredTileId, tileId, 'hovered' );
+		this.hoveredTileId = tileId;
+		this.map.getCanvasContainer().classList.toggle( 'is-hovering-tile', tileId !== null );
+
+	}
 	setSelectedTile( tileId ) {
 
 		if ( this.selectedTileId === tileId ) return;
-		if ( this.map.getSource( TILE_INDEX_SOURCE_ID ) ) {
-
-			// Feature state invalidates MapLibre's cached terrain textures on selection.
-			if ( this.selectedTileId !== null ) {
-
-				this.map.removeFeatureState( { source: TILE_INDEX_SOURCE_ID, id: this.selectedTileId }, 'selected' );
-
-			}
-			if ( tileId !== null ) this.map.setFeatureState( { source: TILE_INDEX_SOURCE_ID, id: tileId }, { selected: true } );
-
-		}
+		this.setTileState( this.selectedTileId, tileId, 'selected' );
 		this.selectedTileId = tileId;
 		this.occludedLayer.setData( this.tileIndexData.features, tileId );
 		this.updateBuildingHighlight();
@@ -329,6 +354,7 @@ export class TileIndexOverlay {
 		if ( ! this.showTileIndex || url !== this.tileIndexUrl ) {
 
 			this.terrainDataPending = false;
+			this.setHoveredTile( null );
 			this.clearTileSelection();
 			this.tileIndexRequestId ++;
 			this.tileIndexQueryRect = null;
@@ -504,17 +530,23 @@ export class TileIndexOverlay {
 		this.onPicked( null );
 
 	}
-	pickTileAt( { point, lngLat } ) {
+	findTileAt( { point, lngLat } ) {
 
-		if ( ! this.showTileIndex || ! this.tileIndexData.features.length ) return;
+		if ( ! this.showTileIndex || ! this.tileIndexData.features.length ) return null;
 		// Above-horizon rays can be clamped by unproject. Reject those by
 		// checking that the resulting ground position projects back to the click.
 		const projected = this.map.project( lngLat );
-		const onGround = Math.hypot( projected.x - point.x, projected.y - point.y ) < 2;
+		if ( Math.hypot( projected.x - point.x, projected.y - point.y ) >= 2 ) return null;
 		// Query the original polygons: rendered-feature queries can miss these
 		// fills at steep camera pitches even though their data is loaded.
-		const feature = onGround && this.tileIndexData.features.find( candidate =>
-			containsTilePoint( candidate.geometry.coordinates, [ lngLat.lng, lngLat.lat ] ) );
+		return this.tileIndexData.features.find( candidate =>
+			containsTilePoint( candidate.geometry.coordinates, [ lngLat.lng, lngLat.lat ] ) ) ?? null;
+
+	}
+	pickTileAt( event ) {
+
+		if ( ! this.showTileIndex || ! this.tileIndexData.features.length ) return;
+		const feature = this.findTileAt( event );
 		if ( ! feature ) {
 
 			this.clearTileSelection();

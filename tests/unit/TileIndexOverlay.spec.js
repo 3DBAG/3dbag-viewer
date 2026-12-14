@@ -29,6 +29,7 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null, onZoomOut
 		else order.splice( target, 0, id );
 
 	};
+	const canvasClasses = new Set();
 	const map = {
 		on: ( name, callback ) => listeners[ name ] = callback,
 		off: ( name, callback ) => { if ( listeners[ name ] === callback ) delete listeners[ name ]; },
@@ -56,6 +57,7 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null, onZoomOut
 		setFeatureState: vi.fn(),
 		removeFeatureState: vi.fn(),
 		getTerrain: () => null,
+		getCanvasContainer: () => ( { classList: { toggle: ( name, force ) => force ? canvasClasses.add( name ) : canvasClasses.delete( name ) } } ),
 		getContainer: () => ( { clientWidth: 1280, clientHeight: 820 } ),
 		getCenter: () => ( { lng: 4.370, lat: 52.00625 } ),
 		getZoom: () => 12,
@@ -69,7 +71,7 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null, onZoomOut
 	};
 	const picked = vi.fn();
 	return {
-		map, sources, layers, order, listeners, picked, onZoomOutChange,
+		map, sources, layers, order, listeners, picked, onZoomOutChange, canvasClasses,
 		overlay: new TileIndexOverlay( map, '/index.fgb', picked, modelsLayerId, null, onZoomOutChange )
 	};
 
@@ -123,7 +125,7 @@ it( 'keeps the grid with the draped basemap below road labels and the occluded l
 
 it( 'picks tiles from map clicks in tile mode and clears the highlight above the horizon', () => {
 
-	const { overlay, map, listeners, picked, sources } = setup();
+	const { overlay, map, listeners, picked, sources, canvasClasses } = setup();
 	overlay.loadTileIndex = vi.fn();
 	overlay.buildingHighlight = { setPolygon: vi.fn() };
 	overlay.tileIndexData = { features: [
@@ -139,6 +141,15 @@ it( 'picks tiles from map clicks in tile mode and clears the highlight above the
 	listeners.click( event );
 	expect( picked ).not.toHaveBeenCalled();
 	overlay.setTileIndexVisibility( true );
+	listeners.mousemove( event );
+	expect( map.setFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/3' }, { hovered: true } );
+	expect( canvasClasses.has( 'is-hovering-tile' ) ).toBe( true );
+	listeners.mousemove( { ...event, lngLat: { lng: 6, lat: 51 } } );
+	expect( map.removeFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/3' }, 'hovered' );
+	expect( map.setFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/4' }, { hovered: true } );
+	listeners.mouseout();
+	expect( map.removeFeatureState ).toHaveBeenLastCalledWith( { source, id: '1/2/4' }, 'hovered' );
+	expect( canvasClasses.has( 'is-hovering-tile' ) ).toBe( false );
 	listeners.click( event );
 	expect( picked ).toHaveBeenLastCalledWith( { tileID: '1-2-3', attributes: { tile_id: '1/2/3' } } );
 	expect( overlay.buildingHighlight.setPolygon ).toHaveBeenLastCalledWith( overlay.tileIndexData.features[ 0 ].geometry.coordinates );
@@ -163,8 +174,9 @@ it( 'updates the draped and occluded colors and retains them when the overlay is
 	overlay.setTileIndexVisibility( true );
 	const colors = { boundaryColor: '#0000ff', highlightColor: '#ff0000' };
 	overlay.setColors( colors );
+	const expectedFillColor = [ 'case', [ 'boolean', [ 'feature-state', 'selected' ], false ], colors.highlightColor, '#ffda41' ];
 	expect( map.setPaintProperty.mock.calls ).toEqual( [
-		[ '3dbag-tile-index-selected-fill', 'fill-color', colors.highlightColor ],
+		[ '3dbag-tile-index-selected-fill', 'fill-color', expectedFillColor ],
 		[ '3dbag-tile-index', 'line-color', colors.boundaryColor ],
 		[ '3dbag-tile-index-selected-line', 'line-color', colors.highlightColor ]
 	] );
@@ -174,7 +186,7 @@ it( 'updates the draped and occluded colors and retains them when the overlay is
 	overlay.setTileIndexVisibility( false );
 	overlay.setTileIndexVisibility( true );
 	expect( layers[ '3dbag-tile-index' ].paint[ 'line-color' ] ).toBe( colors.boundaryColor );
-	expect( layers[ '3dbag-tile-index-selected-fill' ].paint[ 'fill-color' ] ).toBe( colors.highlightColor );
+	expect( layers[ '3dbag-tile-index-selected-fill' ].paint[ 'fill-color' ] ).toEqual( expectedFillColor );
 
 } );
 

@@ -42,7 +42,7 @@ import { getSearchCamera as computeSearchCamera } from '@/utils/searchCamera';
 const toEngineLocations = locations => locations.map( rdCameraToLngLat ).filter( Boolean );
 const tileIndexColorsForBasemap = basemap => ( {
 	...DEFAULT_TILE_INDEX_COLORS,
-	boundaryColor: basemap === 'luchtfoto' ? '#ffffff' : DEFAULT_TILE_INDEX_COLORS.boundaryColor
+	boundaryColor: basemap === 'luchtfoto' ? '#d8d8d8' : DEFAULT_TILE_INDEX_COLORS.boundaryColor
 } );
 
 let brtLabelsPromise = null;
@@ -53,13 +53,10 @@ function styleBrtLabelLayer( layer ) {
 	const textColor = paint[ 'text-color' ];
 	const haloColor = paint[ 'text-halo-color' ];
 	const haloWidth = paint[ 'text-halo-width' ];
-	const hideTransparent = Array.isArray( textColor ) && textColor.at( - 1 ) === 'transparent';
 	return {
 		...layer,
-		...( hideTransparent && {
-			filter: layer.filter ?
-				[ 'all', layer.filter, [ '!=', textColor, 'transparent' ]] :
-				[ '!=', textColor, 'transparent' ]
+		...( Array.isArray( textColor ) && textColor.at( - 1 ) === 'transparent' && {
+			filter: [ '!=', textColor, 'transparent' ]
 		} ),
 		paint: {
 			...paint,
@@ -642,8 +639,8 @@ defineExpose( {
 	overflow: hidden;
 }
 
-#canvas :deep(.maplibregl-canvas-container.maplibregl-interactive.is-hovering-building) {
-	cursor: context-menu;
+#canvas :deep(.maplibregl-canvas-container.maplibregl-interactive:is(.is-hovering-building, .is-hovering-tile)) {
+	cursor: pointer;
 }
 
 .tiles-error {
