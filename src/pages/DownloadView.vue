@@ -967,12 +967,14 @@ function getCJLoupeUrl( file ) {
 }
 
 .dl-button {
+	flex: 1;
 	gap: 0.55rem;
 	min-width: 8.75rem;
 	padding: 0.45rem 0.9rem 0.45rem 0.7rem;
 }
 
 .dl-addon {
+	flex: none;
 	justify-content: center;
 	width: 2.1rem;
 	color: rgb(15 23 42 / 0.78);
