@@ -131,7 +131,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
@@ -165,7 +165,7 @@ const emit = defineEmits( [ 'report-data' ] );
 
 const route = useRoute();
 const { t } = useI18n();
-const open = ref( false );
+const open = defineModel( 'open', { type: Boolean, default: true } );
 
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 
@@ -205,18 +205,6 @@ function onOpenChange( nextOpen, details ) {
 	}
 
 }
-
-watch( () => props.building, value => {
-
-	if ( value.source === 'search' ) open.value = true;
-
-} );
-
-onMounted( () => {
-
-	if ( props.building.source === 'search' ) open.value = true;
-
-} );
 </script>
 
 <style>

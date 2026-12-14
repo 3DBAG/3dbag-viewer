@@ -67,6 +67,64 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 
 		super( container, options );
 		this.tileBuildingHighlight = new TileBuildingHighlight();
+		this.hoverFrame = 0;
+		this.hoverPoint = null;
+		this.onPointerLeave = () => this.clearHover();
+		this.map.getCanvas().addEventListener( 'pointerleave', this.onPointerLeave, false );
+
+	}
+
+	clearHover() {
+
+		window.cancelAnimationFrame( this.hoverFrame );
+		this.hoverFrame = 0;
+		this.map?.getCanvasContainer().classList.remove( 'is-hovering-building' );
+
+	}
+
+	onPointerMove( event ) {
+
+		super.onPointerMove( event );
+		if ( event.buttons !== 0 ) return;
+		if ( event.pointerType === 'touch' || ! this.canPick() ) {
+
+			this.clearHover();
+			return;
+
+		}
+		this.hoverPoint = [ event.clientX, event.clientY ];
+		if ( this.hoverFrame ) return;
+		this.hoverFrame = window.requestAnimationFrame( () => {
+
+			this.hoverFrame = 0;
+			const raycaster = this.getPointerRay( ...this.hoverPoint );
+			const hovering = Boolean( raycaster?.intersectObject( this.tiles.group, true )
+				.some( result => result.face && result.object.userData.meshFeatures ) );
+			this.map.getCanvasContainer().classList.toggle( 'is-hovering-building', hovering );
+
+		} );
+
+	}
+
+	onMapMove() {
+
+		super.onMapMove();
+		this.clearHover();
+
+	}
+
+	setPickingEnabled( enabled ) {
+
+		super.setPickingEnabled( enabled );
+		if ( ! enabled ) this.clearHover();
+
+	}
+
+	disposeScene() {
+
+		this.clearHover();
+		this.map?.getCanvas().removeEventListener( 'pointerleave', this.onPointerLeave, false );
+		super.disposeScene();
 
 	}
 
@@ -128,6 +186,7 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 		const visible = super.updateBuildingVisibility();
 		if ( wasVisible && ! visible ) {
 
+			this.clearHover();
 			this.tiles.lruCache.markAllUnused();
 			this.tiles.lruCache.scheduleUnload();
 
@@ -568,6 +627,10 @@ defineExpose( {
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
+}
+
+#canvas :deep(.maplibregl-canvas-container.maplibregl-interactive.is-hovering-building) {
+	cursor: context-menu;
 }
 
 .tiles-error {

@@ -278,7 +278,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 describe( 'BuildingInformation', () => {
 
-	it( 'opens attributes popover, renders attributes, reports issues, and closes on Escape', async () => {
+	it( 'opens attributes popover by default, renders attributes, reports issues, and closes on Escape', async () => {
 
 		const user = userEvent.setup();
 		const i18n = createAppI18n( 'en' );
@@ -287,6 +287,7 @@ describe( 'BuildingInformation', () => {
 		await router.isReady();
 
 		const onReport = vi.fn();
+		const onUpdateOpen = vi.fn();
 		render( BuildingInformation, {
 			props: {
 				building: {
@@ -298,7 +299,8 @@ describe( 'BuildingInformation', () => {
 						bouwjaar: 1998
 					}
 				},
-				onReportData: onReport
+				onReportData: onReport,
+				'onUpdate:open': onUpdateOpen
 			},
 			global: {
 				plugins: [ router, i18n ]
@@ -309,8 +311,6 @@ describe( 'BuildingInformation', () => {
 		expect( screen.getByText( '45.6' ) ).toBeTruthy();
 
 		const trigger = screen.getByRole( 'button', { name: 'Attributes' } );
-		await user.click( trigger );
-
 		expect( screen.getByText( 'NL.IMBAG.Pand.0503100000000001' ) ).toBeTruthy();
 		expect( screen.getByText( '1998' ) ).toBeTruthy();
 
@@ -324,6 +324,11 @@ describe( 'BuildingInformation', () => {
 			expect( document.activeElement ).toBe( trigger );
 
 		} );
+		expect( onUpdateOpen ).toHaveBeenLastCalledWith( false );
+
+		await user.click( trigger );
+		expect( screen.getByText( 'NL.IMBAG.Pand.0503100000000001' ) ).toBeTruthy();
+		expect( onUpdateOpen ).toHaveBeenLastCalledWith( true );
 
 	} );
 

@@ -79,6 +79,7 @@
 
     <BuildingInformation
       v-if="pickedBuilding"
+      v-model:open="attributesOpen"
       :building="pickedBuilding"
       :visible-attributes="visibleAttributes"
       :documentation-enabled="menu.documentation"
@@ -213,10 +214,18 @@ const basemaps = {
 	}
 };
 
+const ATTRIBUTES_OPEN_STORAGE_KEY = '3dbag-attributes-open';
+
 const camRotationZ = ref( 0 );
 const camPitch = ref( 0 );
 const viewerNoticeText = ref( '' );
 const pickedBuilding = ref( null );
+const attributesOpen = ref( true );
+try {
+
+	attributesOpen.value = localStorage.getItem( ATTRIBUTES_OPEN_STORAGE_KEY ) !== 'false';
+
+} catch {}
 const pickedTile = ref( null );
 const canZoomOutForTile = ref( false );
 const buildingSearchStatus = ref( '' );
@@ -240,6 +249,16 @@ const viewerSelection = computed( () => getViewerSelection(
 // Keep synchronous mirrors so controlled ui-sdk controls update before async router navigations settle.
 const localBasemap = ref( viewerSelection.value.basemap );
 const localLod = ref( viewerSelection.value.lod );
+
+watch( attributesOpen, value => {
+
+	try {
+
+		localStorage.setItem( ATTRIBUTES_OPEN_STORAGE_KEY, String( value ) );
+
+	} catch {}
+
+} );
 
 watch( viewerSelection, selection => {
 
