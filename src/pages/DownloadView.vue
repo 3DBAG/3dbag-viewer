@@ -204,10 +204,7 @@
             class="download-panel download-panel-flush"
             @scroll.passive="onPanelScroll"
           >
-            <div
-              ref="allContentRef"
-              class="download-all-sections"
-            >
+            <div ref="allContentRef">
               <div
                 id="download-section-webservices"
                 class="download-section"
@@ -1198,14 +1195,14 @@ function getCJLoupeUrl( file ) {
 	border-color: var(--success);
 }
 
-.download-all-sections > * + * {
-	border-top: 2px solid var(--ui-foreground);
-}
-
 .download-section {
 	display: flex;
 	flex-direction: column;
 	gap: 0;
+}
+
+.download-section + .download-section {
+	border-top: 1px solid var(--ui-border);
 }
 
 .download-section-head,
