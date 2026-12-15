@@ -28,25 +28,74 @@
           {{ t( 'attributes' ) }}
         </PopoverTitle>
 
+        <div class="building-info-header">
+          <div class="building-info-id-bar">
+            <template v-if="bagPandId">
+              <CopyButton
+                class="building-info-action-btn"
+                :value="bagFullId"
+                :icon-size="12"
+                :title="t( 'BuildingInfo.copyBagId' )"
+                :aria-label="t( 'BuildingInfo.copyBagId' )"
+              />
+              <code class="building-info-id"><span class="building-info-id-prefix">{{ bagFullId.slice( 0, - bagPandId.length ) }}</span><span>{{ bagPandId }}</span></code>
+              <a
+                class="building-info-bag-link"
+                :href="appConfig.bagViewerUrl + '/?objectId=' + bagPandId"
+                target="_blank"
+                rel="noopener noreferrer"
+                :title="t( 'BuildingInfo.openBagViewer' )"
+                :aria-label="t( 'BuildingInfo.openBagViewer' )"
+              >
+                <span>BAG</span>
+                <AppIcon
+                  name="open-in-new"
+                  :size="11"
+                />
+              </a>
+            </template>
+            <span
+              v-else
+              class="building-info-fallback-title"
+            >{{ t( 'attributes' ) }}</span>
+          </div>
+          <PopoverClose
+            class="building-info-close"
+            :aria-label="t( 'BuildingInfo.close' )"
+          >
+            <AppIcon
+              name="close"
+              :size="14"
+            />
+          </PopoverClose>
+        </div>
+
+        <div
+          v-if="bagPandId && ( addressInfo.address || addressLoading )"
+          class="building-info-address-row"
+        >
+          <AppIcon
+            class="building-info-address-icon"
+            name="map-marker"
+            :size="14"
+          />
+          <span
+            class="building-info-address"
+            :class="{ 'is-loading': ! addressInfo.address }"
+            :title="addressInfo.address || undefined"
+          >{{ addressInfo.address || t( 'BuildingInfo.loadingAddress' ) }}</span>
+          <span
+            v-if="addressInfo.total > 1"
+            class="building-info-more-count"
+          >+{{ addressInfo.total - 1 }}</span>
+        </div>
+
         <div class="building-info-table-wrap">
           <table class="data-table building-info-table">
             <thead>
               <tr>
                 <th>{{ t( 'attribute' ) }}</th>
-                <th class="building-info-value-th">
-                  <div class="building-info-value-head">
-                    <span>{{ t( 'value' ) }}</span>
-                    <PopoverClose
-                      class="building-info-close"
-                      :aria-label="t( 'BuildingInfo.close' )"
-                    >
-                      <AppIcon
-                        name="close"
-                        :size="14"
-                      />
-                    </PopoverClose>
-                  </div>
-                </th>
+                <th>{{ t( 'value' ) }}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,7 +181,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
@@ -144,7 +193,11 @@ import {
 	PopoverTrigger
 } from '@ui-sdk/vue/popover';
 import AppIcon from '@/components/AppIcon.vue';
+import CopyButton from '@/components/CopyButton.vue';
 import { appConfig } from '@/config';
+import { fetchPandAddresses, normalizePandId } from '@/utils/pdokSearch';
+
+const pandAddressCache = new Map();
 
 const props = defineProps( {
 	documentationEnabled: {
@@ -167,14 +220,60 @@ const emit = defineEmits( [ 'report-data' ] );
 const route = useRoute();
 const { t } = useI18n();
 const open = defineModel( 'open', { type: Boolean, default: true } );
-
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
+
+const bagPandId = computed( () => normalizePandId( props.building.attributes?.identificatie ) );
+const bagFullId = computed( () => String( props.building.attributes?.identificatie || '' ).trim() );
+
+const EMPTY_ADDRESS = { total: 0, address: '' };
+const addressLoading = ref( false );
+const addressInfo = ref( EMPTY_ADDRESS );
+
+watch( bagPandId, async ( pandId, _, onCleanup ) => {
+
+	addressInfo.value = EMPTY_ADDRESS;
+	if ( ! pandId ) {
+
+		addressLoading.value = false;
+		return;
+
+	}
+
+	const cached = pandAddressCache.get( pandId );
+	if ( cached ) {
+
+		addressLoading.value = false;
+		addressInfo.value = cached;
+		return;
+
+	}
+
+	const controller = new AbortController();
+	onCleanup( () => controller.abort() );
+	addressLoading.value = true;
+
+	try {
+
+		const result = await fetchPandAddresses( pandId, controller.signal );
+		if ( controller.signal.aborted ) return;
+		pandAddressCache.set( pandId, result );
+		addressInfo.value = result;
+
+	} catch {} finally {
+
+		if ( ! controller.signal.aborted ) addressLoading.value = false;
+
+	}
+
+}, { immediate: true } );
 
 const attrNames = computed( () => {
 
 	const { attributes } = props.building;
-	if ( props.visibleAttributes === null ) return Object.keys( attributes );
-	return props.visibleAttributes.filter( name => Object.prototype.hasOwnProperty.call( attributes, name ) );
+	const keys = props.visibleAttributes === null ?
+		Object.keys( attributes ) :
+		props.visibleAttributes.filter( name => Object.prototype.hasOwnProperty.call( attributes, name ) );
+	return bagPandId.value ? keys.filter( name => name !== 'identificatie' ) : keys;
 
 } );
 
@@ -273,18 +372,148 @@ function onOpenChange( nextOpen, details ) {
 	overflow: hidden;
 }
 
-.building-info-close {
-	width: 1.5rem;
-	height: 1.5rem;
+.building-info-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	border-bottom: 1px solid var(--ui-border);
+	background: var(--ui-background);
+}
+
+.building-info-id-bar {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+	padding: 0 0.6rem;
+}
+
+.building-info-id {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	padding: 0;
-	border-color: transparent;
+	border: 0;
 	background: transparent;
+	color: var(--ui-foreground);
+	font-family: var(--ui-font-mono);
+	font-size: 0.74rem;
+	white-space: nowrap;
+	user-select: all;
+}
+
+.building-info-id-prefix {
+	color: var(--ui-muted-foreground);
+}
+
+.building-info-action-btn {
+	flex: none;
+	width: 1.45rem;
+	height: 1.45rem;
+	padding: 0;
+	border: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+	color: var(--ui-muted-foreground);
+}
+
+.building-info-action-btn:hover:not([data-disabled]) {
+	background: var(--ui-muted);
+	border-color: var(--ui-input);
+	color: var(--ui-foreground);
+}
+
+.building-info-action-btn.is-copied {
+	color: var(--success);
+	border-color: var(--success);
+}
+
+.building-info-bag-link {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.2rem;
+	height: 1.45rem;
+	padding: 0 0.4rem;
+	border: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+	color: var(--ui-foreground);
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.building-info-bag-link:hover {
+	background: var(--ui-muted);
+	border-color: var(--ui-input);
+}
+
+.building-info-fallback-title {
+	color: var(--ui-foreground);
+	font-size: 0.84rem;
+	font-weight: 600;
+}
+
+.building-info-close {
+	flex: none;
+	width: 2.35rem;
+	height: 2.35rem;
+	padding: 0;
+	border: 0;
+	border-left: 1px solid var(--ui-border);
+	background: transparent;
+	color: var(--ui-foreground);
+}
+
+.building-info-close:hover:not([data-disabled]) {
+	background: var(--ui-muted);
+}
+
+.building-info-address-row {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.5rem 0.7rem;
+	border-bottom: 1px solid var(--ui-border);
+	background: var(--ui-background);
+}
+
+.building-info-address-icon {
+	flex: none;
+	color: var(--ui-muted-foreground);
+}
+
+.building-info-address {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--ui-foreground);
+	font-size: 0.84rem;
+}
+
+.building-info-address.is-loading {
+	color: var(--ui-muted-foreground);
+}
+
+.building-info-more-count {
+	flex: none;
+	padding: 0.05rem 0.38rem;
+	border: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+	color: var(--ui-muted-foreground);
+	font-size: 0.7rem;
+	font-weight: 600;
 }
 
 .building-info-table-wrap {
 	flex: 1 1 auto;
 	min-height: 0;
-	max-height: 21rem;
+	max-height: 20rem;
 	overflow: auto;
 	overscroll-behavior: contain;
 }
@@ -302,17 +531,6 @@ function onOpenChange( nextOpen, details ) {
 	vertical-align: middle;
 	background: var(--surface-subtle);
 	border-bottom: 1px solid var(--ui-border);
-}
-
-.building-info-value-th {
-	padding-right: 0.4rem;
-}
-
-.building-info-value-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
 }
 
 .building-info-table td:first-child a {

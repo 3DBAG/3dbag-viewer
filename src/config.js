@@ -34,6 +34,7 @@ export const appConfig = {
 	brtStyleUrl: env[ 'VUE_APP_PDOK_BRT_STYLE_URL' ] || 'https://api.pdok.nl/kadaster/brt-achtergrondkaart/ogc/v1/styles/standaard__webmercatorquad?f=mapbox',
 	pdokLocatieserverUrl: envUrl( 'VUE_APP_PDOK_LOCATIESERVER_URL', 'https://api.pdok.nl/bzk/locatieserver/search/v3_1' ),
 	pdokBagUrl: envUrl( 'VUE_APP_PDOK_BAG_URL', 'https://api.pdok.nl/kadaster/bag/ogc/v2' ),
+	bagViewerUrl: envUrl( 'VUE_APP_BAG_VIEWER_URL', 'https://bagviewer.kadaster.nl/lvbag/bag-viewer' ),
 	creativecommonsUrl: env[ 'VUE_APP_CREATIVE_COMMONS_URL' ] || 'http://creativecommons.org/licenses/by/4.0/?ref=chooser-v1',
 	creativeCommonsIconUrl: env[ 'VUE_APP_CREATIVE_COMMONS_ICON_URL' ] || 'https://mirrors.creativecommons.org/presskit/icons',
 };

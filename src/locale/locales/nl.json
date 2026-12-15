@@ -55,11 +55,14 @@
   "BuildingInfo": {
     "attr1": "Attribuut omschrijvingen vind je in de ",
     "close": "Attributen sluiten",
+    "copyBagId": "Kopieer BAG-ID",
     "ellipsoid": "WGS84-ellipsoïde",
     "ellipsoidalHeight": "WGS84-ellipsoïdale hoogte",
     "height": "Hoogte",
+    "loadingAddress": "Adres laden…",
     "objectBase": "objectbasis",
     "objectHeight": "Hoogte boven het laagste punt van het object",
+    "openBagViewer": "Openen in BAG Viewer",
     "slope": "Helling",
     "surfaceSlope": "Helling op geklikt punt"
   },

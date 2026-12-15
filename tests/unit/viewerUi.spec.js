@@ -59,12 +59,13 @@ vi.mock( '@/utils/pdokSearch', async () => {
 	return {
 		...actual,
 		searchPdok: vi.fn(),
-		resolvePdokPlace: vi.fn()
+		resolvePdokPlace: vi.fn(),
+		fetchPandAddresses: vi.fn( async () => ( { total: 0, address: '' } ) )
 	};
 
 } );
 
-import { resolvePdokPlace, searchPdok } from '@/utils/pdokSearch';
+import { fetchPandAddresses, resolvePdokPlace, searchPdok } from '@/utils/pdokSearch';
 
 const testManifest = {
 	menu: {
@@ -348,6 +349,11 @@ describe( 'BuildingInformation', () => {
 		await router.push( '/en/viewer' );
 		await router.isReady();
 
+		fetchPandAddresses.mockResolvedValueOnce( {
+			total: 3,
+			address: 'Julianalaan 134, 2628 BL Delft'
+		} );
+
 		const onReport = vi.fn();
 		const onUpdateOpen = vi.fn();
 		render( BuildingInformation, {
@@ -373,7 +379,11 @@ describe( 'BuildingInformation', () => {
 		expect( screen.getByText( '45.6' ) ).toBeTruthy();
 
 		const trigger = screen.getByRole( 'button', { name: 'Attributes' } );
-		expect( screen.getByText( 'NL.IMBAG.Pand.0503100000000001' ) ).toBeTruthy();
+		expect( screen.getByText( '0503100000000001' ) ).toBeTruthy();
+		expect( screen.getByRole( 'link', { name: 'Open in BAG Viewer' } ).getAttribute( 'href' ) )
+			.toBe( 'https://bagviewer.kadaster.nl/lvbag/bag-viewer/?objectId=0503100000000001' );
+		expect( await screen.findByText( 'Julianalaan 134, 2628 BL Delft' ) ).toBeTruthy();
+		expect( screen.getByText( '+2' ) ).toBeTruthy();
 		expect( screen.getByText( '1998' ) ).toBeTruthy();
 
 		await user.click( screen.getByRole( 'button', { name: 'Report a problem with this building' } ) );
@@ -382,14 +392,14 @@ describe( 'BuildingInformation', () => {
 		await user.keyboard( '{Escape}' );
 		await waitFor( () => {
 
-			expect( screen.queryByText( 'NL.IMBAG.Pand.0503100000000001' ) ).toBeNull();
+			expect( screen.queryByText( '0503100000000001' ) ).toBeNull();
 			expect( document.activeElement ).toBe( trigger );
 
 		} );
 		expect( onUpdateOpen ).toHaveBeenLastCalledWith( false );
 
 		await user.click( trigger );
-		expect( screen.getByText( 'NL.IMBAG.Pand.0503100000000001' ) ).toBeTruthy();
+		expect( screen.getByText( '0503100000000001' ) ).toBeTruthy();
 		expect( onUpdateOpen ).toHaveBeenLastCalledWith( true );
 
 	} );
