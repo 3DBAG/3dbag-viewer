@@ -71,7 +71,7 @@
         </div>
 
         <div
-          v-if="bagPandId && ( addressInfo.address || addressLoading )"
+          v-if="bagPandId"
           class="building-info-address-row"
         >
           <AppIcon
@@ -81,11 +81,11 @@
           />
           <span
             class="building-info-address"
-            :class="{ 'is-loading': ! addressInfo.address }"
+            :class="{ 'is-muted': ! addressInfo.address, 'is-pending': addressPending && addressInfo.address }"
             :title="addressInfo.address || undefined"
-          >{{ addressInfo.address || t( 'BuildingInfo.loadingAddress' ) }}</span>
+          >{{ addressInfo.address || ( addressPending ? ( showLoadingText ? t( 'BuildingInfo.loadingAddress' ) : '' ) : t( 'BuildingInfo.noAddress' ) ) }}</span>
           <span
-            v-if="addressInfo.total > 1"
+            v-if="! addressPending && addressInfo.total > 1"
             class="building-info-more-count"
           >+{{ addressInfo.total - 1 }}</span>
         </div>
@@ -226,15 +226,17 @@ const bagPandId = computed( () => normalizePandId( props.building.attributes?.id
 const bagFullId = computed( () => String( props.building.attributes?.identificatie || '' ).trim() );
 
 const EMPTY_ADDRESS = { total: 0, address: '' };
-const addressLoading = ref( false );
+const addressPending = ref( false );
+const showLoadingText = ref( false );
 const addressInfo = ref( EMPTY_ADDRESS );
 
 watch( bagPandId, async ( pandId, _, onCleanup ) => {
 
-	addressInfo.value = EMPTY_ADDRESS;
 	if ( ! pandId ) {
 
-		addressLoading.value = false;
+		addressPending.value = false;
+		showLoadingText.value = false;
+		addressInfo.value = EMPTY_ADDRESS;
 		return;
 
 	}
@@ -242,15 +244,29 @@ watch( bagPandId, async ( pandId, _, onCleanup ) => {
 	const cached = pandAddressCache.get( pandId );
 	if ( cached ) {
 
-		addressLoading.value = false;
+		addressPending.value = false;
+		showLoadingText.value = false;
 		addressInfo.value = cached;
 		return;
 
 	}
 
 	const controller = new AbortController();
-	onCleanup( () => controller.abort() );
-	addressLoading.value = true;
+	addressPending.value = true;
+	showLoadingText.value = false;
+	// Delay showing the loading text so fast PDOK lookups transition directly without flickering.
+	const timer = setTimeout( () => {
+
+		addressInfo.value = EMPTY_ADDRESS;
+		showLoadingText.value = true;
+
+	}, 250 );
+	onCleanup( () => {
+
+		clearTimeout( timer );
+		controller.abort();
+
+	} );
 
 	try {
 
@@ -259,9 +275,19 @@ watch( bagPandId, async ( pandId, _, onCleanup ) => {
 		pandAddressCache.set( pandId, result );
 		addressInfo.value = result;
 
-	} catch {} finally {
+	} catch {
 
-		if ( ! controller.signal.aborted ) addressLoading.value = false;
+		if ( ! controller.signal.aborted ) addressInfo.value = EMPTY_ADDRESS;
+
+	} finally {
+
+		clearTimeout( timer );
+		if ( ! controller.signal.aborted ) {
+
+			addressPending.value = false;
+			showLoadingText.value = false;
+
+		}
 
 	}
 
@@ -401,7 +427,6 @@ function onOpenChange( nextOpen, details ) {
 	font-family: var(--ui-font-mono);
 	font-size: 0.74rem;
 	white-space: nowrap;
-	user-select: all;
 }
 
 .building-info-id-prefix {
@@ -476,7 +501,8 @@ function onOpenChange( nextOpen, details ) {
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
-	padding: 0.5rem 0.7rem;
+	height: 2.2rem;
+	padding: 0 0.7rem;
 	border-bottom: 1px solid var(--ui-border);
 	background: var(--ui-background);
 }
@@ -494,10 +520,15 @@ function onOpenChange( nextOpen, details ) {
 	white-space: nowrap;
 	color: var(--ui-foreground);
 	font-size: 0.84rem;
+	transition: opacity 120ms ease;
 }
 
-.building-info-address.is-loading {
+.building-info-address.is-muted {
 	color: var(--ui-muted-foreground);
+}
+
+.building-info-address.is-pending {
+	opacity: 0.45;
 }
 
 .building-info-more-count {
@@ -520,6 +551,7 @@ function onOpenChange( nextOpen, details ) {
 
 /* Separate borders keep the sticky header bottom rule visible while rows scroll underneath. */
 .building-info-table {
+	table-layout: fixed;
 	border-collapse: separate;
 	border-spacing: 0;
 }
@@ -531,6 +563,14 @@ function onOpenChange( nextOpen, details ) {
 	vertical-align: middle;
 	background: var(--surface-subtle);
 	border-bottom: 1px solid var(--ui-border);
+}
+
+.building-info-table th:first-child {
+	width: 12.5rem;
+}
+
+.building-info-table td {
+	overflow-wrap: anywhere;
 }
 
 .building-info-table td:first-child a {
@@ -585,17 +625,8 @@ function onOpenChange( nextOpen, details ) {
 		display: none;
 	}
 
-	.building-info-table {
-		table-layout: fixed;
-	}
-
 	.building-info-table th:first-child {
 		width: 44%;
-	}
-
-	.building-info-table td {
-		overflow-wrap: anywhere;
-		word-break: break-word;
 	}
 }
 </style>

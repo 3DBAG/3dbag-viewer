@@ -60,6 +60,7 @@
     "ellipsoidalHeight": "WGS84-ellipsoïdale hoogte",
     "height": "Hoogte",
     "loadingAddress": "Adres laden…",
+    "noAddress": "Geen adres",
     "objectBase": "objectbasis",
     "objectHeight": "Hoogte boven het laagste punt van het object",
     "openBagViewer": "Openen in BAG Viewer",

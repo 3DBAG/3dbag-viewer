@@ -53,6 +53,7 @@
     "ellipsoidalHeight": "WGS84 ellipsoidal height",
     "height": "Height",
     "loadingAddress": "Loading address…",
+    "noAddress": "No address",
     "objectHeight": "Height above the lowest object vertex",
     "openBagViewer": "Open in BAG Viewer",
     "slope": "Slope",
