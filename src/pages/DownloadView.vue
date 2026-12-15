@@ -962,6 +962,11 @@ function getCJLoupeUrl( file ) {
 	background: var(--ui-muted);
 }
 
+.download-close:focus-visible,
+.download-tab:focus-visible {
+	outline-offset: -3px;
+}
+
 .download-panel {
 	min-height: 0;
 	overflow: auto;

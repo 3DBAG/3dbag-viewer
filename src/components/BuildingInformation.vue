@@ -499,6 +499,10 @@ function onOpenChange( nextOpen, details ) {
 	background: var(--highlight-hover);
 }
 
+.building-info-close:focus-visible {
+	outline-offset: -3px;
+}
+
 .building-info-address-row {
 	display: flex;
 	align-items: center;
