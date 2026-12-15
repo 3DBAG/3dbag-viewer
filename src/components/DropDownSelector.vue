@@ -17,7 +17,7 @@
           :name="activeOption.icon"
           :size="iconSize ?? 15"
         />
-        <SelectValue class="sr-only" />
+        <SelectValue class="toolbar-select-value" />
         <AppIcon
           class="toolbar-select-chevron"
           name="chevron-down"
@@ -150,5 +150,34 @@ function onValueChange( nextValue ) {
 .toolbar-select-check {
 	margin-left: auto;
 	color: var(--ui-foreground);
+}
+
+.toolbar-select-value {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media screen and (min-width: 1024px) {
+	.toolbar-select-trigger {
+		gap: 0.4rem;
+		padding-inline: 0.6rem 0.5rem;
+	}
+
+	.toolbar-select-value {
+		position: static;
+		width: auto;
+		height: auto;
+		margin: 0;
+		overflow: visible;
+		clip: auto;
+		font-weight: 500;
+	}
 }
 </style>

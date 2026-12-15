@@ -87,7 +87,7 @@
           <span
             v-if="! addressPending && addressInfo.total > 1"
             class="building-info-more-count"
-          >+{{ addressInfo.total - 1 }}</span>
+          >(+{{ addressInfo.total - 1 }})</span>
         </div>
 
         <div class="building-info-table-wrap">
@@ -402,8 +402,9 @@ function onOpenChange( nextOpen, details ) {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	border-bottom: 1px solid var(--ui-border);
-	background: var(--ui-background);
+	border-bottom: 1px solid rgb(15 23 42 / 0.16);
+	background: var(--highlight);
+	color: var(--ui-foreground);
 }
 
 .building-info-id-bar {
@@ -430,7 +431,7 @@ function onOpenChange( nextOpen, details ) {
 }
 
 .building-info-id-prefix {
-	color: var(--ui-muted-foreground);
+	color: rgb(15 23 42 / 0.62);
 }
 
 .building-info-action-btn {
@@ -438,20 +439,21 @@ function onOpenChange( nextOpen, details ) {
 	width: 1.45rem;
 	height: 1.45rem;
 	padding: 0;
-	border: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
-	color: var(--ui-muted-foreground);
+	border: 1px solid rgb(15 23 42 / 0.2);
+	background: rgb(255 255 255 / 0.35);
+	color: var(--ui-foreground);
 }
 
 .building-info-action-btn:hover:not([data-disabled]) {
-	background: var(--ui-muted);
-	border-color: var(--ui-input);
+	background: rgb(255 255 255 / 0.6);
+	border-color: rgb(15 23 42 / 0.35);
 	color: var(--ui-foreground);
 }
 
 .building-info-action-btn.is-copied {
 	color: var(--success);
 	border-color: var(--success);
+	background: rgb(255 255 255 / 0.75);
 }
 
 .building-info-bag-link {
@@ -461,8 +463,8 @@ function onOpenChange( nextOpen, details ) {
 	gap: 0.2rem;
 	height: 1.45rem;
 	padding: 0 0.4rem;
-	border: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
+	border: 1px solid rgb(15 23 42 / 0.2);
+	background: rgb(255 255 255 / 0.35);
 	color: var(--ui-foreground);
 	font-size: 0.68rem;
 	font-weight: 600;
@@ -472,8 +474,8 @@ function onOpenChange( nextOpen, details ) {
 }
 
 .building-info-bag-link:hover {
-	background: var(--ui-muted);
-	border-color: var(--ui-input);
+	background: rgb(255 255 255 / 0.6);
+	border-color: rgb(15 23 42 / 0.35);
 }
 
 .building-info-fallback-title {
@@ -488,13 +490,13 @@ function onOpenChange( nextOpen, details ) {
 	height: 2.35rem;
 	padding: 0;
 	border: 0;
-	border-left: 1px solid var(--ui-border);
+	border-left: 1px solid rgb(15 23 42 / 0.16);
 	background: transparent;
 	color: var(--ui-foreground);
 }
 
 .building-info-close:hover:not([data-disabled]) {
-	background: var(--ui-muted);
+	background: var(--highlight-hover);
 }
 
 .building-info-address-row {
@@ -513,7 +515,7 @@ function onOpenChange( nextOpen, details ) {
 }
 
 .building-info-address {
-	flex: 1;
+	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -533,12 +535,8 @@ function onOpenChange( nextOpen, details ) {
 
 .building-info-more-count {
 	flex: none;
-	padding: 0.05rem 0.38rem;
-	border: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
 	color: var(--ui-muted-foreground);
-	font-size: 0.7rem;
-	font-weight: 600;
+	font-size: 0.84rem;
 }
 
 .building-info-table-wrap {

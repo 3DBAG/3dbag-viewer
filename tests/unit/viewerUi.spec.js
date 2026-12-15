@@ -383,7 +383,7 @@ describe( 'BuildingInformation', () => {
 		expect( screen.getByRole( 'link', { name: 'Open in BAG Viewer' } ).getAttribute( 'href' ) )
 			.toBe( 'https://bagviewer.kadaster.nl/lvbag/bag-viewer/?objectId=0503100000000001' );
 		expect( await screen.findByText( 'Julianalaan 134, 2628 BL Delft' ) ).toBeTruthy();
-		expect( screen.getByText( '+2' ) ).toBeTruthy();
+		expect( screen.getByText( '(+2)' ) ).toBeTruthy();
 		expect( screen.getByText( '1998' ) ).toBeTruthy();
 
 		await user.click( screen.getByRole( 'button', { name: 'Report a problem with this building' } ) );
