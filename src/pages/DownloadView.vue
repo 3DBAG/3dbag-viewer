@@ -969,11 +969,17 @@ function getCJLoupeUrl( file ) {
 }
 
 .download-panel:not([hidden]) {
-	padding: 1.1rem 1.1rem 0.9rem;
+	padding: 1rem 1.1rem;
 }
 
 .download-panel-flush:not([hidden]) {
 	padding: 0;
+}
+
+.tile-downloads {
+	display: flex;
+	align-items: center;
+	min-height: 4.75rem;
 }
 
 .download-prompt {
@@ -981,7 +987,8 @@ function getCJLoupeUrl( file ) {
 	flex-direction: column;
 	align-items: center;
 	gap: 0.45rem;
-	padding: 0.5rem 0;
+	width: 100%;
+	margin: 0;
 	color: var(--ui-muted-foreground);
 	font-size: 0.85rem;
 	text-align: center;
@@ -1029,6 +1036,7 @@ function getCJLoupeUrl( file ) {
 	display: flex;
 	align-items: center;
 	gap: 1.1rem;
+	width: 100%;
 }
 
 .tile-summary {
@@ -1079,6 +1087,10 @@ function getCJLoupeUrl( file ) {
 	flex-direction: column;
 	align-items: stretch;
 	gap: 0.3rem;
+}
+
+.tile-download-item .dl-group {
+	height: 2.85rem;
 }
 
 .dl-group {
