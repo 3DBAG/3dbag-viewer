@@ -1227,7 +1227,7 @@ function getCJLoupeUrl( file ) {
 .download-section-head {
 	padding: 1.35rem 1.5rem 1.15rem;
 	border-bottom: 1px solid var(--ui-border);
-	background: var(--ui-background);
+	background: var(--ui-muted);
 }
 
 .download-section-head:last-child {
@@ -1284,7 +1284,7 @@ function getCJLoupeUrl( file ) {
 	gap: 0.9rem;
 	padding: 1.35rem 1.5rem;
 	border-bottom: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
+	background: var(--ui-background);
 }
 
 .service-item:last-child,
@@ -1405,7 +1405,7 @@ function getCJLoupeUrl( file ) {
 	align-items: center;
 	padding: 0.08rem 0.4rem;
 	border: 1px solid var(--ui-border);
-	background: var(--ui-background);
+	background: var(--surface-subtle);
 	color: var(--ui-muted-foreground);
 	font-size: 0.7rem;
 	font-weight: 600;
@@ -1438,7 +1438,7 @@ function getCJLoupeUrl( file ) {
 	height: 2.25rem;
 	padding: 0 0.7rem;
 	border: 1px solid var(--ui-border);
-	background: var(--ui-background);
+	background: var(--surface-subtle);
 	color: var(--ui-foreground);
 	font-size: 0.75rem;
 	font-weight: 500;
@@ -1470,7 +1470,7 @@ function getCJLoupeUrl( file ) {
 	height: 1.85rem;
 	padding: 0;
 	border: 1px solid var(--ui-border);
-	background: var(--ui-background);
+	background: var(--surface-subtle);
 	color: var(--ui-muted-foreground);
 }
 
@@ -1529,7 +1529,7 @@ function getCJLoupeUrl( file ) {
 	height: 1.85rem;
 	padding: 0 0.45rem;
 	border: 1px solid var(--ui-border);
-	background: var(--ui-background);
+	background: var(--surface-subtle);
 	color: var(--ui-muted-foreground);
 	font-size: 0.7rem;
 	font-weight: 600;
