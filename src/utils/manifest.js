@@ -73,6 +73,14 @@ export function getServiceNotice( manifest = {} ) {
 
 }
 
+export function getBoundary( manifest = {} ) {
+
+	const { type, coordinates } = asRecord( asRecord( manifest ).boundary );
+	return ( type === 'Polygon' || type === 'MultiPolygon' ) && Array.isArray( coordinates ) ?
+		{ type, coordinates } : null;
+
+}
+
 function validTilesets( value ) {
 
 	if ( ! value || typeof value !== 'object' || Array.isArray( value ) ) return {};

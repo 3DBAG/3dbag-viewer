@@ -1,7 +1,7 @@
 import { inject } from 'vue';
 import manifest from '@manifest';
 import { resolveVersionManifest } from '@/config';
-import { getServiceNotice, normalizeMenu, normalizeSettings } from '@/utils/manifest';
+import { getBoundary, getServiceNotice, normalizeMenu, normalizeSettings } from '@/utils/manifest';
 
 export const APP_STATE_KEY = Symbol( 'appState' );
 
@@ -15,6 +15,7 @@ export function createAppState( rawManifest = manifest ) {
 		menu: normalizeMenu( configuredManifest ),
 		settings: normalizeSettings( configuredManifest ),
 		serviceNotice: getServiceNotice( configuredManifest ),
+		boundary: getBoundary( configuredManifest ),
 		viewerLocations: Object.values( configuredManifest.locations || {} ),
 		versionData: configuredVersionData,
 		versionNumber: configuredManifest.latest,

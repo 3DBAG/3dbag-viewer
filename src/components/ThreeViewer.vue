@@ -169,8 +169,8 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 			if ( this.destroying || this.basemapPreset !== 'luchtfoto' || generation !== this.basemapGeneration ) return;
 			this.map.setGlyphs( glyphs );
 			for ( const [ id, source ] of Object.entries( sources ) ) this.map.addSource( id, source );
-			const beforeId = this.map.getLayer( this.maskLayerId )?.id;
-			for ( const layer of layers ) this.map.addLayer( layer, beforeId );
+			for ( const layer of layers ) this.map.addLayer( layer );
+			this.updateSymbolFilters();
 
 		} catch ( error ) {
 
@@ -252,16 +252,17 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 
 		super.updateTilesetBoundaryLayer();
 		const beforeId = this.map.getLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID )?.id;
-		if ( beforeId && this.tilesetBoundary ) this.map.moveLayer( this.boundaryLayerId, beforeId );
+		if ( ! beforeId || ! this.tilesetBoundary ) return;
+		this.map.moveLayer( this.maskLayerId, beforeId );
+		this.map.moveLayer( this.boundaryLayerId, beforeId );
 
 	}
 
 	updateTilesetBoundary() {
 
 		super.updateTilesetBoundary();
-		const boundary = this.tilesetBoundary?.features.find( feature => feature.properties.kind === 'boundary' );
-		if ( ! boundary ) return;
-		const [[ west, south ], , [ east, north ]] = boundary.geometry.coordinates;
+		if ( ! this.tilesetBounds ) return;
+		const { west, south, east, north } = this.tilesetBounds;
 		const padLng = ( east - west ) / 2;
 		const padLat = ( north - south ) / 2;
 		this.map.setMaxBounds( [[ west - padLng, south - padLat ], [ east + padLng, north + padLat ]] );
@@ -290,6 +291,10 @@ const props = defineProps( {
 	locations: {
 		type: Array,
 		default: () => []
+	},
+	boundary: {
+		type: Object,
+		default: null
 	},
 	documentationEnabled: {
 		type: Boolean,
@@ -446,6 +451,7 @@ onMounted( () => {
 		},
 		colormap: props.colormap,
 		locations: toEngineLocations( props.locations ),
+		boundary: props.boundary,
 		attribution: viewerAttribution.value,
 		locale: String( route.params.locale || 'en' ),
 		initialCamera: rdCameraToLngLat( route.query ),

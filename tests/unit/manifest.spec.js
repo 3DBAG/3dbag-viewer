@@ -1,7 +1,9 @@
+import defaultManifest from '@manifest';
 import {
 	getArchivedVersions,
 	getActiveColormap,
 	getAuxiliaryFiles,
+	getBoundary,
 	getColormapConfig,
 	getGpkgDump,
 	getLodOptions,
@@ -340,6 +342,25 @@ describe( 'manifest configuration', () => {
 		expect( Object.keys( config.maps ) ).toEqual( [ 'first' ] );
 		expect( getActiveColormap( config, '__none__' ) ).toBe( config.maps.first );
 		expect( getActiveColormap( { ...config, toolbar: true }, '__none__' ) ).toBeNull();
+
+	} );
+
+	it( 'returns optional root boundary GeoJSON polygons and falls back cleanly', () => {
+
+		const ring = [[ 4.8, 52.3 ], [ 5.0, 52.3 ], [ 5.0, 52.4 ], [ 4.8, 52.4 ], [ 4.8, 52.3 ]];
+		const multi = { type: 'MultiPolygon', coordinates: [[ ring ]] };
+
+		expect( getBoundary() ).toBeNull();
+		expect( getBoundary( { boundary: { type: 'Point', coordinates: [ 5, 52 ] } } ) ).toBeNull();
+		expect( getBoundary( { boundary: { type: 'Polygon', coordinates: [ ring ] } } ) ).toEqual( {
+			type: 'Polygon',
+			coordinates: [ ring ],
+		} );
+		expect( getBoundary( { boundary: multi } ) ).toEqual( multi );
+
+		const bundled = getBoundary( defaultManifest );
+		expect( bundled?.type ).toBe( 'Polygon' );
+		expect( bundled.coordinates[ 0 ].length ).toBeGreaterThan( 50 );
 
 	} );
 } );

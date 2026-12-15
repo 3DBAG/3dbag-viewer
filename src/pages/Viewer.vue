@@ -88,6 +88,7 @@
       :basemap-preset="basemapPreset"
       :colormap="colormap"
       :locations="locations"
+      :boundary="boundary"
       :documentation-enabled="menu.documentation"
       @object-picked="objectPicked"
       @tile-picked="tilePicked"
@@ -191,6 +192,7 @@ const menu = appState.menu;
 const tileFormats = getTileFormats( versionData );
 const lods = getLodOptions( versionData );
 const locations = appState.viewerLocations;
+const boundary = appState.boundary;
 const visibleAttributes = getVisibleAttributes( versionData );
 const colormapConfig = getColormapConfig( versionData );
 
