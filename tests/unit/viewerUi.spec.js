@@ -150,7 +150,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 			'3DBAG',
 			'Baselayer',
 			'LoD',
-			'Downloads',
+			'Get data',
 			'Search the map',
 			'Point north'
 		] ) {
@@ -180,7 +180,8 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 		const openDownloads = await agent.act( {
 			steps: [
-				{ ref: 'Downloads', action: 'toggle' }
+				{ ref: 'Get data', action: 'open' },
+				{ ref: 'Tiles', action: 'press' }
 			]
 		} );
 		expect( openDownloads.ok, openDownloads.error?.message ).toBe( true );
@@ -263,13 +264,24 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 		} );
 
-		const downloadsToggle = screen.getByRole( 'button', { name: 'Downloads' } );
-		downloadsToggle.focus();
-		await user.keyboard( ' ' );
+		const downloadsTrigger = screen.getByRole( 'button', { name: 'Get data' } );
+		downloadsTrigger.focus();
+		await user.keyboard( '{ArrowDown}' );
+		const tilesOption = await screen.findByRole( 'button', { name: 'Tiles' } );
+		await waitFor( () => expect( document.activeElement ).toBe( tilesOption ) );
+		await user.keyboard( '{Enter}' );
 
 		await waitFor( () => {
 
 			expect( screen.getByRole( 'dialog', { name: 'Download data' } ) ).toBeTruthy();
+
+		} );
+
+		await user.click( screen.getByRole( 'button', { name: 'Get data' } ) );
+		await user.click( await screen.findByRole( 'button', { name: 'Exit data mode' } ) );
+		await waitFor( () => {
+
+			expect( screen.queryByRole( 'dialog', { name: 'Download data' } ) ).toBeNull();
 
 		} );
 
@@ -300,24 +312,24 @@ describe( 'AppMenu', () => {
 		trigger.focus();
 		await user.keyboard( '{ArrowDown}' );
 
-		const webservices = await screen.findByRole( 'link', { name: 'Webservices' } );
+		const dashboard = await screen.findByRole( 'link', { name: 'Dashboard' } );
 		const about = screen.getByRole( 'button', { name: 'About 3DBAG' } );
-		await waitFor( () => expect( document.activeElement ).toBe( webservices ) );
+		await waitFor( () => expect( document.activeElement ).toBe( dashboard ) );
 
 		await user.keyboard( '{ArrowDown}' );
-		expect( document.activeElement ).toBe( screen.getByRole( 'link', { name: 'Dashboard' } ) );
+		expect( document.activeElement ).toBe( screen.getByRole( 'link', { name: 'Documentation' } ) );
 
 		await user.keyboard( '{End}' );
 		expect( document.activeElement ).toBe( about );
 
 		await user.keyboard( '{ArrowDown}' );
-		expect( document.activeElement ).toBe( webservices );
+		expect( document.activeElement ).toBe( dashboard );
 
 		await user.keyboard( '{ArrowUp}' );
 		expect( document.activeElement ).toBe( about );
 
 		await user.keyboard( '{Home}' );
-		expect( document.activeElement ).toBe( webservices );
+		expect( document.activeElement ).toBe( dashboard );
 
 		await user.keyboard( '{Escape}' );
 		await waitFor( () => expect( document.activeElement ).toBe( trigger ) );

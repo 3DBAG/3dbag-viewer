@@ -9,20 +9,11 @@
       aria-label="Map controls"
     >
       <AppMenu />
-      <Toggle
-        class="download-toggle"
-        :pressed="downloadPressed"
-        :title="t( 'nav.download' )"
-        @pressed-change="onDownloadToggle"
-      >
-        <ToggleIcon>
-          <AppIcon
-            name="download"
-            :size="15"
-          />
-        </ToggleIcon>
-        <span class="download-toggle-label">{{ t( 'nav.download' ) }}</span>
-      </Toggle>
+      <DownloadMenu
+        :active-tab="downloadTab"
+        @select="updateDownloadQuery( $event, selectedDownloadTile )"
+        @close="updateDownloadQuery( null )"
+      />
       <template v-if="tilesUrl">
         <SearchBar
           :selected-label="searchPlaceLabel"
@@ -158,15 +149,15 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
-import { Toggle, ToggleIcon } from '@ui-sdk/vue/toggle';
 import AppIcon from '@/components/AppIcon.vue';
 import AppMenu from '@/components/AppMenu.vue';
 import BuildingInformation from '@/components/BuildingInformation.vue';
 import Compass from '@/components/Compass.vue';
+import DownloadMenu from '@/components/DownloadMenu.vue';
 import DropDownSelector from '@/components/DropDownSelector.vue';
 import SearchBar from '@/components/SearchBar.vue';
 import ThreeViewer from '@/components/ThreeViewer.vue';
-import DownloadView from '@/pages/DownloadView.vue';
+import DownloadView, { DOWNLOAD_TABS } from '@/pages/DownloadView.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
 import { getViewerQuery, getViewerSelection } from '@/utils/viewerRoute';
@@ -290,24 +281,9 @@ const tileset = computed( {
 const downloadTab = computed( () => {
 
 	const tab = route.query.download;
-	return [ 'tiles', 'webservices', 'other', 'terms' ].includes( tab ) ? tab : null;
+	return DOWNLOAD_TABS.some( item => item.value === tab ) ? tab : null;
 
 } );
-
-const downloadPressed = ref( Boolean( downloadTab.value ) );
-
-watch( downloadTab, tab => {
-
-	downloadPressed.value = Boolean( tab );
-
-} );
-
-function onDownloadToggle( pressed ) {
-
-	downloadPressed.value = pressed;
-	updateDownloadQuery( pressed ? 'tiles' : null, selectedDownloadTile.value );
-
-}
 
 const tileIndexUrl = computed( () => {
 
@@ -620,20 +596,6 @@ onBeforeUnmount( () => {
 	max-width: calc(100% - 1rem);
 }
 
-.download-toggle {
-	gap: 0.4rem;
-	padding-inline: 0.7rem;
-	border-color: var(--ui-input);
-	background: var(--ui-background);
-	color: var(--ui-foreground);
-	box-shadow: var(--ui-shadow);
-}
-
-.download-toggle:hover:not([data-disabled]):not([data-pressed]) {
-	border-color: var(--ui-foreground);
-	background: var(--ui-muted);
-}
-
 #building-info {
 	position: absolute;
 	z-index: 3;
@@ -663,7 +625,7 @@ onBeforeUnmount( () => {
 	z-index: 3;
 	left: 0;
 	right: 0;
-	bottom: 0.5rem;
+	bottom: calc((var(--attribution-clearance, 1.75rem) - 0.5rem) * 3);
 	display: inline-flex;
 	align-items: center;
 	gap: 0.5rem;
@@ -741,10 +703,6 @@ onBeforeUnmount( () => {
 @media screen and (max-width: 768px) {
 	#map-options {
 		flex-wrap: wrap;
-	}
-
-	.download-toggle-label {
-		display: none;
 	}
 
 	#building-info {

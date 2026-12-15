@@ -281,7 +281,7 @@ export function getWebServiceRows( versionData = {} ) {
 
 		rows.push( {
 			key: 'WMS',
-			label: 'WMS',
+			label: 'Web Map Service (WMS)',
 			href: getCapabilitiesUrl( data.WMS ),
 			docsPath: '/delivery/webservices#wms-2d',
 		} );
@@ -291,7 +291,7 @@ export function getWebServiceRows( versionData = {} ) {
 
 		rows.push( {
 			key: 'WFS',
-			label: 'WFS',
+			label: 'Web Feature Service (WFS)',
 			href: getCapabilitiesUrl( data.WFS ),
 			docsPath: '/delivery/webservices#wfs-2d',
 		} );
