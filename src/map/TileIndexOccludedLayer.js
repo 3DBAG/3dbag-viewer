@@ -1,8 +1,7 @@
 export const TILE_INDEX_OCCLUDED_LAYER_ID = '3dbag-tile-index-occluded';
-export const DEFAULT_TILE_INDEX_COLORS = { boundaryColor: '#5064a5', highlightColor: '#ffce00' };
+export const DEFAULT_TILE_INDEX_COLORS = { boundaryColor: '#5064a5', highlightColor: '#ffce00', occludedOpacity: 0.3 };
 
 const EARTH_CIRCUMFERENCE = 2 * Math.PI * 6371008.8;
-const OCCLUDED_LINE_OPACITY = 0.18;
 const BASE_TERRAIN_SUBDIVIDE_DEGREES = 0.0002;
 const MAX_EDGE_SUBDIVISIONS = 64;
 const BUILDINGS_MIN_ZOOM = 13;
@@ -283,10 +282,10 @@ function translateMatrix64( mainMatrix, [ ox, oy, oz ] ) {
 
 }
 
-function occludedColor( hex ) {
+function occludedColor( hex, opacity ) {
 
 	const rgb = Number.parseInt( hex.slice( 1 ), 16 );
-	return [ ( rgb >> 16 ) / 255, ( ( rgb >> 8 ) & 255 ) / 255, ( rgb & 255 ) / 255, OCCLUDED_LINE_OPACITY ];
+	return [ ( rgb >> 16 ) / 255, ( ( rgb >> 8 ) & 255 ) / 255, ( rgb & 255 ) / 255, opacity ];
 
 }
 
@@ -311,10 +310,11 @@ export class TileIndexOccludedLayer {
 		this.setColors( DEFAULT_TILE_INDEX_COLORS );
 
 	}
-	setColors( { boundaryColor, highlightColor } ) {
+	setColors( { boundaryColor, highlightColor, occludedOpacity = DEFAULT_TILE_INDEX_COLORS.occludedOpacity } ) {
 
-		this.regularColor = occludedColor( boundaryColor );
-		this.selectedColor = occludedColor( highlightColor );
+		this.regularColor = occludedColor( boundaryColor, occludedOpacity );
+		this.selectedColor = occludedColor( highlightColor, occludedOpacity );
+		if ( this.map ) this.map.triggerRepaint();
 
 	}
 	setData( features, selectedTileId ) {
@@ -405,6 +405,7 @@ export class TileIndexOccludedLayer {
 	render( gl, args ) {
 
 		if ( this.map.getZoom() < BUILDINGS_MIN_ZOOM ) return;
+		if ( this.regularColor[ 3 ] <= 0 && this.selectedColor[ 3 ] <= 0 ) return;
 		if ( this.dirty ) this.uploadGeometry( gl );
 		if ( ! this.regularVertexCount && ! this.selectedVertexCount ) return;
 

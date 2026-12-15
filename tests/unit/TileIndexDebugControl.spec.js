@@ -45,7 +45,8 @@ it( 'attaches after the renderer pane appears and synchronizes picking mode', ()
 	expect( onChange ).toHaveBeenCalledWith( false );
 	inputs.boundaryColor.change( '#0000ff' );
 	inputs.highlightColor.change( '#ff0000' );
-	expect( onColorsChange ).toHaveBeenLastCalledWith( { boundaryColor: '#0000ff', highlightColor: '#ff0000' } );
+	inputs.occludedOpacity.change( 0.5 );
+	expect( onColorsChange ).toHaveBeenLastCalledWith( { boundaryColor: '#0000ff', highlightColor: '#ff0000', occludedOpacity: 0.5 } );
 	control.setState( false, true );
 	expect( control.state.showTileIndex ).toBe( false );
 	expect( inputs.showTileIndex.refresh ).toHaveBeenCalledTimes( 1 );

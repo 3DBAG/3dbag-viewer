@@ -22,7 +22,8 @@ export class TileIndexDebugControl {
 			const updateColors = () => onColorsChange( this.colors );
 			this.colorInputs = [
 				this.folder.addInput( this.colors, 'boundaryColor', { label: 'Tile boundary' } ).on( 'change', updateColors ),
-				this.folder.addInput( this.colors, 'highlightColor', { label: 'Tile highlight' } ).on( 'change', updateColors )
+				this.folder.addInput( this.colors, 'highlightColor', { label: 'Tile highlight' } ).on( 'change', updateColors ),
+				this.folder.addInput( this.colors, 'occludedOpacity', { label: 'Occluded opacity', min: 0, max: 1, step: 0.01 } ).on( 'change', updateColors )
 			];
 			viewer.map.off( 'render', this.attach );
 

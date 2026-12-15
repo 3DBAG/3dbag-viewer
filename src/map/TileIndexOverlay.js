@@ -297,9 +297,9 @@ export class TileIndexOverlay {
 		this.setTileIndexVisibility( false );
 
 	}
-	setColors( { boundaryColor, highlightColor } ) {
+	setColors( { boundaryColor, highlightColor, occludedOpacity } ) {
 
-		this.occludedLayer.setColors( { boundaryColor, highlightColor } );
+		this.occludedLayer.setColors( { boundaryColor, highlightColor, occludedOpacity } );
 		this.buildingHighlight?.setColor( highlightColor );
 		for ( const layer of this.drapedLayers ) {
 
