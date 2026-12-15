@@ -345,3 +345,31 @@ it( 'reports when zooming out is needed and eases out only when requested', asyn
 	expect( onZoomOutChange ).toHaveBeenLastCalledWith( false );
 
 } );
+
+it( 'moves a stranded occluded custom layer after models before anchoring draped tile layers', () => {
+
+	const initialOrder = [
+		'mapterhorn-hillshade',
+		'3dbag-tile-index-occluded',
+		'water',
+		'road_label',
+		'vimoc-tiles',
+		'place_city'
+	];
+	const { overlay, map, layers } = setup( true, initialOrder, 'vimoc-tiles' );
+	layers[ 'mapterhorn-hillshade' ].type = 'hillshade';
+	layers[ '3dbag-tile-index-occluded' ].type = 'custom';
+	layers.water.type = 'fill';
+	layers.road_label.type = 'symbol';
+	layers[ 'vimoc-tiles' ].type = 'custom';
+	layers.place_city.type = 'symbol';
+	overlay.loadTileIndex = vi.fn();
+
+	overlay.setTileIndexVisibility( true );
+
+	const order = map.getLayersOrder();
+	expect( order.indexOf( '3dbag-tile-index' ) ).toBeGreaterThan( order.indexOf( 'water' ) );
+	expect( order.indexOf( '3dbag-tile-index' ) ).toBeLessThan( order.indexOf( 'road_label' ) );
+	expect( order.indexOf( '3dbag-tile-index-occluded' ) ).toBe( order.indexOf( 'vimoc-tiles' ) + 1 );
+
+} );

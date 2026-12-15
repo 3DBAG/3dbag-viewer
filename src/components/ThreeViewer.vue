@@ -32,7 +32,7 @@ import SearchOutline from '@/components/SearchOutline.vue';
 import { appConfig } from '@/config';
 import { TileBuildingHighlight } from '@/map/TileBuildingHighlight';
 import { TileIndexDebugControl } from '@/map/TileIndexDebugControl';
-import { DEFAULT_TILE_INDEX_COLORS } from '@/map/TileIndexOccludedLayer';
+import { DEFAULT_TILE_INDEX_COLORS, TILE_INDEX_OCCLUDED_LAYER_ID } from '@/map/TileIndexOccludedLayer';
 import { TILE_INDEX_SELECTED_FILL_LAYER_ID, TileIndexOverlay } from '@/map/TileIndexOverlay';
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
@@ -135,6 +135,14 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 		this.clearHover();
 		this.map?.getCanvas().removeEventListener( 'pointerleave', this.onPointerLeave, false );
 		super.disposeScene();
+
+	}
+
+	reinitBasemap() {
+
+		// Custom layers are omitted from MapLibre style diffs and would stay stranded before water/roads.
+		if ( this.map?.getLayer( TILE_INDEX_OCCLUDED_LAYER_ID ) ) this.map.removeLayer( TILE_INDEX_OCCLUDED_LAYER_ID );
+		super.reinitBasemap();
 
 	}
 

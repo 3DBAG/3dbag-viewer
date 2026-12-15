@@ -441,14 +441,6 @@ export class TileIndexOverlay {
 			}
 
 		}
-		const beforeId = firstSymbolOrModel( this.map, this.modelsLayerId );
-		for ( const layer of this.drapedLayers ) {
-
-			if ( this.map.getLayer( layer.id ) ) this.map.moveLayer( layer.id, beforeId );
-			else this.map.addLayer( { ...layer, source: TILE_INDEX_SOURCE_ID }, beforeId );
-
-		}
-
 		const order = this.map.getLayersOrder();
 		const modelsIndex = order.indexOf( this.modelsLayerId );
 		const afterModelsId = order[ modelsIndex + 1 ];
@@ -456,6 +448,14 @@ export class TileIndexOverlay {
 
 			if ( this.map.getLayer( TILE_INDEX_OCCLUDED_LAYER_ID ) ) this.map.moveLayer( TILE_INDEX_OCCLUDED_LAYER_ID, afterModelsId );
 			else this.map.addLayer( this.occludedLayer, afterModelsId );
+
+		}
+
+		const beforeId = firstSymbolOrModel( this.map, this.modelsLayerId );
+		for ( const layer of this.drapedLayers ) {
+
+			if ( this.map.getLayer( layer.id ) ) this.map.moveLayer( layer.id, beforeId );
+			else this.map.addLayer( { ...layer, source: TILE_INDEX_SOURCE_ID }, beforeId );
 
 		}
 		this.occludedLayer.setData( this.tileIndexData.features, this.selectedTileId );
