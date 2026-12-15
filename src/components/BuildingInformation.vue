@@ -105,11 +105,11 @@
       :title="heightTitle"
     >
       <AppIcon
-        name="arrow-expand-vertical"
+        name="height"
         :size="14"
       />
-      <strong>{{ heightFormatted }}</strong>
-      <span>m</span>
+      <span class="building-metric-label">{{ t( 'BuildingInfo.height' ) }}</span>
+      <span class="building-metric-value is-height"><strong>{{ heightFormatted }}</strong> m</span>
       <span
         v-if="building.heightReference !== 'OBJECT_MIN_VERTEX'"
         class="building-metric-detail"
@@ -119,13 +119,14 @@
     <div
       v-if="azimuthFormatted !== null"
       class="building-metric"
+      :title="t( 'BuildingInfo.surfaceSlope' )"
     >
       <AppIcon
-        name="angle-acute"
+        name="slope"
         :size="14"
       />
-      <strong>{{ azimuthFormatted }}</strong>
-      <span>°</span>
+      <span class="building-metric-label">{{ t( 'BuildingInfo.slope' ) }}</span>
+      <span class="building-metric-value is-slope"><strong>{{ azimuthFormatted }}</strong>°</span>
     </div>
   </div>
 </template>
@@ -242,6 +243,23 @@ function onOpenChange( nextOpen, details ) {
 	white-space: nowrap;
 }
 
+.building-metric-label {
+	color: var(--ui-muted-foreground);
+}
+
+.building-metric-value {
+	display: inline-block;
+	text-align: right;
+}
+
+.building-metric-value.is-height {
+	min-width: 6.2ch;
+}
+
+.building-metric-value.is-slope {
+	min-width: 4.4ch;
+}
+
 .building-metric-detail {
 	color: var(--ui-muted-foreground);
 	font-size: 0.75rem;
@@ -344,6 +362,7 @@ function onOpenChange( nextOpen, details ) {
 
 @media screen and (max-width: 768px) {
 	.building-info-trigger-label,
+	.building-metric-label,
 	.building-metric-detail {
 		display: none;
 	}

@@ -57,8 +57,11 @@
     "close": "Attributen sluiten",
     "ellipsoid": "WGS84-ellipsoïde",
     "ellipsoidalHeight": "WGS84-ellipsoïdale hoogte",
+    "height": "Hoogte",
     "objectBase": "objectbasis",
-    "objectHeight": "Hoogte boven het laagste punt van het object"
+    "objectHeight": "Hoogte boven het laagste punt van het object",
+    "slope": "Helling",
+    "surfaceSlope": "Helling op geklikt punt"
   },
   "SearchBar": {
     "search": "Zoek op de kaart",

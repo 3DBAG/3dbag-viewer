@@ -12,7 +12,6 @@ import { computed } from 'vue';
 import {
 	AlertCircle,
 	AlertTriangle,
-	ArrowUpDown,
 	BookOpen,
 	createLucideIcon,
 	Building2,
@@ -21,7 +20,6 @@ import {
 	ChevronDown,
 	ChevronRight,
 	ChevronUp,
-	Compass,
 	Copy,
 	Download,
 	ExternalLink,
@@ -68,11 +66,21 @@ const Lod22Icon = createLucideIcon( 'lod22', [
 	[ 'path', { d: 'M7.669873 7 12 17 20.660254 12M12 17V22' } ]
 ] );
 
+const HeightIcon = createLucideIcon( 'height', [
+	[ 'path', { d: 'M5 3h14M5 21h14' } ],
+	[ 'path', { d: 'M12 6.5v11' } ],
+	[ 'path', { d: 'm9 9.5 3-3 3 3' } ],
+	[ 'path', { d: 'm9 14.5 3 3 3-3' } ]
+] );
+
+const SlopeIcon = createLucideIcon( 'slope', [
+	[ 'path', { d: 'M19 6 4 19h16' } ],
+	[ 'path', { d: 'M10.8 13.1A9 9 0 0 1 13 19' } ]
+] );
+
 const ICONS = {
 	'alert': AlertTriangle,
 	'alert-circle-outline': AlertCircle,
-	'angle-acute': Compass,
-	'arrow-expand-vertical': ArrowUpDown,
 	'book-open-variant': BookOpen,
 	'camera': Camera,
 	'check': Check,
@@ -88,6 +96,7 @@ const ICONS = {
 	'files': Files,
 	'flask': FlaskConical,
 	'grid': LayoutGrid,
+	'height': HeightIcon,
 	'help-circle': HelpCircle,
 	'info': Info,
 	'layers': Layers,
@@ -108,6 +117,7 @@ const ICONS = {
 	'palette-off': SlidersHorizontal,
 	'road': Route,
 	'scale': Scale,
+	'slope': SlopeIcon,
 	'table': Table2,
 	'translate': Languages,
 	'view-dashboard-outline': LayoutDashboard,
