@@ -45,10 +45,15 @@ const DRAPED_LAYERS = [
 	}
 ];
 
-// A symbol between draped layers forces MapLibre to allocate a second texture per terrain tile.
-export function firstSymbolOrModel( map, modelsLayerId ) {
+// A non-draped layer between draped layers forces MapLibre to allocate a second texture per terrain tile.
+function firstSymbolOrModel( map, modelsLayerId ) {
 
-	return map.getLayersOrder().find( id => id === modelsLayerId || map.getLayer( id ).type === 'symbol' );
+	return map.getLayersOrder().find( id => {
+
+		const type = map.getLayer( id ).type;
+		return id === modelsLayerId || type === 'symbol' || type === 'custom';
+
+	} );
 
 }
 

@@ -123,6 +123,25 @@ it( 'keeps the grid with the draped basemap below road labels and the occluded l
 
 } );
 
+it( 'places draped tile layers before custom mask layers when no symbols exist yet', () => {
+
+	const { overlay, order, layers } = setup( true, [ 'luchtfoto', 'vimoc-tiles-mask', 'vimoc-tiles' ], 'vimoc-tiles' );
+	layers[ 'vimoc-tiles-mask' ].type = 'custom';
+	overlay.loadTileIndex = vi.fn();
+	overlay.setTileIndexVisibility( true );
+
+	expect( order ).toEqual( [
+		'luchtfoto',
+		'3dbag-tile-index-selected-fill',
+		'3dbag-tile-index',
+		'3dbag-tile-index-selected-line',
+		'vimoc-tiles-mask',
+		'vimoc-tiles',
+		'3dbag-tile-index-occluded'
+	] );
+
+} );
+
 it( 'picks tiles from map clicks in tile mode and clears the highlight above the horizon', () => {
 
 	const { overlay, map, listeners, picked, sources, canvasClasses } = setup();

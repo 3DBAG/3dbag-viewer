@@ -33,7 +33,7 @@ import { appConfig } from '@/config';
 import { TileBuildingHighlight } from '@/map/TileBuildingHighlight';
 import { TileIndexDebugControl } from '@/map/TileIndexDebugControl';
 import { DEFAULT_TILE_INDEX_COLORS } from '@/map/TileIndexOccludedLayer';
-import { firstSymbolOrModel, TILE_INDEX_SELECTED_FILL_LAYER_ID, TileIndexOverlay } from '@/map/TileIndexOverlay';
+import { TILE_INDEX_SELECTED_FILL_LAYER_ID, TileIndexOverlay } from '@/map/TileIndexOverlay';
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
 import { normalizePandId } from '@/utils/pdokSearch';
@@ -169,7 +169,8 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 			if ( this.destroying || this.basemapPreset !== 'luchtfoto' || generation !== this.basemapGeneration ) return;
 			this.map.setGlyphs( glyphs );
 			for ( const [ id, source ] of Object.entries( sources ) ) this.map.addSource( id, source );
-			for ( const layer of layers ) this.map.addLayer( layer );
+			const beforeId = this.map.getLayer( this.maskLayerId )?.id;
+			for ( const layer of layers ) this.map.addLayer( layer, beforeId );
 
 		} catch ( error ) {
 
@@ -250,10 +251,8 @@ class PaddedMapTilesViewer extends MapTilesViewer {
 	updateTilesetBoundaryLayer() {
 
 		super.updateTilesetBoundaryLayer();
-		if ( ! this.tilesetBoundary ) return;
-		const beforeId = this.map.getLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID )?.id ?? firstSymbolOrModel( this.map, this.layerId );
-		this.map.moveLayer( this.maskLayerId, beforeId );
-		this.map.moveLayer( this.boundaryLayerId, beforeId );
+		const beforeId = this.map.getLayer( TILE_INDEX_SELECTED_FILL_LAYER_ID )?.id;
+		if ( beforeId && this.tilesetBoundary ) this.map.moveLayer( this.boundaryLayerId, beforeId );
 
 	}
 
