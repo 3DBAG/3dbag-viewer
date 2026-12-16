@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { render, screen, waitFor } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
@@ -39,8 +39,9 @@ vi.mock( '@/components/ThreeViewer.vue', () => ( {
 			documentationEnabled: { type: Boolean, default: false }
 		},
 		emits: [ 'object-picked', 'tile-picked', 'tile-zoom-out-available', 'marker-cleared', 'cam-rotation-z', 'cam-pitch', 'notice' ],
-		setup( props, { expose } ) {
+		setup( props, { emit, expose } ) {
 
+			threeViewerSpy.emitNotice = notice => emit( 'notice', notice );
 			expose( threeViewerSpy );
 			return () => h( 'div', {
 				'data-testid': 'three-viewer-stub',
@@ -130,6 +131,40 @@ beforeEach( () => {
 } );
 
 describe( 'Viewer UI and ui-sdk agent readiness', () => {
+
+	it( 'skips brief building loads and shows a notice when loading continues', async () => {
+
+		await mountViewer();
+		const loading = { visible: true, key: 'viewer.loadingBuildings' };
+		const message = 'Loading 3D buildings…';
+
+		vi.useFakeTimers();
+		try {
+
+			threeViewerSpy.emitNotice( loading );
+			await vi.advanceTimersByTimeAsync( 100 );
+			expect( screen.queryByText( message ) ).toBeNull();
+			threeViewerSpy.emitNotice( { visible: true, key: 'viewer.zoomInForBuildings' } );
+			await vi.advanceTimersByTimeAsync( 250 );
+			expect( screen.getByText( 'Zoom in to make the 3D buildings visible.' ) ).toBeTruthy();
+
+			threeViewerSpy.emitNotice( loading );
+			await vi.advanceTimersByTimeAsync( 150 );
+			threeViewerSpy.emitNotice( loading );
+			await vi.advanceTimersByTimeAsync( 100 );
+			expect( screen.getByText( message ) ).toBeTruthy();
+
+			threeViewerSpy.emitNotice( { visible: false } );
+			await nextTick();
+			expect( screen.queryByText( message ) ).toBeNull();
+
+		} finally {
+
+			vi.useRealTimers();
+
+		}
+
+	} );
 
 	it( 'exposes named controls in the agent snapshot and lets an agent drive viewer controls', async () => {
 

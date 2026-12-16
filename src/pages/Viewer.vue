@@ -51,9 +51,10 @@
 
     <transition name="fade">
       <div
-        v-if="showLocationBox"
+        v-if="locationBoxText"
         id="locationbox"
         class="viewer-notice"
+        :class="{ 'viewer-notice-loading': !buildingSearchStatus && viewerNotice?.key === LOADING_BUILDINGS_NOTICE }"
         role="status"
       >
         <span>{{ locationBoxText }}</span>
@@ -185,6 +186,8 @@ import {
 } from '@/utils/manifest';
 
 const NO_COLORMAP = '__none__';
+const LOADING_BUILDINGS_NOTICE = 'viewer.loadingBuildings';
+const LOADING_NOTICE_DELAY_MS = 250;
 
 const appState = useAppState();
 const route = useRoute();
@@ -218,7 +221,8 @@ const ATTRIBUTES_OPEN_STORAGE_KEY = '3dbag-attributes-open';
 
 const camRotationZ = ref( 0 );
 const camPitch = ref( 0 );
-const viewerNoticeText = ref( '' );
+const viewerNotice = ref( null );
+const loadingBuildings = ref( false );
 const pickedBuilding = ref( null );
 const attributesOpen = ref( true );
 try {
@@ -330,11 +334,13 @@ const selectedDownloadTile = computed( () => {
 
 } );
 
-const locationBoxText = computed( () => (
-	buildingSearchStatus.value ? t( 'SearchBar.' + buildingSearchStatus.value ) : viewerNoticeText.value
-) );
+const locationBoxText = computed( () => {
 
-const showLocationBox = computed( () => Boolean( locationBoxText.value ) );
+	if ( buildingSearchStatus.value ) return t( 'SearchBar.' + buildingSearchStatus.value );
+	const notice = viewerNotice.value;
+	return notice?.key ? t( notice.key ) : notice?.text;
+
+} );
 
 const viewerStyle = computed( () => (
 	attributionClearance.value === null ? {} : { '--attribution-clearance': `${ attributionClearance.value }px` }
@@ -445,14 +451,8 @@ function initAttributionClearanceObserver() {
 
 function onViewerNotice( notice ) {
 
-	if ( ! notice.visible ) {
-
-		viewerNoticeText.value = '';
-		return;
-
-	}
-	if ( notice.text ) viewerNoticeText.value = notice.text;
-	if ( notice.key ) viewerNoticeText.value = t( notice.key );
+	loadingBuildings.value = notice.visible && notice.key === LOADING_BUILDINGS_NOTICE;
+	if ( ! loadingBuildings.value ) viewerNotice.value = notice.visible ? notice : null;
 
 }
 
@@ -548,10 +548,24 @@ function getReportDataIssuePathWithId( identificatie ) {
 
 function toggleLocationBox() {
 
-	viewerNoticeText.value = '';
+	viewerNotice.value = null;
 	buildingSearchStatus.value = '';
 
 }
+
+watch( loadingBuildings, ( loading, _, onCleanup ) => {
+
+	if ( ! loading ) return;
+
+	viewerNotice.value = null;
+	const timer = setTimeout( () => {
+
+		viewerNotice.value = { key: LOADING_BUILDINGS_NOTICE };
+
+	}, LOADING_NOTICE_DELAY_MS );
+	onCleanup( () => clearTimeout( timer ) );
+
+}, { flush: 'sync' } );
 
 watch( downloadTab, async ( tab, previousTab ) => {
 
@@ -718,6 +732,10 @@ onBeforeUnmount( () => {
 .fade-enter-active,
 .fade-leave-active {
 	transition: opacity 160ms ease;
+}
+
+.viewer-notice-loading.fade-enter-active {
+	transition-duration: 1s;
 }
 
 .fade-enter-from,
