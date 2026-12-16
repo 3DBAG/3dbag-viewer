@@ -1,7 +1,7 @@
 {
   "menu": {
     "documentation": true,
-    "dashboard": false,
+    "dashboard": true,
     "feedback": true
   },
   "latest": "v2025.09.03",
@@ -187,11 +187,12 @@
   "versions": {
     "v2025.09.03" : {
       "release-type" : "beta",
-      "archive_public" : false,
+      "archive_public" : true,
 
       "visible_attributes": [
         "identificatie",
         "status",
+        "gebruiksdoel",
         "oorspronkelijkbouwjaar",
         "b3_bouwlagen",
         "b3_kwaliteitsindicator",

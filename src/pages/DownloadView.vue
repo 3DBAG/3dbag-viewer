@@ -137,34 +137,39 @@
                           <span class="dl-button-ext">{{ getFileExtension( file.url ) }}</span>
                         </span>
                       </a>
-                      <a
-                        v-if="getCJLoupeUrl( file )"
-                        :href="getCJLoupeUrl( file )"
-                        class="dl-addon"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :title="t( 'download.openCJLoupe' )"
-                        :aria-label="t( 'download.openCJLoupe' )"
+                      <div
+                        v-if="getCJLoupeUrl( file ) || menu.documentation"
+                        class="dl-addons"
                       >
-                        <AppIcon
-                          name="eye-outline"
-                          :size="14"
-                        />
-                      </a>
-                      <a
-                        v-if="menu.documentation"
-                        :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
-                        class="dl-addon"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :title="t( 'download.documentation' ) + ' ' + file.format"
-                        :aria-label="t( 'download.documentation' ) + ' ' + file.format"
-                      >
-                        <AppIcon
-                          name="book-open-variant"
-                          :size="14"
-                        />
-                      </a>
+                        <a
+                          v-if="getCJLoupeUrl( file )"
+                          :href="getCJLoupeUrl( file )"
+                          class="dl-addon"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          :title="t( 'download.openCJLoupe' )"
+                          :aria-label="t( 'download.openCJLoupe' )"
+                        >
+                          <AppIcon
+                            name="eye-outline"
+                            :size="menu.documentation ? 12 : 14"
+                          />
+                        </a>
+                        <a
+                          v-if="menu.documentation"
+                          :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
+                          class="dl-addon"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          :title="t( 'download.documentation' ) + ' ' + file.format"
+                          :aria-label="t( 'download.documentation' ) + ' ' + file.format"
+                        >
+                          <AppIcon
+                            name="book-open-variant"
+                            :size="getCJLoupeUrl( file ) ? 12 : 14"
+                          />
+                        </a>
+                      </div>
                     </div>
                     <CopyButton
                       v-if="file.sha256"
@@ -1134,6 +1139,25 @@ function getCJLoupeUrl( file ) {
 	border-left: 1px solid rgb(15 23 42 / 0.16);
 }
 
+.dl-addons {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	width: 2.1rem;
+	border-left: 1px solid rgb(15 23 42 / 0.16);
+}
+
+.dl-addons .dl-addon {
+	flex: 1;
+	width: 100%;
+	min-height: 0;
+	border-left: 0;
+}
+
+.dl-addons .dl-addon + .dl-addon {
+	border-top: 1px solid rgb(15 23 42 / 0.16);
+}
+
 .dl-button:hover,
 .dl-addon:hover {
 	color: var(--ui-foreground);
@@ -1142,6 +1166,8 @@ function getCJLoupeUrl( file ) {
 
 .dl-button:focus-visible,
 .dl-addon:focus-visible {
+	position: relative;
+	z-index: 1;
 	outline: 2px solid var(--ui-ring);
 	outline-offset: 1px;
 }
