@@ -101,7 +101,7 @@ const testManifest = {
 // One bridge per test file as required by ui-sdk agent testing rules.
 const agent = createAgent();
 
-async function mountViewer( initialPath = '/en/viewer' ) {
+async function mountViewer( initialPath = '/en/viewer', customManifest = testManifest ) {
 
 	const i18n = createAppI18n( 'en' );
 	const router = createAppRouter( { history: createMemoryHistory(), i18n } );
@@ -112,7 +112,7 @@ async function mountViewer( initialPath = '/en/viewer' ) {
 		global: {
 			plugins: [ router, i18n ],
 			provide: {
-				[ APP_STATE_KEY ]: createAppState( testManifest )
+				[ APP_STATE_KEY ]: createAppState( customManifest )
 			}
 		}
 	} );
@@ -285,6 +285,44 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 			expect( screen.queryByRole( 'dialog', { name: 'Download data' } ) ).toBeNull();
 
 		} );
+
+	} );
+
+	it( 'hides unavailable download tabs and tile picking when the manifest has no tile index', async () => {
+
+		const user = userEvent.setup();
+		const manifestWithoutTileIndex = {
+			menu: {
+				documentation: false,
+				dashboard: false,
+				feedback: false
+			},
+			latest: 'minimal',
+			versions: {
+				minimal: {
+					Cesium3DTilesets: {
+						lod22: 'https://data.3dbag.nl/minimal/tileset.json'
+					}
+				}
+			}
+		};
+
+		const view = await mountViewer( '/en/viewer', manifestWithoutTileIndex );
+		await user.click( screen.getByRole( 'button', { name: 'Get data' } ) );
+
+		expect( await screen.findByRole( 'button', { name: 'Webservices' } ) ).toBeTruthy();
+		expect( screen.getByRole( 'button', { name: 'Terms of use' } ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: 'Tiles' } ) ).toBeNull();
+		expect( screen.queryByRole( 'button', { name: 'Whole dataset' } ) ).toBeNull();
+
+		view.unmount();
+
+		await mountViewer( '/en/viewer?download=tiles&tid=10-500-200', manifestWithoutTileIndex );
+		expect( screen.getByRole( 'dialog', { name: 'Download data' } ) ).toBeTruthy();
+		expect( screen.getByTestId( 'three-viewer-stub' ).dataset.tileIndexEnabled ).toBe( 'false' );
+		expect( screen.getByRole( 'heading', { name: 'Webservices' } ) ).toBeTruthy();
+		expect( screen.queryByRole( 'tab', { name: 'Tiles' } ) ).toBeNull();
+		expect( screen.queryByRole( 'tab', { name: 'Whole dataset' } ) ).toBeNull();
 
 	} );
 

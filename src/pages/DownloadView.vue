@@ -29,7 +29,7 @@
               :aria-label="t( 'download.sections' )"
             >
               <TabsTab
-                v-for="item in DOWNLOAD_TABS"
+                v-for="item in tabs"
                 :key="item.value"
                 :value="item.value"
                 class="download-tab"
@@ -59,6 +59,7 @@
           </div>
 
           <TabsPanel
+            v-if="hasTab( 'tiles' )"
             value="tiles"
             class="download-panel"
           >
@@ -206,6 +207,7 @@
           >
             <div ref="allContentRef">
               <div
+                v-if="hasTab( 'webservices' )"
                 id="download-section-webservices"
                 class="download-section"
               >
@@ -290,6 +292,7 @@
               </div>
 
               <div
+                v-if="hasTab( 'other' )"
                 id="download-section-other"
                 class="download-section"
               >
@@ -633,6 +636,7 @@ import {
 
 const props = defineProps( {
 	open: { type: Boolean, default: true },
+	tabs: { type: Array, default: () => DOWNLOAD_TABS },
 	tab: { type: String, required: true },
 	tileIndexUrl: { type: String, default: null },
 	tileFormats: { type: Array, required: true },
@@ -649,7 +653,8 @@ const route = useRoute();
 const { t } = useI18n();
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 
-const SCROLL_SECTIONS = DOWNLOAD_TABS.slice( 1 ).map( tab => tab.value );
+const hasTab = value => props.tabs.some( tab => tab.value === value );
+const scrollSections = computed( () => props.tabs.filter( tab => tab.value !== 'tiles' ).map( tab => tab.value ) );
 const activeTab = ref( props.tab );
 const allContentRef = ref( null );
 let scrollSpyLock = null;
@@ -676,15 +681,15 @@ function onPanelScroll( event ) {
 	if ( scrollSpyLock ) return;
 	const container = event.currentTarget;
 	const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 16;
-	let current = SCROLL_SECTIONS[ 0 ];
+	let current = scrollSections.value[ 0 ];
 	if ( atBottom ) {
 
-		current = SCROLL_SECTIONS[ SCROLL_SECTIONS.length - 1 ];
+		current = scrollSections.value[ scrollSections.value.length - 1 ];
 
 	} else {
 
 		const containerTop = container.getBoundingClientRect().top;
-		for ( const section of SCROLL_SECTIONS ) {
+		for ( const section of scrollSections.value ) {
 
 			const el = allContentRef.value.querySelector( `#download-section-${ section }` );
 			if ( el && el.getBoundingClientRect().top - containerTop <= 80 ) current = section;

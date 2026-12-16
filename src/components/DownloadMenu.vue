@@ -22,7 +22,7 @@
 
     <ul class="toolbar-menu-list">
       <li
-        v-for="item in DOWNLOAD_TABS"
+        v-for="item in tabs"
         :key="item.value"
         class="download-menu-row"
       >
@@ -60,9 +60,9 @@ import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
 import AppIcon from '@/components/AppIcon.vue';
 import ToolbarMenu from '@/components/ToolbarMenu.vue';
-import { DOWNLOAD_TABS } from '@/pages/DownloadView.vue';
 
 const props = defineProps( {
+	tabs: { type: Array, required: true },
 	activeTab: { type: String, default: null }
 } );
 

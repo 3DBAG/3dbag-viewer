@@ -10,6 +10,8 @@
     >
       <AppMenu />
       <DownloadMenu
+        v-if="availableDownloadTabs.length"
+        :tabs="availableDownloadTabs"
         :active-tab="downloadTab"
         @select="updateDownloadQuery( $event, selectedDownloadTile )"
         @close="updateDownloadQuery( null )"
@@ -131,6 +133,7 @@
     <DownloadView
       v-if="downloadTab"
       :open="true"
+      :tabs="availableDownloadTabs"
       :tab="downloadTab"
       :tile-index-url="tileIndexUrl"
       :tile-formats="tileFormats"
@@ -169,11 +172,15 @@ import {
 } from '@/utils/attributeStyles';
 import {
 	getActiveColormap,
+	getArchivedVersions,
+	getAuxiliaryFiles,
 	getColormapConfig,
+	getGpkgDump,
 	getLodOptions,
 	getTileFormats,
 	getTilesetSources,
 	getVisibleAttributes,
+	getWebServiceRows,
 	isDefinedUrl
 } from '@/utils/manifest';
 
@@ -280,10 +287,30 @@ const tileset = computed( {
 	}
 } );
 
+const hasWebservices = getWebServiceRows( versionData ).length > 0;
+const hasWholeDatasetFiles = Boolean(
+	getGpkgDump( versionData ) || getAuxiliaryFiles( versionData ).length || getArchivedVersions( appState.versionsDataArchived ).length
+);
+
+const availableDownloadTabs = computed( () => {
+
+	const enabled = {
+		tiles: Boolean( tilesUrl.value && tileIndexUrl.value && tileFormats.length ),
+		webservices: hasWebservices,
+		other: hasWholeDatasetFiles || Boolean( tileIndexUrl.value ),
+		terms: true
+	};
+	return enabled.tiles || enabled.webservices || enabled.other ?
+		DOWNLOAD_TABS.filter( tab => enabled[ tab.value ] ) : [];
+
+} );
+
 const downloadTab = computed( () => {
 
 	const tab = route.query.download;
-	return DOWNLOAD_TABS.some( item => item.value === tab ) ? tab : null;
+	if ( ! DOWNLOAD_TABS.some( item => item.value === tab ) ) return null;
+	return availableDownloadTabs.value.find( item => item.value === tab )?.value ??
+		availableDownloadTabs.value[ 0 ]?.value ?? null;
 
 } );
 
@@ -294,11 +321,7 @@ const tileIndexUrl = computed( () => {
 
 } );
 
-const tileDownloadPicking = computed( () => (
-	downloadTab.value === 'tiles' && Boolean(
-		tilesUrl.value && tileIndexUrl.value && tileFormats.length
-	)
-) );
+const tileDownloadPicking = computed( () => downloadTab.value === 'tiles' );
 
 const selectedDownloadTile = computed( () => {
 
