@@ -104,6 +104,7 @@
                 class="tile-download"
               >
                 <div
+                  ref="tileSummary"
                   class="tile-summary"
                   aria-live="polite"
                 >
@@ -113,86 +114,95 @@
                     :style="{ '--tile-id-chars': selectedTile.length }"
                   >{{ selectedTile }}</strong>
                   <span class="tile-summary-version">{{ versionNumber }}</span>
-                </div>
-                <ul class="tile-download-list">
-                  <li
-                    v-for="file in tileFiles"
-                    :key="file.format"
-                    class="tile-download-item"
+                  <Button
+                    v-if="canFocusTile"
+                    class="download-prompt-action tile-focus-action"
+                    @click="focusTile( tileSummary.closest( '.download-dialog' ).getBoundingClientRect().height )"
                   >
-                    <div class="dl-group">
-                      <a
-                        :href="file.url"
-                        class="dl-button"
-                        :title="getUrlFileName( file.url )"
-                        download
-                      >
-                        <AppIcon
-                          class="dl-button-icon"
-                          name="download"
-                          :size="15"
-                        />
-                        <span class="dl-button-text">
-                          <span class="dl-button-format">{{ file.format }}</span>
-                          <span class="dl-button-ext">{{ getFileExtension( file.url ) }}</span>
-                        </span>
-                      </a>
-                      <div
-                        v-if="getCJLoupeUrl( file ) || menu.documentation"
-                        class="dl-addons"
-                      >
+                    {{ t( 'download.showTileOnMap' ) }}
+                  </Button>
+                </div>
+                <div class="tile-download-controls">
+                  <ul class="tile-download-list">
+                    <li
+                      v-for="file in tileFiles"
+                      :key="file.format"
+                      class="tile-download-item"
+                    >
+                      <div class="dl-group">
                         <a
-                          v-if="getCJLoupeUrl( file )"
-                          :href="getCJLoupeUrl( file )"
-                          class="dl-addon"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          :title="t( 'download.openCJLoupe' )"
-                          :aria-label="t( 'download.openCJLoupe' )"
+                          :href="file.url"
+                          class="dl-button"
+                          :title="getUrlFileName( file.url )"
+                          download
                         >
                           <AppIcon
-                            name="eye-outline"
-                            :size="menu.documentation ? 12 : 14"
+                            class="dl-button-icon"
+                            name="download"
+                            :size="15"
                           />
+                          <span class="dl-button-text">
+                            <span class="dl-button-format">{{ file.format }}</span>
+                            <span class="dl-button-ext">{{ getFileExtension( file.url ) }}</span>
+                          </span>
                         </a>
-                        <a
-                          v-if="menu.documentation"
-                          :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
-                          class="dl-addon"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          :title="t( 'download.documentation' ) + ' ' + file.format"
-                          :aria-label="t( 'download.documentation' ) + ' ' + file.format"
+                        <div
+                          v-if="getCJLoupeUrl( file ) || menu.documentation"
+                          class="dl-addons"
                         >
-                          <AppIcon
-                            name="book-open-variant"
-                            :size="getCJLoupeUrl( file ) ? 12 : 14"
-                          />
-                        </a>
+                          <a
+                            v-if="getCJLoupeUrl( file )"
+                            :href="getCJLoupeUrl( file )"
+                            class="dl-addon"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            :title="t( 'download.openCJLoupe' )"
+                            :aria-label="t( 'download.openCJLoupe' )"
+                          >
+                            <AppIcon
+                              name="eye-outline"
+                              :size="menu.documentation ? 12 : 14"
+                            />
+                          </a>
+                          <a
+                            v-if="menu.documentation"
+                            :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
+                            class="dl-addon"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            :title="t( 'download.documentation' ) + ' ' + file.format"
+                            :aria-label="t( 'download.documentation' ) + ' ' + file.format"
+                          >
+                            <AppIcon
+                              name="book-open-variant"
+                              :size="getCJLoupeUrl( file ) ? 12 : 14"
+                            />
+                          </a>
+                        </div>
                       </div>
-                    </div>
-                    <CopyButton
-                      v-if="file.sha256"
-                      class="dl-hash"
-                      :value="file.sha256"
-                      :icon-size="12"
-                      :title="file.sha256"
-                      :aria-label="t( 'download.copySha' ) + ' ' + file.format"
-                    >
-                      <template #default="{ copied }">
+                      <CopyButton
+                        v-if="file.sha256"
+                        class="dl-hash"
+                        :value="file.sha256"
+                        :icon-size="12"
+                        :title="file.sha256"
+                        :aria-label="t( 'download.copySha' ) + ' ' + file.format"
+                      >
+                        <template #default="{ copied }">
+                          <span class="dl-hash-label">SHA-256</span>
+                          <code>{{ copied ? t( 'download.copied' ) : shortHash( file.sha256 ) }}</code>
+                        </template>
+                      </CopyButton>
+                      <span
+                        v-else
+                        class="dl-hash is-unavailable"
+                      >
                         <span class="dl-hash-label">SHA-256</span>
-                        <code>{{ copied ? t( 'download.copied' ) : shortHash( file.sha256 ) }}</code>
-                      </template>
-                    </CopyButton>
-                    <span
-                      v-else
-                      class="dl-hash is-unavailable"
-                    >
-                      <span class="dl-hash-label">SHA-256</span>
-                      <span>{{ t( 'download.sha256inwfs' ) }}</span>
-                    </span>
-                  </li>
-                </ul>
+                        <span>{{ t( 'download.sha256inwfs' ) }}</span>
+                      </span>
+                    </li>
+                  </ul>
+                </div>
               </div>
 
               <p
@@ -648,7 +658,9 @@ const props = defineProps( {
 	selectedTile: { type: String, default: null },
 	tileAttributes: { type: Object, default: null },
 	canPickTile: Boolean,
-	canZoomOut: Boolean
+	canZoomOut: Boolean,
+	canFocusTile: Boolean,
+	focusTile: { type: Function, required: true }
 } );
 
 const emit = defineEmits( [ 'tab-change', 'zoom-out', 'close' ] );
@@ -662,6 +674,7 @@ const hasTab = value => props.tabs.some( tab => tab.value === value );
 const scrollSections = computed( () => props.tabs.filter( tab => tab.value !== 'tiles' ).map( tab => tab.value ) );
 const activeTab = ref( props.tab );
 const allContentRef = ref( null );
+const tileSummary = ref( null );
 let scrollSpyLock = null;
 
 function scrollToSection( tab, smooth = false ) {
@@ -1052,6 +1065,7 @@ function getCJLoupeUrl( file ) {
 	align-items: center;
 	gap: 1.1rem;
 	width: 100%;
+	min-height: inherit;
 }
 
 .tile-summary {
@@ -1059,10 +1073,9 @@ function getCJLoupeUrl( file ) {
 	display: flex;
 	flex: none;
 	flex-direction: column;
-	width: calc(var(--tile-summary-width) + 1.1rem + 1px);
-	padding-right: 1.1rem;
+	align-self: flex-start;
+	width: var(--tile-summary-width);
 	line-height: 1.3;
-	border-right: 1px solid var(--ui-border);
 }
 
 .tile-summary-label,
@@ -1084,10 +1097,21 @@ function getCJLoupeUrl( file ) {
 	font-variant-numeric: tabular-nums;
 }
 
-.tile-download-list {
-	display: flex;
+.tile-focus-action {
+	align-self: flex-start;
+	margin: 0.1rem 0 0;
+	font-size: 0.75rem;
+}
+
+.tile-download-controls {
 	flex: 1;
 	min-width: 0;
+	padding-left: 1.1rem;
+	border-left: 1px solid var(--ui-border);
+}
+
+.tile-download-list {
+	display: flex;
 	gap: 0.9rem;
 	margin: -2px 0;
 	padding: 2px 0;

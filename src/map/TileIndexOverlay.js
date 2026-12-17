@@ -1,3 +1,4 @@
+import { LngLatBounds } from 'maplibre-gl';
 import { DEFAULT_TILE_INDEX_COLORS, TILE_INDEX_OCCLUDED_LAYER_ID, TileIndexOccludedLayer } from '@/map/TileIndexOccludedLayer';
 import { lngLatToRd, rdToLngLat } from '@/utils/globeCoordinates';
 
@@ -10,6 +11,18 @@ const TILE_HOVER_FILL_COLOR = '#ffda41';
 const IS_SELECTED = [ 'boolean', [ 'feature-state', 'selected' ], false ];
 const IS_HOVERED = [ 'boolean', [ 'feature-state', 'hovered' ], false ];
 const fillColorFor = highlightColor => [ 'case', IS_SELECTED, highlightColor, TILE_HOVER_FILL_COLOR ];
+
+async function readTileIndex( source, rect ) {
+
+	const { geojson, generic } = await import( 'flatgeobuf' );
+	return geojson.deserialize( source, rect, header => {
+
+		// The index declares Unknown at collection level; its features are polygons.
+		header.geometryType = generic.GeometryType.Polygon;
+
+	} );
+
+}
 
 // MapLibre drapes these style layers directly onto the terrain mesh.
 const DRAPED_LAYERS = [
@@ -193,12 +206,12 @@ function findZoomForWholeTile( tile, { width, height, center, zoom, minZoom, bea
 
 export class TileIndexOverlay {
 
-	constructor( map, url, onPicked, modelsLayerId = null, buildingHighlight = null, onZoomOutChange = () => {} ) {
+	constructor( map, url, onPicked, modelsLayerId = null, buildingHighlight = null, onViewActionsChange = () => {} ) {
 
 		this.map = map;
 		this.tileIndexUrl = url;
 		this.onPicked = onPicked;
-		this.onZoomOutChange = onZoomOutChange;
+		this.onViewActionsChange = onViewActionsChange;
 		this.modelsLayerId = modelsLayerId;
 		this.buildingHighlight = buildingHighlight;
 		this.occludedLayer = new TileIndexOccludedLayer();
@@ -208,8 +221,11 @@ export class TileIndexOverlay {
 		this.tileIndexQueryRect = null;
 		this.tileIndexRequestId = 0;
 		this.selectedTileId = null;
+		this.selectedTile = null;
+		this.selectedTileLookup = null;
 		this.hoveredTileId = null;
 		this.tileZoomOutTarget = null;
+		this.canFocusTile = false;
 		this.terrainDataPending = false;
 		this.styleReady = map.isStyleLoaded();
 		this.onStyleLoading = () => this.styleReady = false;
@@ -237,7 +253,7 @@ export class TileIndexOverlay {
 
 			this.terrainDataPending = false;
 			if ( this.showTileIndex ) this.occludedLayer.markDirty();
-			this.updateZoomOutTarget();
+			this.updateViewActions();
 
 		};
 		this.onSourceData = event => {
@@ -251,7 +267,7 @@ export class TileIndexOverlay {
 			if ( ! this.terrainDataPending ) return;
 			this.terrainDataPending = false;
 			this.occludedLayer.markDirty();
-			this.updateZoomOutTarget();
+			this.updateViewActions();
 
 		};
 		map.on( 'style.load', this.onStyleLoad );
@@ -325,16 +341,22 @@ export class TileIndexOverlay {
 		if ( this.selectedTileId === tileId ) return;
 		this.setTileState( this.selectedTileId, tileId, 'selected' );
 		this.selectedTileId = tileId;
+		this.selectedTile = null;
+		this.selectedTileLookup?.abort();
 		this.occludedLayer.setData( this.tileIndexData.features, tileId );
-		this.updateBuildingHighlight();
+		this.updateSelectedTile();
 
 	}
-	updateBuildingHighlight() {
+	updateSelectedTile() {
 
-		if ( ! this.buildingHighlight ) return;
-		const tile = this.selectedTileId && this.tileIndexData.features.find( feature =>
-			feature.properties.tile_id === this.selectedTileId );
-		this.buildingHighlight.setPolygon( tile?.geometry.coordinates );
+		if ( this.selectedTileId ) {
+
+			this.selectedTile = this.tileIndexData.features.find( feature =>
+				feature.properties.tile_id === this.selectedTileId ) ?? this.selectedTile;
+
+		}
+		this.buildingHighlight?.setPolygon( this.selectedTile?.geometry.coordinates );
+		this.updateViewActions();
 
 	}
 	setTileIndexVisibility( visible, url = this.tileIndexUrl ) {
@@ -348,20 +370,21 @@ export class TileIndexOverlay {
 			this.tileIndexRequestId ++;
 			this.tileIndexQueryRect = null;
 			this.tileIndexData = EMPTY_TILE_INDEX;
-			this.updateZoomOutTarget();
+			this.updateViewActions();
 
 		}
 		this.tileIndexUrl = url;
 		this.updateTileIndexOverlay();
 
 	}
-	updateZoomOutTarget() {
+	updateViewActions() {
 
 		let target = null;
-		if ( this.showTileIndex && this.tileIndexData.features.length ) {
+		let canFocusTile = false;
+		const { clientWidth: width, clientHeight: height } = this.map.getContainer();
+		if ( this.showTileIndex && width && height ) {
 
-			const { clientWidth: width, clientHeight: height } = this.map.getContainer();
-			const tile = width && height && this.findTileAt( { point: { x: width / 2, y: height / 2 } } );
+			const tile = this.findTileAt( { point: { x: width / 2, y: height / 2 } } );
 			if ( tile ) target = findZoomForWholeTile( tile, {
 				width,
 				height,
@@ -372,20 +395,82 @@ export class TileIndexOverlay {
 				pitch: this.map.getPitch(),
 				fov: this.map.getVerticalFieldOfView()
 			} );
+			if ( this.selectedTileId ) {
+
+				canFocusTile = this.selectedTile ? this.selectedTile.geometry.coordinates[ 0 ].some( coordinate => {
+
+					const { x, y } = this.map.project( coordinate );
+					return x < 0 || x > width || y < 0 || y > height;
+
+				} ) : this.tileIndexQueryRect !== null;
+
+			}
 
 		}
-		const changed = ( target !== null ) !== ( this.tileZoomOutTarget !== null );
+		const canZoomOut = target !== null;
+		const changed = canZoomOut !== ( this.tileZoomOutTarget !== null ) || canFocusTile !== this.canFocusTile;
 		this.tileZoomOutTarget = target;
-		if ( changed ) this.onZoomOutChange( target !== null );
+		this.canFocusTile = canFocusTile;
+		if ( changed ) this.onViewActionsChange( { canZoomOut, canFocusTile } );
 
 	}
 	zoomOutToWholeTile() {
 
-		this.updateZoomOutTarget();
+		this.updateViewActions();
 		if ( this.tileZoomOutTarget === null ) return;
 		const prefersReducedMotion = window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
 		// Vimoc constructs MapLibre with reduceMotion: true; mark this transition essential unless the OS requests reduced motion.
 		this.map.easeTo( { zoom: this.tileZoomOutTarget, duration: 600, essential: ! prefersReducedMotion } );
+
+	}
+	async focusSelectedTile( dialogHeight ) {
+
+		if ( ! this.showTileIndex || ! this.selectedTileId ) return;
+		if ( ! this.selectedTile ) {
+
+			const tileId = this.selectedTileId;
+			this.selectedTileLookup?.abort();
+			const lookup = new AbortController();
+			this.selectedTileLookup = lookup;
+			try {
+
+				const response = await fetch( this.tileIndexUrl, { signal: lookup.signal } );
+				if ( ! response.ok ) throw new Error( 'Tile index request failed.' );
+				for await ( const feature of await readTileIndex( response.body ) ) {
+
+					if ( lookup.signal.aborted ) return;
+					if ( feature.properties.tile_id !== tileId ) continue;
+					projectTilePolygons( [ feature ] );
+					this.selectedTile = feature;
+					break;
+
+				}
+				if ( lookup.signal.aborted || ! this.selectedTile ) return;
+
+			} catch ( error ) {
+
+				if ( ! lookup.signal.aborted ) console.warn( 'Failed to locate the selected tile.', error );
+				return;
+
+			} finally {
+
+				lookup.abort();
+				if ( this.selectedTileLookup === lookup ) this.selectedTileLookup = null;
+
+			}
+
+		}
+		const bounds = new LngLatBounds();
+		for ( const coordinate of this.selectedTile.geometry.coordinates[ 0 ] ) bounds.extend( coordinate );
+		const prefersReducedMotion = window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
+		this.map.fitBounds( bounds, {
+			padding: { top: 24, right: 24, bottom: dialogHeight + 24, left: 24 },
+			bearing: this.map.getBearing(),
+			pitch: 0,
+			linear: true,
+			duration: 600,
+			essential: ! prefersReducedMotion
+		} );
 
 	}
 	updateTileIndexOverlay() {
@@ -454,7 +539,7 @@ export class TileIndexOverlay {
 		const requestId = ++ this.tileIndexRequestId;
 		try {
 
-			this.updateZoomOutTarget();
+			this.updateViewActions();
 			const bounds = this.map.getBounds();
 			const corners = [
 				[ bounds.getWest(), bounds.getSouth() ],
@@ -479,14 +564,8 @@ export class TileIndexOverlay {
 				maxX: viewport.maxX + paddingX, maxY: viewport.maxY + paddingY
 			};
 			const features = [];
-			const { geojson, generic } = await import( 'flatgeobuf' );
+			const tileIndex = await readTileIndex( this.tileIndexUrl, rect );
 			if ( requestId !== this.tileIndexRequestId ) return;
-			const tileIndex = geojson.deserialize( this.tileIndexUrl, rect, header => {
-
-				// The index declares Unknown at collection level; its features are polygons.
-				header.geometryType = generic.GeometryType.Polygon;
-
-			} );
 			for await ( const feature of tileIndex ) {
 
 				if ( requestId !== this.tileIndexRequestId ) return;
@@ -499,8 +578,7 @@ export class TileIndexOverlay {
 			this.tileIndexQueryRect = rect;
 			source.setData( this.tileIndexData );
 			this.occludedLayer.setData( features, this.selectedTileId );
-			this.updateBuildingHighlight();
-			this.updateZoomOutTarget();
+			this.updateSelectedTile();
 
 		} catch ( error ) {
 

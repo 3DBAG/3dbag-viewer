@@ -22,7 +22,8 @@ const threeViewerSpy = {
 	selectBuildingById: vi.fn( async () => 'selected' ),
 	refitSelectedBuilding: vi.fn(),
 	restoreBuildingSelection: vi.fn(),
-	zoomOutToWholeTile: vi.fn()
+	zoomOutToWholeTile: vi.fn(),
+	focusSelectedTile: vi.fn()
 };
 
 vi.mock( '@/components/ThreeViewer.vue', () => ( {
@@ -38,10 +39,11 @@ vi.mock( '@/components/ThreeViewer.vue', () => ( {
 			locations: { type: Array, default: () => [] },
 			documentationEnabled: { type: Boolean, default: false }
 		},
-		emits: [ 'object-picked', 'tile-picked', 'tile-zoom-out-available', 'marker-cleared', 'cam-rotation-z', 'cam-pitch', 'notice' ],
+		emits: [ 'object-picked', 'tile-picked', 'tile-view-actions', 'marker-cleared', 'cam-rotation-z', 'cam-pitch', 'notice' ],
 		setup( props, { emit, expose } ) {
 
 			threeViewerSpy.emitNotice = notice => emit( 'notice', notice );
+			threeViewerSpy.emitTileViewActions = actions => emit( 'tile-view-actions', actions );
 			expose( threeViewerSpy );
 			return () => h( 'div', {
 				'data-testid': 'three-viewer-stub',
@@ -282,14 +284,24 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 	} );
 
-	it( 'supports keyboard interaction on toolbar toggle and download dialog close', async () => {
+	it( 'supports Show on map and keyboard navigation in the download dialog', async () => {
 
 		const user = userEvent.setup();
 		await mountViewer( '/en/viewer?download=tiles&tid=10-500-200' );
-
 		expect( screen.getByRole( 'dialog', { name: 'Download data' } ) ).toBeTruthy();
 		expect( screen.getByText( '10-500-200' ) ).toBeTruthy();
 		expect( screen.getByRole( 'link', { name: /^CityJSON/i } ) ).toBeTruthy();
+		expect( screen.queryByRole( 'button', { name: 'Show on map' } ) ).toBeNull();
+
+		threeViewerSpy.emitTileViewActions( { canZoomOut: false, canFocusTile: true } );
+		await screen.findByRole( 'button', { name: 'Show on map' } );
+		const result = await agent.act( { steps: [ { ref: 'Show on map', action: 'press' } ] } );
+		expect( result.ok, result.error?.message ).toBe( true );
+		expect( threeViewerSpy.focusSelectedTile ).toHaveBeenCalledTimes( 1 );
+
+		threeViewerSpy.emitTileViewActions( { canZoomOut: false, canFocusTile: false } );
+		await nextTick();
+		expect( screen.queryByRole( 'button', { name: 'Show on map' } ) ).toBeNull();
 
 		const closeButton = screen.getByRole( 'button', { name: 'Close downloads' } );
 		await user.click( closeButton );

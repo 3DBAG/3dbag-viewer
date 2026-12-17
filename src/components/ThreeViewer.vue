@@ -312,7 +312,7 @@ const props = defineProps( {
 
 const emit = defineEmits( [
 	'tile-picked',
-	'tile-zoom-out-available',
+	'tile-view-actions',
 	'object-picked',
 	'cam-offset',
 	'marker-cleared',
@@ -479,7 +479,7 @@ onMounted( () => {
 		value => emit( 'tile-picked', value ),
 		viewer.layerId,
 		viewer.tileBuildingHighlight,
-		available => emit( 'tile-zoom-out-available', available )
+		actions => emit( 'tile-view-actions', actions )
 	);
 	if ( viewer.debugContainer ) {
 
@@ -624,12 +624,6 @@ function pointCameraToNorth() {
 
 }
 
-function zoomOutToWholeTile() {
-
-	tileIndexOverlay?.zoomOutToWholeTile();
-
-}
-
 defineExpose( {
 	clearSearchMarker,
 	showSearchOutline,
@@ -640,7 +634,8 @@ defineExpose( {
 	clearSelection,
 	cancelBuildingSelection,
 	pointCameraToNorth,
-	zoomOutToWholeTile
+	zoomOutToWholeTile: () => tileIndexOverlay?.zoomOutToWholeTile(),
+	focusSelectedTile: dialogHeight => tileIndexOverlay?.focusSelectedTile( dialogHeight )
 } );
 </script>
 

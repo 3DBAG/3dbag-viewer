@@ -14,7 +14,7 @@ vi.mock( '@/utils/globeCoordinates', () => ( {
 	rdToLngLat: ( x, y ) => [ x, y ]
 } ) );
 
-function setup( ready = true, initialOrder = [], modelsLayerId = null, onZoomOutChange = vi.fn() ) {
+function setup( ready = true, initialOrder = [], modelsLayerId = null ) {
 
 	const sources = {};
 	const order = [ ...initialOrder ];
@@ -66,14 +66,16 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null, onZoomOut
 		getPitch: () => 45,
 		getVerticalFieldOfView: () => 37,
 		easeTo: vi.fn(),
+		fitBounds: vi.fn(),
 		project: vi.fn( () => ( { x: 20, y: 20 } ) ),
 		unproject: vi.fn( () => ( { lng: 4.370, lat: 52.00625 } ) ),
 		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } )
 	};
 	const picked = vi.fn();
+	const onViewActionsChange = vi.fn();
 	return {
-		map, sources, layers, order, listeners, picked, onZoomOutChange, canvasClasses,
-		overlay: new TileIndexOverlay( map, '/index.fgb', picked, modelsLayerId, null, onZoomOutChange )
+		map, sources, layers, order, listeners, picked, onViewActionsChange, canvasClasses,
+		overlay: new TileIndexOverlay( map, '/index.fgb', picked, modelsLayerId, null, onViewActionsChange )
 	};
 
 }
@@ -285,7 +287,7 @@ it( 'ignores results still arriving after tile mode is disabled', async () => {
 
 it( 'zooms out to fit the tile under the viewport center even when a nearby tile already fits', async () => {
 
-	const { overlay, map, listeners, onZoomOutChange } = setup();
+	const { overlay, map, listeners, onViewActionsChange } = setup();
 	let zoom = 18;
 	map.getZoom = () => zoom;
 	map.getBearing = () => 35;
@@ -312,7 +314,7 @@ it( 'zooms out to fit the tile under the viewport center even when a nearby tile
 	];
 
 	overlay.setTileIndexVisibility( true, 'https://example.test/tiles.fgb' );
-	await vi.waitFor( () => expect( onZoomOutChange ).toHaveBeenLastCalledWith( true ) );
+	await vi.waitFor( () => expect( onViewActionsChange ).toHaveBeenLastCalledWith( { canZoomOut: true, canFocusTile: false } ) );
 	expect( map.unproject ).toHaveBeenCalledWith( [ 640, 410 ] );
 	expect( map.easeTo ).not.toHaveBeenCalled();
 
@@ -325,7 +327,7 @@ it( 'zooms out to fit the tile under the viewport center even when a nearby tile
 
 	zoom = targetZoom;
 	listeners.moveend();
-	expect( onZoomOutChange ).toHaveBeenLastCalledWith( false );
+	expect( onViewActionsChange ).toHaveBeenLastCalledWith( { canZoomOut: false, canFocusTile: false } );
 
 	zoom = 18;
 	map.getMinZoom = () => 17.9;
@@ -336,6 +338,65 @@ it( 'zooms out to fit the tile under the viewport center even when a nearby tile
 	map.unproject.mockReturnValue( undefined );
 	overlay.zoomOutToWholeTile();
 	expect( map.easeTo ).toHaveBeenCalledTimes( 1 );
+
+} );
+
+it( 'fits the selected tile after it moves outside the viewport index', async () => {
+
+	const { overlay, map, onViewActionsChange, listeners } = setup();
+	const tile = {
+		properties: { tile_id: '10/284/560' },
+		geometry: { type: 'Polygon', coordinates: [[[ 4, 51 ], [ 5, 51 ], [ 5, 52 ], [ 4, 52 ], [ 4, 51 ]]] }
+	};
+	mockFeatures = [ tile ];
+	overlay.setTileIndexVisibility( true );
+	await overlay.loadTileIndex();
+	overlay.setSelectedTile( tile.properties.tile_id );
+	expect( onViewActionsChange ).not.toHaveBeenCalled();
+
+	map.project.mockImplementation( coordinate => ( { x: coordinate[ 0 ] === 5 ? 1300 : 20, y: 20 } ) );
+	overlay.tileIndexQueryRect = null;
+	mockFeatures = [];
+	await overlay.loadTileIndex();
+	expect( overlay.tileIndexData.features ).toHaveLength( 0 );
+	expect( onViewActionsChange ).toHaveBeenLastCalledWith( { canZoomOut: false, canFocusTile: true } );
+
+	await overlay.focusSelectedTile( 150 );
+	const [ bounds, options ] = map.fitBounds.mock.calls[ 0 ];
+	expect( bounds.toArray() ).toEqual( [[ 4, 51 ], [ 5, 52 ]] );
+	expect( options ).toMatchObject( { padding: { bottom: 174 }, pitch: 0 } );
+
+	map.project.mockReturnValue( { x: 20, y: 20 } );
+	listeners.moveend();
+	expect( onViewActionsChange ).toHaveBeenLastCalledWith( { canZoomOut: false, canFocusTile: false } );
+
+} );
+
+it( 'looks up a linked tile when it was outside the viewport at startup', async () => {
+
+	const { overlay, map, onViewActionsChange } = setup();
+	const tileId = '10/310/585';
+	const fetchTileIndex = vi.spyOn( globalThis, 'fetch' ).mockResolvedValueOnce( new Response( 'tile index' ) );
+	try {
+
+		overlay.setTileIndexVisibility( true );
+		overlay.setSelectedTile( tileId );
+		await overlay.loadTileIndex();
+		expect( onViewActionsChange ).toHaveBeenLastCalledWith( { canZoomOut: false, canFocusTile: true } );
+		expect( fetchTileIndex ).not.toHaveBeenCalled();
+
+		mockFeatures = [ {
+			properties: { tile_id: tileId },
+			geometry: { type: 'Polygon', coordinates: [[[ 6, 53 ], [ 7, 53 ], [ 7, 54 ], [ 6, 54 ], [ 6, 53 ]]] }
+		} ];
+		await overlay.focusSelectedTile( 150 );
+		expect( map.fitBounds.mock.calls[ 0 ][ 0 ].toArray() ).toEqual( [[ 6, 53 ], [ 7, 54 ]] );
+
+	} finally {
+
+		fetchTileIndex.mockRestore();
+
+	}
 
 } );
 
