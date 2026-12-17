@@ -197,48 +197,103 @@
         </DialogClose>
       </div>
       <div class="about-dialog-body">
-        <p class="about-dialog-description">
-          {{ t( 'about.description' ) }}
-        </p>
-        <div class="about-dialog-credits">
-          <span class="about-dialog-credits-brand">3DBAG</span>
-          <span>by</span>
-          <a
-            :href="appConfig.geoinfoUrl"
-            target="_blank"
-            rel="noopener noreferrer"
+        <i18n-t
+          keypath="about.description"
+          tag="p"
+        >
+          <template #bag>
+            <a
+              href="https://www.kadaster.nl/zakelijk/registraties/basisregistraties/bag"
+              target="_blank"
+              rel="noopener noreferrer"
+            >BAG</a>
+          </template>
+          <template #ahn>
+            <a
+              href="https://www.ahn.nl/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >AHN</a>
+          </template>
+          <template #license>
+            <a
+              :href="appConfig.creativecommonsUrl"
+              target="_blank"
+              rel="license noopener noreferrer"
+            >CC BY 4.0</a>
+          </template>
+        </i18n-t>
+        <i18n-t
+          keypath="about.software"
+          tag="p"
+        >
+          <template #source>
+            <a
+              href="https://github.com/3DBAG"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ t( 'about.openSourceSoftware' ) }}</a>
+          </template>
+        </i18n-t>
+        <i18n-t
+          keypath="about.funding"
+          tag="p"
+        >
+          <template
+            v-for="(url, name) in funderUrls"
+            :key="name"
+            #[name]
           >
-            <img
-              src="@/assets/logo.svg"
-              width="18"
-              height="18"
-              alt=""
+            <a
+              :href="url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ name }}</a>
+          </template>
+          <template #platform>
+            <a
+              :href="appConfig.innovationUrl + ( currentLocale === 'nl' ? '/about/' : '/en/about/' )"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ t( 'nav.innovation' ) }}</a>
+          </template>
+        </i18n-t>
+        <i18n-t
+          keypath="about.developers"
+          tag="p"
+          class="about-dialog-credits"
+        >
+          <template #tudelft3d>
+            <a
+              :href="appConfig.geoinfoUrl"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-            <span>tudelft3d</span>
-          </a>
-          <span>&amp;</span>
-          <a
-            :href="appConfig.threeDgiUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <img
-              src="@/assets/logo-3dgi.svg"
-              width="18"
-              height="18"
-              alt=""
+              <img
+                src="@/assets/logo.svg"
+                width="18"
+                height="18"
+                alt=""
+              >
+              <span>tudelft3d</span>
+            </a>
+          </template>
+          <template #threeDgi>
+            <a
+              :href="appConfig.threeDgiUrl"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-            <span>3DGI</span>
-          </a>
-        </div>
-        <p class="about-dialog-meta">
-          {{ t( 'about.license' ) }}
-          <a
-            :href="appConfig.creativecommonsUrl"
-            target="_blank"
-            rel="license noopener noreferrer"
-          >CC BY 4.0</a>
-        </p>
+              <img
+                src="@/assets/logo-3dgi.svg"
+                width="18"
+                height="18"
+                alt=""
+              >
+              <span>3DGI</span>
+            </a>
+          </template>
+        </i18n-t>
       </div>
     </DialogContent>
   </Dialog>
@@ -265,6 +320,13 @@ import ToolbarMenu from '@/components/ToolbarMenu.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
 import { saveStoredLocale } from '@/locale/i18n';
+
+const funderUrls = {
+	ERC: 'https://erc.europa.eu/',
+	NWO: 'https://www.nwo.nl/',
+	AMS: 'https://www.ams-institute.org/',
+	Kadaster: 'https://www.kadaster.nl/'
+};
 
 const { menu, versionData, versionNumber } = useAppState();
 const route = useRoute();
@@ -416,8 +478,7 @@ a.app-menu-version:hover {
 	white-space: nowrap;
 }
 
-.app-menu-footer-brand,
-.about-dialog-credits-brand {
+.app-menu-footer-brand {
 	color: var(--ui-foreground);
 	font-family: var(--font-display);
 	font-weight: 700;
@@ -477,53 +538,21 @@ a.app-menu-version:hover {
 	flex-direction: column;
 	gap: 0.9rem;
 	padding: 1rem;
-	font-size: 0.85rem;
-	color: var(--ui-foreground);
-}
-
-.about-dialog-description,
-.about-dialog-meta {
-	margin: 0;
 	color: var(--ui-muted-foreground);
+	font-size: 0.85rem;
 	line-height: 1.5;
 }
 
-.about-dialog-meta {
-	font-size: 0.75rem;
+.about-dialog-body > p {
+	margin: 0;
 }
 
-.about-dialog-meta a {
+.about-dialog-body a {
 	color: var(--accent);
-	text-decoration: none;
 }
 
-.about-dialog-meta a:hover {
-	text-decoration: underline;
-}
-
-.about-dialog-credits {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.4rem;
-	padding: 0.65rem 0.75rem;
-	border: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
-	color: var(--ui-muted-foreground);
-	font-size: 0.8rem;
-}
-
-.about-dialog-credits a {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.25rem;
-	color: var(--ui-foreground);
-	font-family: var(--font-display);
-	font-weight: 700;
-	text-decoration: none;
-}
-
-.about-dialog-credits a:hover {
-	text-decoration: underline;
+.about-dialog-credits img {
+	margin-inline-end: 0.25rem;
+	vertical-align: middle;
 }
 </style>

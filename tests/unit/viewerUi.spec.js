@@ -1,6 +1,6 @@
 import { defineComponent, h, nextTick } from 'vue';
 import { createMemoryHistory } from 'vue-router';
-import { render, screen, waitFor } from '@testing-library/vue';
+import { render, screen, waitFor, within } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/vue/agent';
 import { settle } from '@ui-sdk/core/testing';
@@ -9,6 +9,7 @@ import AppMenu from '@/components/AppMenu.vue';
 import BuildingInformation from '@/components/BuildingInformation.vue';
 import SearchBar from '@/components/SearchBar.vue';
 import { APP_STATE_KEY, createAppState } from '@/appState';
+import { appConfig } from '@/config';
 import { createAppI18n } from '@/locale/i18n';
 import { createAppRouter } from '@/router';
 
@@ -377,7 +378,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 describe( 'AppMenu', () => {
 
-	it( 'navigates menu items with arrow keys, Home, End, and closes on Escape', async () => {
+	it( 'navigates the menu by keyboard and opens the localized About dialog', async () => {
 
 		const user = userEvent.setup();
 		const i18n = createAppI18n( 'en' );
@@ -419,6 +420,31 @@ describe( 'AppMenu', () => {
 
 		await user.keyboard( '{Escape}' );
 		await waitFor( () => expect( document.activeElement ).toBe( trigger ) );
+
+		await user.keyboard( '{ArrowDown}{End}{Enter}' );
+		const dialog = within( await screen.findByRole( 'dialog', { name: 'About 3DBAG' } ) );
+		expect( dialog.getByRole( 'link', { name: 'CC BY 4.0' } ).closest( 'p' ).previousElementSibling ).toBeNull();
+		const credits = dialog.getByRole( 'link', { name: 'tudelft3d' } ).closest( 'p' );
+		expect( credits.querySelectorAll( 'a img' ) ).toHaveLength( 2 );
+		expect( credits.parentElement.lastElementChild ).toBe( credits );
+		expect( dialog.getByRole( 'link', { name: 'open-source software' } ).getAttribute( 'href' ) ).toBe( 'https://github.com/3DBAG' );
+		expect( dialog.getByRole( 'link', { name: '3DBAG Innovation Platform' } ).getAttribute( 'href' ) ).toBe( appConfig.innovationUrl + '/en/about/' );
+		for ( const [ name, url ] of Object.entries( {
+			BAG: 'https://www.kadaster.nl/zakelijk/registraties/basisregistraties/bag',
+			AHN: 'https://www.ahn.nl/',
+			ERC: 'https://erc.europa.eu/',
+			NWO: 'https://www.nwo.nl/',
+			AMS: 'https://www.ams-institute.org/',
+			Kadaster: 'https://www.kadaster.nl/'
+		} ) ) {
+
+			expect( dialog.getByRole( 'link', { name } ).getAttribute( 'href' ) ).toBe( url );
+
+		}
+
+		await router.push( '/nl/viewer' );
+		const dutchDialog = within( await screen.findByRole( 'dialog', { name: 'Over 3DBAG' } ) );
+		expect( dutchDialog.getByRole( 'link', { name: '3DBAG Innovatie Platform' } ).getAttribute( 'href' ) ).toBe( appConfig.innovationUrl + '/about/' );
 
 	} );
 

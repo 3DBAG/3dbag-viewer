@@ -23,9 +23,11 @@
     "feedback": "Geef feedback"
   },
   "about": {
-    "title": "Over 3DBAG en de AHN4 update",
-    "description": "3DBAG is een actuele open 3D-gebouwendataset van Nederland, waarin BAG-pandgeometrie wordt gecombineerd met AHN-hoogtedata op meerdere detailniveaus (LoD 1.2, 1.3 en 2.2).",
-    "license": "Gelicentieerd onder",
+    "description": "3DBAG is een actuele open 3D-gebouwendataset van Nederland, waarin {bag}-pandgeometrie wordt gecombineerd met {ahn}-hoogtedata op meerdere detailniveaus (LoD 1.2, 1.3 en 2.2). De dataset is gelicentieerd onder {license}.",
+    "developers": "3DBAG wordt ontwikkeld door {tudelft3d} en {threeDgi}.",
+    "software": "De reconstructietools, datapijplijn en viewer zijn beschikbaar als {source}.",
+    "openSourceSoftware": "opensourcesoftware",
+    "funding": "Het 3DBAG-onderzoek kreeg financiering van de {ERC}, {NWO} en {AMS}. Het {Kadaster} financierde verbeteringen aan de software. Publieke partners steunen de verdere ontwikkeling via het {platform}, dat Geonovum coördineert.",
     "close": "Sluit over-venster"
   },
   "serviceNotice" : {

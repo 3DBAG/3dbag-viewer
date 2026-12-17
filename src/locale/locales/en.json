@@ -22,9 +22,11 @@
     "feedback": "Give feedback"
   },
   "about": {
-    "title": "About 3DBAG and the AHN4 update",
-    "description": "3DBAG is an up-to-date open 3D building dataset of the Netherlands, combining BAG building footprints with AHN elevation data across multiple levels of detail (LoD 1.2, 1.3, and 2.2).",
-    "license": "Licensed under",
+    "description": "3DBAG is an up-to-date open 3D building dataset of the Netherlands, combining {bag} building footprints with {ahn} elevation data across multiple levels of detail (LoD 1.2, 1.3, and 2.2). The data is licensed under {license}.",
+    "developers": "3DBAG is developed by {tudelft3d} and {threeDgi}.",
+    "software": "The reconstruction tools, data pipeline and viewer are available as {source}.",
+    "openSourceSoftware": "open-source software",
+    "funding": "3DBAG research received funding from the {ERC}, {NWO} and {AMS}. {Kadaster} funded software improvements. Public partners support further development through the {platform}, coordinated by Geonovum.",
     "close": "Close about dialog"
   },
   "serviceNotice" : {
