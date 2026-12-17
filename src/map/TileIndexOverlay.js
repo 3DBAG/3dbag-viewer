@@ -136,76 +136,58 @@ function lngLatToMercator( lng, lat ) {
 
 }
 
-function tileFitsAtZoom( offsets, view, zoom ) {
+function findZoomForWholeTile( tile, { width, height, center, zoom, minZoom, bearing, pitch, fov } ) {
 
-	const { halfW, halfH, minX, maxX, minY, maxY, cosPitch, sinPitch, cameraDistance } = view;
-	const scale = 512 * Math.pow( 2, zoom );
-
-	for ( const [ rx, ry ] of offsets ) {
-
-		const px = rx * scale;
-		const py = ry * scale;
-		const z = cameraDistance - py * sinPitch;
-		if ( z <= 1 ) return false;
-		const factor = cameraDistance / z;
-		const sx = halfW + px * factor;
-		const sy = halfH + py * cosPitch * factor;
-		if ( sx < minX || sx > maxX || sy < minY || sy > maxY ) return false;
-
-	}
-	return true;
-
-}
-
-export function findZoomForWholeTile( features, { width, height, center, zoom, minZoom = 0, bearing = 0, pitch = 0, fov = 36.87 } ) {
-
-	if ( ! features.length || ! width || ! height ) return null;
 	const [ centerX, centerY ] = lngLatToMercator( center.lng, center.lat );
 	const bearingRad = bearing * Math.PI / 180;
 	const pitchRad = pitch * Math.PI / 180;
 	const cosBearing = Math.cos( bearingRad );
 	const sinBearing = Math.sin( bearingRad );
+	const cosPitch = Math.cos( pitchRad );
+	const sinPitch = Math.sin( pitchRad );
+	const halfW = width / 2;
+	const halfH = height / 2;
 	const padX = Math.min( 24, width * 0.1 );
-	const view = {
-		halfW: width / 2,
-		halfH: height / 2,
-		minX: padX,
-		maxX: width - padX,
-		minY: Math.min( 56, height * 0.15 ),
-		maxY: height - Math.min( 120, height * 0.25 ),
-		cosPitch: Math.cos( pitchRad ),
-		sinPitch: Math.sin( pitchRad ),
-		cameraDistance: ( height / 2 ) / Math.tan( fov * Math.PI / 360 )
-	};
-
-	const tileOffsets = features.map( feature => feature.geometry.coordinates[ 0 ].map( ( [ lng, lat ] ) => {
+	const minY = Math.min( 56, height * 0.15 );
+	const maxY = height - Math.min( 120, height * 0.25 );
+	const cameraDistance = halfH / Math.tan( fov * Math.PI / 360 );
+	const offsets = tile.geometry.coordinates[ 0 ].map( ( [ lng, lat ] ) => {
 
 		const [ mx, my ] = lngLatToMercator( lng, lat );
 		const dx = mx - centerX;
 		const dy = my - centerY;
 		return [ dx * cosBearing + dy * sinBearing, - dx * sinBearing + dy * cosBearing ];
 
-	} ) );
+	} );
 
-	if ( tileOffsets.some( offsets => tileFitsAtZoom( offsets, view, zoom ) ) ) return null;
+	const fitsAtZoom = candidateZoom => {
 
-	let bestZoom = minZoom;
-	for ( const offsets of tileOffsets ) {
+		const scale = 512 * 2 ** candidateZoom;
+		return offsets.every( ( [ rx, ry ] ) => {
 
-		if ( ! tileFitsAtZoom( offsets, view, minZoom ) ) continue;
-		let lo = minZoom;
-		let hi = zoom;
-		for ( let step = 0; step < 18; step ++ ) {
+			const py = ry * scale;
+			const depth = cameraDistance - py * sinPitch;
+			if ( depth <= 1 ) return false;
+			const factor = cameraDistance / depth;
+			const x = halfW + rx * scale * factor;
+			const y = halfH + py * cosPitch * factor;
+			return x >= padX && x <= width - padX && y >= minY && y <= maxY;
 
-			const mid = ( lo + hi ) / 2;
-			if ( tileFitsAtZoom( offsets, view, mid ) ) lo = mid;
-			else hi = mid;
+		} );
 
-		}
-		if ( lo > bestZoom ) bestZoom = lo;
+	};
+	if ( fitsAtZoom( zoom ) || ! fitsAtZoom( minZoom ) ) return null;
+
+	let lo = minZoom;
+	let hi = zoom;
+	for ( let step = 0; step < 18; step ++ ) {
+
+		const mid = ( lo + hi ) / 2;
+		if ( fitsAtZoom( mid ) ) lo = mid;
+		else hi = mid;
 
 	}
-	return bestZoom < zoom ? bestZoom : null;
+	return lo;
 
 }
 
@@ -255,6 +237,7 @@ export class TileIndexOverlay {
 
 			this.terrainDataPending = false;
 			if ( this.showTileIndex ) this.occludedLayer.markDirty();
+			this.updateZoomOutTarget();
 
 		};
 		this.onSourceData = event => {
@@ -268,6 +251,7 @@ export class TileIndexOverlay {
 			if ( ! this.terrainDataPending ) return;
 			this.terrainDataPending = false;
 			this.occludedLayer.markDirty();
+			this.updateZoomOutTarget();
 
 		};
 		map.on( 'style.load', this.onStyleLoad );
@@ -376,10 +360,11 @@ export class TileIndexOverlay {
 		let target = null;
 		if ( this.showTileIndex && this.tileIndexData.features.length ) {
 
-			const container = this.map.getContainer();
-			target = findZoomForWholeTile( this.tileIndexData.features, {
-				width: container.clientWidth,
-				height: container.clientHeight,
+			const { clientWidth: width, clientHeight: height } = this.map.getContainer();
+			const tile = width && height && this.findTileAt( { point: { x: width / 2, y: height / 2 } } );
+			if ( tile ) target = findZoomForWholeTile( tile, {
+				width,
+				height,
 				center: this.map.getCenter(),
 				zoom: this.map.getZoom(),
 				minZoom: this.map.getMinZoom(),
@@ -469,6 +454,7 @@ export class TileIndexOverlay {
 		const requestId = ++ this.tileIndexRequestId;
 		try {
 
+			this.updateZoomOutTarget();
 			const bounds = this.map.getBounds();
 			const corners = [
 				[ bounds.getWest(), bounds.getSouth() ],
@@ -485,12 +471,7 @@ export class TileIndexOverlay {
 			if ( Object.values( viewport ).some( value => ! Number.isFinite( value ) ) ) return;
 			const cached = this.tileIndexQueryRect;
 			if ( cached && viewport.minX >= cached.minX && viewport.minY >= cached.minY &&
-				viewport.maxX <= cached.maxX && viewport.maxY <= cached.maxY ) {
-
-				this.updateZoomOutTarget();
-				return;
-
-			}
+				viewport.maxX <= cached.maxX && viewport.maxY <= cached.maxY ) return;
 			const paddingX = Math.max( 250, ( viewport.maxX - viewport.minX ) / 2 );
 			const paddingY = Math.max( 250, ( viewport.maxY - viewport.minY ) / 2 );
 			const rect = {
@@ -538,6 +519,8 @@ export class TileIndexOverlay {
 	findTileAt( { point, lngLat } ) {
 
 		if ( ! this.showTileIndex || ! this.tileIndexData.features.length ) return null;
+		lngLat ??= this.map.unproject( [ point.x, point.y ] );
+		if ( ! lngLat ) return null;
 		// Above-horizon rays can be clamped by unproject. Reject those by
 		// checking that the resulting ground position projects back to the click.
 		const projected = this.map.project( lngLat );

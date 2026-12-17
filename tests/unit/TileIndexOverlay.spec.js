@@ -1,4 +1,4 @@
-import { TileIndexOverlay, containsTilePoint, findZoomForWholeTile } from '@/map/TileIndexOverlay';
+import { TileIndexOverlay, containsTilePoint } from '@/map/TileIndexOverlay';
 
 let mockFeatures = [];
 vi.mock( 'flatgeobuf', () => ( {
@@ -67,6 +67,7 @@ function setup( ready = true, initialOrder = [], modelsLayerId = null, onZoomOut
 		getVerticalFieldOfView: () => 37,
 		easeTo: vi.fn(),
 		project: vi.fn( () => ( { x: 20, y: 20 } ) ),
+		unproject: vi.fn( () => ( { lng: 4.370, lat: 52.00625 } ) ),
 		getBounds: () => ( { getWest: () => 4, getEast: () => 5, getSouth: () => 51, getNorth: () => 52 } )
 	};
 	const picked = vi.fn();
@@ -282,41 +283,14 @@ it( 'ignores results still arriving after tile mode is disabled', async () => {
 
 } );
 
-it( 'computes a zoom-out level when no entire tile fits in the viewport and skips zooming when one fits', () => {
-
-	const tile = {
-		type: 'Feature',
-		properties: { tile_id: '10/284/560' },
-		geometry: {
-			type: 'Polygon',
-			coordinates: [[[ 4.368, 52.005 ], [ 4.372, 52.005 ], [ 4.372, 52.0075 ], [ 4.368, 52.0075 ], [ 4.368, 52.005 ]]]
-		}
-	};
-	const baseView = {
-		width: 1280,
-		height: 820,
-		center: { lng: 4.370, lat: 52.00625 },
-		minZoom: 5,
-		bearing: 35,
-		pitch: 45,
-		fov: 37
-	};
-
-	const zoomedInTarget = findZoomForWholeTile( [ tile ], { ...baseView, zoom: 18 } );
-	expect( zoomedInTarget ).not.toBeNull();
-	expect( zoomedInTarget ).toBeLessThan( 18 );
-	expect( zoomedInTarget ).toBeGreaterThan( 13 );
-	expect( findZoomForWholeTile( [ tile ], { ...baseView, zoom: zoomedInTarget } ) ).toBeNull();
-
-	expect( findZoomForWholeTile( [ tile ], { ...baseView, zoom: 12 } ) ).toBeNull();
-
-} );
-
-it( 'reports when zooming out is needed and eases out only when requested', async () => {
+it( 'zooms out to fit the tile under the viewport center even when a nearby tile already fits', async () => {
 
 	const { overlay, map, listeners, onZoomOutChange } = setup();
 	let zoom = 18;
 	map.getZoom = () => zoom;
+	map.getBearing = () => 35;
+	map.unproject.mockReturnValue( { lng: 4.3699, lat: 52.00625 } );
+	map.project.mockReturnValue( { x: 640, y: 410 } );
 
 	mockFeatures = [
 		{
@@ -324,25 +298,44 @@ it( 'reports when zooming out is needed and eases out only when requested', asyn
 			properties: { tile_id: '10/284/560' },
 			geometry: {
 				type: 'Polygon',
-				coordinates: [[[ 4.368, 52.005 ], [ 4.372, 52.005 ], [ 4.372, 52.0075 ], [ 4.368, 52.0075 ], [ 4.368, 52.005 ]]]
+				coordinates: [[[ 4.362, 52.005 ], [ 4.36999, 52.005 ], [ 4.36999, 52.0075 ], [ 4.362, 52.0075 ], [ 4.362, 52.005 ]]]
+			}
+		},
+		{
+			type: 'Feature',
+			properties: { tile_id: '10/285/560' },
+			geometry: {
+				type: 'Polygon',
+				coordinates: [[[ 4.36999, 52.0061 ], [ 4.3708, 52.0061 ], [ 4.3708, 52.0064 ], [ 4.36999, 52.0064 ], [ 4.36999, 52.0061 ]]]
 			}
 		}
 	];
 
 	overlay.setTileIndexVisibility( true, 'https://example.test/tiles.fgb' );
-	await new Promise( done => setTimeout( done, 20 ) );
+	await vi.waitFor( () => expect( onZoomOutChange ).toHaveBeenLastCalledWith( true ) );
+	expect( map.unproject ).toHaveBeenCalledWith( [ 640, 410 ] );
 	expect( map.easeTo ).not.toHaveBeenCalled();
-	expect( onZoomOutChange ).toHaveBeenLastCalledWith( true );
 
 	overlay.zoomOutToWholeTile();
 	expect( map.easeTo ).toHaveBeenCalledTimes( 1 );
 	const targetZoom = map.easeTo.mock.calls[ 0 ][ 0 ].zoom;
 	expect( targetZoom ).toBeLessThan( 18 );
+	expect( targetZoom ).toBeGreaterThan( 13 );
 	expect( map.easeTo.mock.calls[ 0 ][ 0 ] ).toMatchObject( { duration: 600, essential: true } );
 
 	zoom = targetZoom;
 	listeners.moveend();
 	expect( onZoomOutChange ).toHaveBeenLastCalledWith( false );
+
+	zoom = 18;
+	map.getMinZoom = () => 17.9;
+	overlay.zoomOutToWholeTile();
+	expect( map.easeTo ).toHaveBeenCalledTimes( 1 );
+
+	map.getMinZoom = () => 5;
+	map.unproject.mockReturnValue( undefined );
+	overlay.zoomOutToWholeTile();
+	expect( map.easeTo ).toHaveBeenCalledTimes( 1 );
 
 } );
 

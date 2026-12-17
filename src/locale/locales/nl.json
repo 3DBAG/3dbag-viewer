@@ -121,7 +121,7 @@
     "gpgkdumppar": "Het onderstaande GPKG-bestand bevat de 3DBAG data voor geheel Nederland. Let op: het is een erg groot bestand. Het bestand is gecomprimeerd als Seek-Optimized ZIP, zie de documentatie over hoe je het bestand kunt openen zonder het eerst uit te pakken.",
     "selectedtilefalse": "Selecteer een tegel op de 3D-kaart om de downloads te zien.",
     "zoomOutTipLabel": "Tip",
-    "zoomOutTip": "{action} om hele tegels te zien.",
+    "zoomOutTip": "{action} om de hele tegel in het midden van de kaart te zien.",
     "zoomOutAction": "zoom uit",
     "format": "Formaat",
     "documentation": "Omschrijving",
