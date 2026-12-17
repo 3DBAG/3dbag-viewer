@@ -130,30 +130,6 @@
       </ul>
     </nav>
 
-    <div class="app-menu-locales">
-      <AppIcon
-        class="app-menu-locales-icon"
-        name="translate"
-        :size="15"
-      />
-      <SegmentedControl
-        class="app-menu-locale-control"
-        :aria-label="t( 'nav.language' )"
-        :value="selectedLocale"
-        @value-change="onLocaleChange"
-      >
-        <SegmentedControlIndicator />
-        <SegmentedControlItem
-          v-for="loc in availableLocales"
-          :key="loc"
-          :value="loc"
-          :lang="loc"
-        >
-          {{ t( 'localeName', {}, { locale: loc } ) }}
-        </SegmentedControlItem>
-      </SegmentedControl>
-    </div>
-
     <div class="app-menu-footer">
       <span class="app-menu-footer-brand">3DBAG</span>
       <span class="app-menu-release">
@@ -301,7 +277,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
 	Dialog,
@@ -310,16 +286,10 @@ import {
 	DialogContent,
 	DialogTitle
 } from '@ui-sdk/vue/dialog';
-import {
-	SegmentedControl,
-	SegmentedControlIndicator,
-	SegmentedControlItem
-} from '@ui-sdk/vue/segmented-control';
 import AppIcon from '@/components/AppIcon.vue';
 import ToolbarMenu from '@/components/ToolbarMenu.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
-import { saveStoredLocale } from '@/locale/i18n';
 
 const funderUrls = {
 	ERC: 'https://erc.europa.eu/',
@@ -330,8 +300,7 @@ const funderUrls = {
 
 const { menu, versionData, versionNumber } = useAppState();
 const route = useRoute();
-const router = useRouter();
-const { t, availableLocales } = useI18n();
+const { t } = useI18n();
 
 const open = ref( false );
 const aboutOpen = ref( false );
@@ -339,34 +308,12 @@ const releaseType = versionData[ 'release-type' ];
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const currentRouteName = computed( () => route.name );
 
-// Keep a synchronous mirror so SegmentedControl updates immediately before async router navigation finishes.
-const selectedLocale = ref( currentLocale.value );
-
-watch( currentLocale, value => {
-
-	selectedLocale.value = value;
-
-} );
-
 watch( () => route.name, () => {
 
 	open.value = false;
 
 } );
 
-function onLocaleChange( nextLocale ) {
-
-	if ( ! nextLocale || nextLocale === selectedLocale.value ) return;
-	selectedLocale.value = nextLocale;
-	saveStoredLocale( nextLocale );
-	router.push( {
-		name: route.name,
-		params: { ...route.params, locale: nextLocale },
-		query: route.query,
-		hash: route.hash
-	} ).catch( () => {} );
-
-}
 </script>
 
 <style>
@@ -431,42 +378,6 @@ a.app-menu-version:hover {
 .app-menu-link-external {
 	margin-left: auto;
 	color: var(--ui-muted-foreground);
-}
-
-.app-menu-locales {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	padding: 0.6rem 0.75rem;
-	border-bottom: 1px solid var(--ui-border);
-}
-
-.app-menu-locales-icon {
-	flex: none;
-	color: var(--ui-muted-foreground);
-}
-
-.app-menu-locale-control {
-	flex: 1;
-	background: var(--ui-muted);
-	border: 1px solid var(--ui-border);
-	padding: 2px;
-}
-
-.app-menu-locale-control [data-slot="segmented-control-item"] {
-	flex: 1;
-	height: 1.625rem;
-	font-size: 0.75rem;
-	font-weight: 500;
-	color: var(--ui-muted-foreground);
-}
-
-.app-menu-locale-control [data-slot="segmented-control-item"][data-checked] {
-	color: var(--ui-primary-foreground);
-}
-
-.app-menu-locale-control [data-slot="segmented-control-indicator"] {
-	background: var(--ui-primary);
 }
 
 .app-menu-footer {

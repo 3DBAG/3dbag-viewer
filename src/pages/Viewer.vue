@@ -632,9 +632,10 @@ onBeforeUnmount( () => {
 	top: 0.5rem;
 	left: 0.5rem;
 	display: flex;
+	flex-wrap: wrap;
 	align-items: flex-start;
 	gap: 0.25rem;
-	max-width: calc(100% - 1rem);
+	max-width: calc(100% - var(--language-switcher-width) - 1.5rem);
 }
 
 #building-info {
@@ -746,10 +747,6 @@ onBeforeUnmount( () => {
 }
 
 @media screen and (max-width: 768px) {
-	#map-options {
-		flex-wrap: wrap;
-	}
-
 	#building-info {
 		right: 0.5rem;
 		max-width: calc(100vw - 1rem);
@@ -761,10 +758,4 @@ onBeforeUnmount( () => {
 	}
 }
 
-@media screen and (max-width: 480px) {
-	#map-options {
-		width: calc(100% - 1rem);
-		flex-wrap: wrap;
-	}
-}
 </style>

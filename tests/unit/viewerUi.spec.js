@@ -187,6 +187,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 		for ( const label of [
 			'Dismiss service notice',
 			'3DBAG',
+			'Language',
 			'Baselayer',
 			'LoD',
 			'Get data',
@@ -270,8 +271,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 		const switchLocale = await agent.act( {
 			steps: [
-				{ ref: '3DBAG', action: 'open' },
-				{ ref: 'Language', action: 'setValue', args: [ 'Nederlands' ] }
+				{ ref: 'Language', action: 'setValue', args: [ 'NL' ] }
 			]
 		} );
 		expect( switchLocale.ok, switchLocale.error?.message ).toBe( true );
@@ -280,6 +280,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 			expect( i18n.global.locale.value ).toBe( 'nl' );
 			expect( localStorage.getItem( '3dbag-locale' ) ).toBe( 'nl' );
+			expect( router.currentRoute.value.query ).toMatchObject( { basemap: 'luchtfoto', lod: 'lod13' } );
 
 		} );
 
