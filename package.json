@@ -28,7 +28,7 @@
     "proj4": "^2.7.2",
     "three": "0.185.1",
     "tweakpane": "^1.6.1",
-    "vimoc": "github:3DGI/vimoc#8b5de16a4fc3d8f457999aae5320b6fa367ea9ad",
+    "vimoc": "github:3DGI/vimoc#238fd265653eaa26a5eb784de610cebb1db1c64d",
     "vue": "^3.5.0",
     "vue-i18n": "^11.0.0",
     "vue-json-pretty": "^2.6.0",
