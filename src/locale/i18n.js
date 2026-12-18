@@ -1,34 +1,50 @@
-import Vue from "vue";
-import VueI18n from 'vue-i18n';
+import { createI18n } from 'vue-i18n';
+import en from './locales/en.json';
+import nl from './locales/nl.json';
 
-Vue.use( VueI18n );
+const LOCALE_STORAGE_KEY = '3dbag-locale';
+const MESSAGES = { en, nl };
 
-function loadLocaleMessages() {
+export function saveStoredLocale( locale ) {
 
-	const locales = require.context(
-	  "./locales",
-	  true,
-	  /[A-Za-z0-9-_,\s]+\.json$/i
-	);
-	const messages = {};
-	locales.keys().forEach( key => {
+	try {
 
-	  const matched = key.match( /([A-Za-z0-9-_]+)\./i );
-	  if ( matched && matched.length > 1 ) {
+		localStorage.setItem( LOCALE_STORAGE_KEY, locale );
 
-			const locale = matched[ 1 ];
-			messages[ locale ] = locales( key );
-
-		}
-
-	} );
-	return messages;
+	} catch {}
 
 }
 
-export default new VueI18n( {
-	locale: "en",
-	fallbackLocale: "en",
-	availableLocales: [ "en", "nl" ],
-	messages: loadLocaleMessages()
-} );
+export function resolvePreferredLocale( available = Object.keys( MESSAGES ), fallback = 'en' ) {
+
+	try {
+
+		const stored = localStorage.getItem( LOCALE_STORAGE_KEY );
+		if ( available.includes( stored ) ) return stored;
+
+	} catch {}
+
+	const languages = navigator.languages?.length ? navigator.languages : [ navigator.language ];
+	for ( const lang of languages ) {
+
+		const base = lang?.trim().toLowerCase().split( '-' )[ 0 ];
+		if ( available.includes( base ) ) return base;
+
+	}
+	return fallback;
+
+}
+
+export function createAppI18n( locale = resolvePreferredLocale() ) {
+
+	return createI18n( {
+		legacy: false,
+		globalInjection: true,
+		locale,
+		fallbackLocale: 'en',
+		messages: MESSAGES
+	} );
+
+}
+
+export default createAppI18n();

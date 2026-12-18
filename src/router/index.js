@@ -1,37 +1,42 @@
-import Vue from 'vue';
-import Router from 'vue-router';
-import ThreeViewer from '@/pages/Viewer';
-import Documentation from '@/pages/Documentation';
-import DownloadView from '@/pages/DownloadView';
-import DashboardView from '@/pages/DashboardView';
-import i18n from "@/locale/i18n";
+import { createRouter, createWebHistory, RouterView } from 'vue-router';
+import Viewer from '@/pages/Viewer.vue';
+import Documentation from '@/pages/Documentation.vue';
+import DashboardView from '@/pages/DashboardView.vue';
+import defaultI18n, { resolvePreferredLocale } from '@/locale/i18n';
 
-Vue.use( Router );
+export function createAppRouter( { history = createWebHistory(), i18n = defaultI18n } = {} ) {
 
-const router = new Router( {
-	linkActiveClass: "is-active",
-	mode: 'history',
-	routes: [
+	const fallbackLocale = String( i18n.global.fallbackLocale.value || 'en' );
+	const defaultLocale = () => resolvePreferredLocale( i18n.global.availableLocales, fallbackLocale );
+
+	const routes = [
 		{
 			path: '/',
-			redirect: `/${i18n.fallbackLocale}/viewer`,
+			redirect: () => `/${ defaultLocale() }/viewer`,
 		},
 		{
 			path: '/:locale',
-			component: {
-				template: '<router-view @show-about="$emit(\'show-about\')" />',
-			},
+			component: RouterView,
 			name: 'pages',
 			children: [
 				{
 					path: 'viewer',
 					name: 'Viewer',
-					component: ThreeViewer
+					component: Viewer
 				},
 				{
 					path: 'download',
 					name: 'Download',
-					component: DownloadView
+					redirect: ( { params, query, hash } ) => ( {
+						name: 'Viewer',
+						params,
+						query: {
+							...query,
+							download: hash === '#webservices' ? 'webservices' :
+								[ '#downloads-gpkg-dump', '#metadata', '#downloads-versions-dump' ].includes( hash ) ? 'other' : 'tiles'
+						},
+						hash
+					} )
 				},
 				{
 					path: 'dashboard',
@@ -45,87 +50,60 @@ const router = new Router( {
 				}
 			],
 		},
-	],
+	];
 
-	scrollBehavior: function ( to ) {
+	const router = createRouter( {
+		linkActiveClass: 'is-active',
+		history,
+		routes,
+		scrollBehavior( to ) {
 
-		if ( to.hash ) {
+			if ( to.hash ) return { el: to.hash };
 
-			return {
+		}
+	} );
 
-				selector: to.hash
+	const previousQuery = {};
+	const pages = routes.find( route => route.name === 'pages' ).children;
 
-			};
+	router.beforeEach( ( to, from ) => {
+
+		if ( Object.keys( from.query ).length ) {
+
+			const query = { ...from.query };
+			if ( from.name === 'Viewer' ) delete query.download;
+			previousQuery[ from.name ] = query;
 
 		}
 
-	},
-} );
+		const localeParam = Array.isArray( to.params.locale ) ? to.params.locale[ 0 ] : to.params.locale;
+		const fromLocale = Array.isArray( from.params.locale ) ? from.params.locale[ 0 ] : from.params.locale;
+		const available = i18n.global.availableLocales;
 
-let previousQuery = {};
-const routes = router.options.routes;
-let routeNames = [];
-for ( let i = 0; i < routes.length; i ++ ) {
+		if ( ! available.includes( localeParam ) ) {
 
-	if ( routes[ i ].name == 'pages' ) {
-
-		for ( let j = 0; j < routes[ i ].children.length; j ++ ) {
-
-			routeNames.push( routes[ i ].children[ j ].name );
+			const page = pages.find( route => route.path === localeParam?.toLowerCase() );
+			if ( ! page ) return '/';
+			const locale = available.includes( fromLocale ) ? fromLocale : defaultLocale();
+			return { name: page.name, query: to.query, hash: to.hash, params: { locale } };
 
 		}
 
-	}
+		i18n.global.locale.value = localeParam;
+		if ( typeof document !== 'undefined' ) document.documentElement.lang = localeParam;
+
+		if ( from.name !== to.name && to.name in previousQuery ) {
+
+			const query = { ...previousQuery[ to.name ], ...to.query };
+			delete previousQuery[ to.name ];
+			return { name: to.name, query, hash: to.hash, params: to.params };
+
+		}
+
+	} );
+
+	return router;
 
 }
 
-router.beforeEach( ( to, from, next )=> {
-
-	if ( Object.keys( from.query ).length != 0 ) {
-
-		previousQuery[ from.name ] = from.query;
-
-	}
-
-	// Check if locale is valid or otherwise if the route directs to an existing page
-	if ( ! i18n.availableLocales.includes( to.params.locale ) ) {
-
-		const routeNamesLower = routeNames.map( a => a.toLowerCase() );
-		const routeIndex = routeNamesLower.indexOf( to.params.locale.toLowerCase() );
-
-		if ( routeIndex != - 1 && i18n.availableLocales.includes( from.params.locale ) ) {
-
-			i18n.locale = from.params.locale;
-
-			next( { name: routeNames[ routeIndex ], query: to.query, hash: to.hash, params: { locale: from.params.locale } } );
-
-		} else if ( routeIndex != - 1 ) {
-
-			i18n.locale = i18n.fallbackLocale;
-
-			next( { name: routeNames[ routeIndex ], query: to.query, hash: to.hash, params: { locale: i18n.fallbackLocale } } );
-
-		} else next( "/" );
-
-
-	} else if ( from.name != to.name && to.name in previousQuery ) {
-
-		var queryCopy = JSON.parse( JSON.stringify( previousQuery[ to.name ] ) );
-		delete previousQuery[ to.name ];
-
-		// use new parameters
-		Object.assign( queryCopy, to.query );
-
-		next( { name: to.name, query: queryCopy, params: { locale: i18n.locale } } );
-
-	}	else {
-
-		i18n.locale = to.params.locale;
-
-		next();
-
-	}
-
-} );
-
-export default router;
+export default createAppRouter();

@@ -41,39 +41,6 @@ export function resolveLocalizedText( value, locale = 'en', fallback = '' ) {
 
 }
 
-function escapeStyleValue( value ) {
-
-	return String( value ).replace( /\\/g, '\\\\' ).replace( /'/g, "\\'" );
-
-}
-
-function formatStyleValue( value ) {
-
-	if ( typeof value === 'string' ) return `'${ escapeStyleValue( value ) }'`;
-	return String( value );
-
-}
-
-export function getAttributeStyle( colormap ) {
-
-	if ( ! colormap || ! colormap.attribute || ! Array.isArray( colormap.values ) ) return {};
-
-	const conditions = colormap.values.map( entry => {
-
-		return [
-			`\${feature['${ colormap.attribute }']} === ${ formatStyleValue( entry.value ) }`,
-			`color('${ entry.color }')`
-		];
-
-	} );
-	conditions.push( [ 'true', `color('${ colormap.other || DEFAULT_OTHER_COLOR }')` ] );
-
-	return {
-		color: { conditions }
-	};
-
-}
-
 export function getAttributeLegend( colormap, locale = 'en' ) {
 
 	if ( ! colormap || ! Array.isArray( colormap.values ) ) return [];

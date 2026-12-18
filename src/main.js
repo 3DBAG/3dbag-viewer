@@ -1,46 +1,16 @@
-import Vue from 'vue';
+import '@/styles/main.css';
+import { createApp } from 'vue';
+import { createAgent, registerTools } from '@ui-sdk/vue/agent';
 import App from './App.vue';
 import router from './router';
-import i18n from "./locale/i18n";
-import '@mdi/font/css/materialdesignicons.css';
-import Buefy from 'buefy';
-import '@/styles/bulma.scss';
-import { InlineSvgPlugin } from 'vue-inline-svg';
+import i18n from './locale/i18n';
+import { APP_STATE_KEY, createAppState } from './appState';
 
-import manifest from '@manifest';
-import { appConfig, resolveVersionManifest } from '@/config';
-import { getServiceNotice, getViewerLocations, normalizeMenu, normalizeSettings } from '@/utils/manifest';
+const agent = createAgent();
+registerTools( agent, { allow: step => ! step.confirm } );
 
-const configuredManifest = resolveVersionManifest( manifest );
-const configuredVersions = configuredManifest.versions || {};
-const configuredVersionData = configuredVersions[ configuredManifest.latest ] || {};
-
-Vue.use( InlineSvgPlugin );
-Vue.use( Buefy );
-
-Vue.config.productionTip = false;
-
-new Vue( {
-	data: {
-		config: appConfig,
-		menu: normalizeMenu( configuredManifest ),
-		settings: normalizeSettings( configuredManifest ),
-		serviceNotice: getServiceNotice( configuredManifest ),
-		viewerLocations: getViewerLocations( configuredManifest ),
-		version_data: configuredVersionData,
-		version_number: configuredManifest[ "latest" ],
-		versions_data_archived: Object.entries( configuredVersions ).reduce( ( acc, [ key, value ] ) => {
-
-			if ( value[ "archive_public" ] ) {
-
-				acc[ key ] = value;
-
-			}
-			return acc;
-
-		}, {} ) },
-	render: h => h( App ),
-	router,
-	i18n,
-	template: '<App/>',
-} ).$mount( '#app' );
+const app = createApp( App );
+app.provide( APP_STATE_KEY, createAppState() );
+app.use( router );
+app.use( i18n );
+app.mount( '#app' );

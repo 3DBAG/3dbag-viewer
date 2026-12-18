@@ -10,16 +10,12 @@ const MENU_DEFAULTS = Object.freeze( {
 	feedback: true,
 } );
 
-const SETTINGS_DEFAULTS = Object.freeze( {
-	cjloupe: false,
-} );
-
 export const DEFAULT_BASEMAP = 'openfreemap';
 
 const LOD_DEFINITIONS = Object.freeze( [
-	{ key: 'lod22', name: 'LoD 2.2', icon: 'home' },
-	{ key: 'lod13', name: 'LoD 1.3', icon: 'home' },
-	{ key: 'lod12', name: 'LoD 1.2', icon: 'home' },
+	{ key: 'lod22', name: 'LoD 2.2', icon: 'lod22' },
+	{ key: 'lod13', name: 'LoD 1.3', icon: 'lod13' },
+	{ key: 'lod12', name: 'LoD 1.2', icon: 'lod12' },
 ] );
 
 const TILE_FORMAT_DEFINITIONS = Object.freeze( [
@@ -54,18 +50,14 @@ export function normalizeMenu( manifest = {} ) {
 
 }
 
-export function normalizeSettings( manifest = {} ) {
+export function normalizeSettings( manifest ) {
 
-	const configured = asRecord( asRecord( manifest ).settings );
-	const settings = Object.keys( SETTINGS_DEFAULTS ).reduce( ( settings, key ) => {
-
-		settings[ key ] = typeof configured[ key ] === 'boolean' ? configured[ key ] : SETTINGS_DEFAULTS[ key ];
-		return settings;
-
-	}, {} );
-	settings.defaultBasemap = [ 'standaard', 'grijs', 'luchtfoto', 'openfreemap' ].includes( configured.defaultBasemap ) ?
-		configured.defaultBasemap : DEFAULT_BASEMAP;
-	return settings;
+	const { cjloupe, defaultBasemap } = asRecord( manifest?.settings );
+	return {
+		cjloupe: cjloupe === true,
+		defaultBasemap: [ 'openfreemap', 'luchtfoto' ].includes( defaultBasemap ) ?
+			defaultBasemap : DEFAULT_BASEMAP
+	};
 
 }
 
@@ -78,6 +70,14 @@ export function getServiceNotice( manifest = {} ) {
 		title: normalizeLocalizedText( configured.title ),
 		body
 	};
+
+}
+
+export function getBoundary( manifest = {} ) {
+
+	const { type, coordinates } = asRecord( asRecord( manifest ).boundary );
+	return ( type === 'Polygon' || type === 'MultiPolygon' ) && Array.isArray( coordinates ) ?
+		{ type, coordinates } : null;
 
 }
 
@@ -118,28 +118,6 @@ export function getLodOptions( versionData = {} ) {
 		return options;
 
 	}, {} );
-
-}
-
-export function getDefaultLod( versionData = {} ) {
-
-	const options = getLodOptions( versionData );
-	if ( options.lod22 ) return 'lod22';
-	return Object.keys( options )[ 0 ] || null;
-
-}
-
-export function getViewerLocations( manifest = {} ) {
-
-	const configured = asRecord( manifest ).locations;
-	const locations = Array.isArray( configured ) ? configured : Object.values( asRecord( configured ) );
-	return locations.filter( location => {
-
-		const values = [ 'rdx', 'rdy', 'ox', 'oy', 'oz' ]
-			.map( key => Number.parseFloat( asRecord( location )[ key ] ) );
-		return values.every( Number.isFinite );
-
-	} );
 
 }
 
@@ -311,7 +289,7 @@ export function getWebServiceRows( versionData = {} ) {
 
 		rows.push( {
 			key: 'WMS',
-			label: 'WMS',
+			label: 'Web Map Service (WMS)',
 			href: getCapabilitiesUrl( data.WMS ),
 			docsPath: '/delivery/webservices#wms-2d',
 		} );
@@ -321,7 +299,7 @@ export function getWebServiceRows( versionData = {} ) {
 
 		rows.push( {
 			key: 'WFS',
-			label: 'WFS',
+			label: 'Web Feature Service (WFS)',
 			href: getCapabilitiesUrl( data.WFS ),
 			docsPath: '/delivery/webservices#wfs-2d',
 		} );

@@ -131,7 +131,13 @@ configured, the viewer targets the center of the root 3D Tiles bounding sphere
 from a capped 100-500 metre viewing distance. This keeps nationwide tilesets
 close enough to show buildings rather than fitting their complete extent. The
 root tileset extent is also shown as a primary-blue dashed boundary, with the map
-outside it darkened by a translucent mask.
+outside it darkened by a translucent mask and exterior labels hidden.
+
+Optionally, a root-level `boundary` GeoJSON `Polygon` or `MultiPolygon` (in WGS84
+`[lng, lat]` coordinates) can be set in the manifest to override the rectangular
+tileset bounding box for the dashed outline, outside-AOI mask, pan limits, and
+exterior label filtering (such as the simplified Netherlands polygon in the
+default manifest).
 
 Each version may define `visible_attributes` as an ordered array of structural
 metadata property names shown in the building attribute panel. If the property

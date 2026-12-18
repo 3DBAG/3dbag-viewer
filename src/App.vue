@@ -1,360 +1,266 @@
 <template>
   <div
-    id="app"
+    id="app-shell"
+    :class="{ 'has-page-menu': currentRouteName !== 'Viewer' }"
     :style="appStyle"
   >
     <header class="site-header">
       <div
         v-if="serviceNoticeVisible"
-        ref="serviceNotice"
+        ref="serviceNoticeEl"
         class="service-notice"
         role="status"
         aria-live="polite"
       >
-        <b-icon
+        <AppIcon
           class="service-notice-icon"
-          icon="alert"
-          aria-hidden="true"
+          name="alert"
+          :size="15"
         />
-        <span class="is-sr-only">{{ serviceNoticeTitle }}:</span>
+        <span class="sr-only">{{ serviceNoticeTitle }}:</span>
         <span>{{ serviceNoticeBody }}</span>
-        <button
-          class="delete service-notice-close"
-          type="button"
-          :aria-label="$t('serviceNotice.dismiss')"
+        <Button
+          class="service-notice-close"
+          :aria-label="t( 'serviceNotice.dismiss' )"
           @click="dismissServiceNotice"
-        />
-      </div>
-      <nav
-        class="navbar is-white"
-        role="navigation"
-        aria-label="dropdown navigation"
-      >
-        <div class="navbar-brand">
-          <div
-            class="navbar-item"
-          >
-            <router-link
-              to="/"
-              class="logo-text"
-              style="margin-right:0.4em; color: #000"
-            >
-              3DBAG
-            </router-link>
-            <span
-              class="logo-text"
-              style="color:#ccc; font-weight:300; margin-right:0.2em"
-            >by</span>
-            <img
-              src="@/assets/logo.svg"
-              width="28"
-              height="28"
-            >
-            <a
-              :href="config.geoinfoUrl"
-              class="logo-text"
-              style="color: #333"
-            >tudelft3d</a>
-            <span
-              class="logo-text"
-              style="color:#ccc; font-weight:300; margin:0 0.3em"
-            > + </span>
-            <img
-              src="@/assets/logo-3dgi.svg"
-              width="28"
-              height="28"
-            >
-            <a
-              :href="config.threeDgiUrl"
-              class="logo-text"
-              style="color: #333"
-            >3DGI</a>
-          </div>
-          <a
-            role="button"
-            class="navbar-burger"
-            :class="{ 'is-active': showBurgerMenu }"
-            aria-label="menu"
-            aria-expanded="false"
-            data-target="navMenu"
-            @click="showBurgerMenu=!showBurgerMenu"
-          >
-            <span aria-hidden="true" />
-            <span aria-hidden="true" />
-            <span aria-hidden="true" />
-          </a>
-        </div>
-        <div
-          class="navbar-menu"
-          :class="{ 'is-active': showBurgerMenu }"
         >
-          <div class="navbar-start">
-            <div class="navbar-item tags has-addons">
-              <a
-                v-if="menu.documentation"
-                class="tag"
-                :href="config.docsUrl + '/' + currentLocale + '/overview/release_notes/#20250903-beta'"
-              >{{ $root.$data['version_number'] }}
-              </a>
-              <span
-                v-else
-                class="tag"
-              >{{ $root.$data['version_number'] }}</span>
-              <span
-                v-if="$root.$data['version_data']['release-type']"
-                class="tag is-danger"
-              >{{ $root.$data['version_data']['release-type'] }}</span>
-            </div>
-          </div>
-          <div class="navbar-end">
-            <router-link
-              to="/viewer"
-              :class="{'is-active': currentRouteName=='Viewer'}"
-              class="navbar-item"
-            >
-              {{ $t("nav.3dmap") }}
-            </router-link>
-            <router-link
-              to="/download"
-              :class="{'is-active': currentRouteName=='Download'}"
-              class="navbar-item"
-            >
-              {{ $t("nav.download") }}
-            </router-link>
-            <router-link
-              v-if="menu.dashboard"
-              to="/dashboard"
-              :class="{'is-active': currentRouteName=='Dashboard'}"
-              class="navbar-item"
-            >
-              {{ $t("nav.dashboard") }}
-            </router-link>
-            <a
-              v-if="menu.documentation"
-              :href="config.docsUrl + '/' + currentLocale"
-              class="navbar-item docs-link"
-            >
-              {{ $t("nav.docs") }}
-            </a>
-            <a
-              v-if="menu.feedback"
-              class="navbar-item"
-              :href="currentLocale == 'en' ? config.feedbackUrlEn : config.feedbackUrlNl"
-            >
-              {{ $t("nav.feedback") }}
-            </a>
-            <LocaleSwitcher />
-          </div>
-        </div>
-      </nav>
+          <AppIcon
+            name="close"
+            :size="14"
+          />
+        </Button>
+      </div>
     </header>
-    <router-view
-      @show-about="showAbout=true"
-    />
+    <div
+      v-if="currentRouteName !== 'Viewer'"
+      class="page-menu"
+    >
+      <AppMenu />
+    </div>
+    <SegmentedControl
+      class="language-switcher"
+      :aria-label="t( 'nav.language' )"
+      :value="selectedLocale"
+      @value-change="onLocaleChange"
+    >
+      <SegmentedControlIndicator />
+      <SegmentedControlItem
+        value="nl"
+        lang="nl"
+        aria-label="NL (Nederlands)"
+      >
+        NL
+      </SegmentedControlItem>
+      <SegmentedControlItem
+        value="en"
+        lang="en"
+        aria-label="EN (English)"
+      >
+        EN
+      </SegmentedControlItem>
+    </SegmentedControl>
+    <router-view />
   </div>
 </template>
 
-<script>
-
-import LocaleSwitcher from './components/LocaleSwitcher';
-import { appConfig } from '@/config';
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { Button } from '@ui-sdk/vue/button';
+import {
+	SegmentedControl,
+	SegmentedControlIndicator,
+	SegmentedControlItem
+} from '@ui-sdk/vue/segmented-control';
+import AppIcon from '@/components/AppIcon.vue';
+import AppMenu from '@/components/AppMenu.vue';
+import { useAppState } from '@/appState';
+import { saveStoredLocale } from '@/locale/i18n';
 import { resolveLocalizedText } from '@/utils/attributeStyles';
 
-export default {
+const { serviceNotice } = useAppState();
+const route = useRoute();
+const router = useRouter();
+const { t } = useI18n();
 
-	name: 'App',
-  	components: {
-		LocaleSwitcher,
-	},
+const serviceNoticeVisible = ref( Boolean( serviceNotice ) );
+const serviceNoticeHeight = ref( 0 );
+const serviceNoticeEl = ref( null );
+let serviceNoticeObserver = null;
 
-	data() {
+const currentLocale = computed( () => String( route.params.locale || 'en' ) );
+const currentRouteName = computed( () => route.name );
+const selectedLocale = ref( currentLocale.value );
 
-		return {
+watch( currentLocale, value => {
 
-			config: appConfig,
-			showBurgerMenu: false,
-			showAbout: false,
-			serviceNoticeVisible: Boolean( this.$root.$data.serviceNotice ),
-			serviceNoticeHeight: 0,
-			serviceNoticeObserver: null,
+	selectedLocale.value = value;
 
-		};
+} );
 
-	},
+function onLocaleChange( nextLocale ) {
 
-	computed: {
-		menu() {
+	if ( ! nextLocale || nextLocale === selectedLocale.value ) return;
+	selectedLocale.value = nextLocale;
+	saveStoredLocale( nextLocale );
+	router.push( {
+		name: route.name,
+		params: { ...route.params, locale: nextLocale },
+		query: route.query,
+		hash: route.hash
+	} ).catch( () => {} );
 
-			return this.$root.$data.menu;
+}
 
-		},
-		serviceNotice() {
+const serviceNoticeTitle = computed( () => resolveLocalizedText(
+	serviceNotice?.title,
+	currentLocale.value,
+	t( 'serviceNotice.title' )
+) );
 
-			return this.$root.$data.serviceNotice;
+const serviceNoticeBody = computed( () => {
 
-		},
-		serviceNoticeTitle() {
+	const body = serviceNotice?.body;
+	if ( ! body ) return '';
+	const fallback = typeof body === 'string' ? body : Object.values( body )[ 0 ];
+	return resolveLocalizedText( body, currentLocale.value, fallback );
 
-			return resolveLocalizedText( this.serviceNotice.title, this.currentLocale, this.$t( 'serviceNotice.title' ) );
+} );
 
-		},
-		serviceNoticeBody() {
+const appStyle = computed( () => ( {
+	'--service-notice-height': `${ serviceNoticeHeight.value }px`
+} ) );
 
-			const body = this.serviceNotice.body;
-			const fallback = typeof body === 'string' ? body : Object.values( body )[ 0 ];
-			return resolveLocalizedText( body, this.currentLocale, fallback );
+function updateServiceNoticeHeight() {
 
-		},
-		appStyle() {
+	if ( serviceNoticeEl.value ) serviceNoticeHeight.value = serviceNoticeEl.value.offsetHeight;
 
-			return this.serviceNoticeHeight === null ? {} : {
-				'--service-notice-height': `${ this.serviceNoticeHeight }px`
-			};
+}
 
-		},
-		currentLocale() {
+function dismissServiceNotice() {
 
-			return this.$route.params.locale;
+	serviceNoticeVisible.value = false;
+	serviceNoticeHeight.value = 0;
+	serviceNoticeObserver?.disconnect();
+	serviceNoticeObserver = null;
 
-		},
-		currentRouteName() {
+}
 
-			return this.$route.name;
+onMounted( () => {
 
-		}
-	},
+	if ( ! serviceNoticeVisible.value ) return;
+	updateServiceNoticeHeight();
+	window.addEventListener( 'resize', updateServiceNoticeHeight );
+	if ( typeof ResizeObserver !== 'undefined' && serviceNoticeEl.value ) {
 
-	mounted() {
+		serviceNoticeObserver = new ResizeObserver( updateServiceNoticeHeight );
+		serviceNoticeObserver.observe( serviceNoticeEl.value );
 
-		this.$nextTick( () => {
-
-			if ( ! this.serviceNoticeVisible ) return;
-
-			this.updateServiceNoticeHeight();
-			window.addEventListener( 'resize', this.updateServiceNoticeHeight );
-
-			if ( typeof ResizeObserver !== 'undefined' ) {
-
-				this.serviceNoticeObserver = new ResizeObserver( this.updateServiceNoticeHeight );
-				this.serviceNoticeObserver.observe( this.$refs.serviceNotice );
-
-			}
-
-		} );
-
-	},
-
-	beforeDestroy() {
-
-		window.removeEventListener( 'resize', this.updateServiceNoticeHeight );
-
-		if ( this.serviceNoticeObserver ) this.serviceNoticeObserver.disconnect();
-
-	},
-
-	methods: {
-		dismissServiceNotice() {
-
-			this.serviceNoticeVisible = false;
-			this.serviceNoticeHeight = 0;
-
-			if ( this.serviceNoticeObserver ) {
-
-				this.serviceNoticeObserver.disconnect();
-				this.serviceNoticeObserver = null;
-
-			}
-
-		},
-		updateServiceNoticeHeight() {
-
-			if ( this.$refs.serviceNotice ) {
-
-				this.serviceNoticeHeight = this.$refs.serviceNotice.offsetHeight;
-
-			}
-
-		},
 	}
 
-};
+} );
+
+onBeforeUnmount( () => {
+
+	window.removeEventListener( 'resize', updateServiceNoticeHeight );
+	serviceNoticeObserver?.disconnect();
+
+} );
 </script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter&family=Roboto+Mono&display=swap');
-
-
-html, body {
-  height: 100%;
-  width: 100%;
-  margin: 0px;
+#app,
+#app-shell {
+	height: 100%;
+	width: 100%;
 }
 
-#app {
+#app-shell {
+	--service-notice-height: 0px;
+	--language-switcher-width: 4.5rem;
+	box-sizing: border-box;
+	padding: var(--service-notice-height) 0 0 0;
+}
 
-  --service-notice-height: 3rem;
-
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  box-sizing: border-box;
-  height: 100%;
-  width: 100%;
-  margin: 0;
-  padding: calc(3.25rem + var(--service-notice-height)) 0 0 0;
-
+#app-shell.has-page-menu {
+	padding-top: calc(var(--service-notice-height) + 3.5rem);
 }
 
 .site-header {
-  position: fixed;
-  z-index: 30;
-  top: 0;
-  right: 0;
-  left: 0;
+	position: fixed;
+	z-index: 30;
+	top: 0;
+	right: 0;
+	left: 0;
 }
 
 .service-notice {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: 100%;
-  min-height: 3rem;
-  padding: 0.65rem 1rem;
-  color: white;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  text-align: center;
-  background-color: #da2a2a;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0.5rem 1rem;
+	color: #ffffff;
+	font-size: 0.8125rem;
+	line-height: 1.35;
+	text-align: center;
+	background: var(--ui-destructive);
+	border-bottom: 1px solid rgb(0 0 0 / 0.15);
 }
 
 .service-notice-icon {
-  flex: 0 0 auto;
+	flex: 0 0 auto;
 }
 
 .service-notice-close {
-  flex: 0 0 auto;
-  margin-left: 0.25rem;
+	flex: 0 0 auto;
+	width: 1.75rem;
+	height: 1.75rem;
+	margin-left: 0.25rem;
+	padding: 0;
+	color: #ffffff;
+	background: transparent;
+	border-color: rgb(255 255 255 / 0.45);
 }
 
-nav.navbar {
-  box-shadow: 0 0.5em 1em -0.125em rgb(10 10 10 / 10%), 0 0px 0 1px rgb(10 10 10 / 2%);
+.service-notice-close:hover:not([data-disabled]) {
+	background: rgb(255 255 255 / 0.16);
 }
 
-.logo-text {
-  font-family: 'Barlow', sans-serif;
-  font-weight: bold;
+.page-menu {
+	position: fixed;
+	z-index: 30;
+	top: calc(var(--service-notice-height) + 0.5rem);
+	left: 0.5rem;
 }
 
-.docs-link {
-  background-color: rgb(250 250 250 / 1);
+.language-switcher {
+	position: fixed;
+	z-index: 30;
+	top: calc(var(--service-notice-height) + 0.5rem);
+	right: 0.5rem;
+	width: var(--language-switcher-width);
+	border-color: var(--ui-input);
+	background: var(--ui-background);
+	box-shadow: var(--ui-shadow);
 }
 
-@media screen and (max-width: 768px) {
-  #app {
-    --service-notice-height: 5.5rem;
-  }
+.language-switcher [data-slot="segmented-control-item"] {
+	height: 1.625rem;
+	padding-inline: 0;
+	font-size: 0.75rem;
+	font-weight: 600;
+}
 
+.language-switcher [data-slot="segmented-control-item"][data-checked] {
+	color: var(--ui-primary-foreground);
+}
+
+.language-switcher [data-slot="segmented-control-indicator"] {
+	border-color: var(--ui-primary);
+	background: var(--ui-primary);
 }
 </style>

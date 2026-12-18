@@ -1,4 +1,7 @@
-const env = typeof process !== 'undefined' && process.env ? process.env : {};
+const env = {
+	...( typeof process !== 'undefined' && process.env ? process.env : {} ),
+	...( import.meta.env || {} )
+};
 
 function withoutTrailingSlash( value ) {
 
@@ -21,14 +24,17 @@ export const appConfig = {
 	terrainTileJsonUrl: envUrl( 'VUE_APP_TERRAIN_TILEJSON_URL', 'https://roofer-online.nl/mapterhorn-fork/tilejson.json' ),
 	terrainEncoding: env[ 'VUE_APP_TERRAIN_ENCODING' ] || 'terrarium',
 	dashboardUrl: envUrl( 'VUE_APP_DASHBOARD_URL', 'https://dashboard.3dbag.nl' ),
+	labsUrl: envUrl( 'VUE_APP_LABS_URL', 'https://labs.3dbag.nl' ),
+	innovationUrl: envUrl( 'VUE_APP_INNOVATION_URL', 'https://innovation.3dbag.nl' ),
 	feedbackUrlEn: env[ 'VUE_APP_FEEDBACK_URL_EN' ] || 'https://forms.gle/NZg83heXM75pAmfVA',
 	feedbackUrlNl: env[ 'VUE_APP_FEEDBACK_URL_NL' ] || 'https://forms.gle/N1FPRp3RG45EaBjUA',
 	geoinfoUrl: env[ 'VUE_APP_GEOINFO_URL' ] || 'https://3d.bk.tudelft.nl',
 	threeDgiUrl: env[ 'VUE_APP_3DGI_URL' ] || 'https://3dgi.xyz',
 	pdokUrl: env[ 'VUE_APP_PDOK_URL' ] || 'https://www.pdok.nl',
-	brtUrl: envUrl( 'VUE_APP_PDOK_BRT_URL', 'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0?' ),
+	brtStyleUrl: env[ 'VUE_APP_PDOK_BRT_STYLE_URL' ] || 'https://api.pdok.nl/kadaster/brt-achtergrondkaart/ogc/v1/styles/standaard__webmercatorquad?f=mapbox',
 	pdokLocatieserverUrl: envUrl( 'VUE_APP_PDOK_LOCATIESERVER_URL', 'https://api.pdok.nl/bzk/locatieserver/search/v3_1' ),
 	pdokBagUrl: envUrl( 'VUE_APP_PDOK_BAG_URL', 'https://api.pdok.nl/kadaster/bag/ogc/v2' ),
+	bagViewerUrl: envUrl( 'VUE_APP_BAG_VIEWER_URL', 'https://bagviewer.kadaster.nl/lvbag/bag-viewer' ),
 	creativecommonsUrl: env[ 'VUE_APP_CREATIVE_COMMONS_URL' ] || 'http://creativecommons.org/licenses/by/4.0/?ref=chooser-v1',
 	creativeCommonsIconUrl: env[ 'VUE_APP_CREATIVE_COMMONS_ICON_URL' ] || 'https://mirrors.creativecommons.org/presskit/icons',
 };

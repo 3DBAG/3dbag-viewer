@@ -230,3 +230,28 @@ export async function resolvePdokPlace( option, signal ) {
 	return { rd_x, rd_y, ...details, ...building };
 
 }
+
+export async function fetchPandAddresses( pandId, signal ) {
+
+	const normalized = normalizePandId( pandId );
+	if ( ! normalized ) return { total: 0, address: '' };
+	const { features } = await getJson( appConfig.pdokBagUrl + '/collections/pand/items', {
+		identificatie: normalized, f: 'json'
+	}, signal );
+	const match = features?.find( feature => feature.properties?.identificatie === normalized );
+	const links = Array.isArray( match?.properties?.[ 'verblijfsobject.href' ] ) ? match.properties[ 'verblijfsobject.href' ] : [];
+	const vboIds = Array.from( new Set( links.map( link =>
+		typeof link === 'string' && /\/collections\/verblijfsobject\/items\/([\da-f-]{36})(?:[?#].*)?$/i.exec( link )?.[ 1 ]
+	).filter( Boolean ) ) );
+	if ( ! vboIds.length ) return { total: 0, address: '' };
+	const { properties: p } = await getJson( appConfig.pdokBagUrl + '/collections/verblijfsobject/items/' + vboIds[ 0 ], { f: 'json' }, signal );
+	if ( ! p?.openbare_ruimte_naam || p.huisnummer == null ) return { total: vboIds.length, address: '' };
+	const house = `${ p.huisnummer }${ p.huisletter || '' }${ p.toevoeging ? '-' + p.toevoeging : '' }`;
+	const postcode = typeof p.postcode === 'string' ? p.postcode.replace( /^(\d{4})([A-Z]{2})$/i, '$1 $2' ) : '';
+	const locality = [ postcode, p.woonplaats_naam ].filter( Boolean ).join( ' ' );
+	return {
+		total: vboIds.length,
+		address: locality ? `${ p.openbare_ruimte_naam } ${ house }, ${ locality }` : `${ p.openbare_ruimte_naam } ${ house }`
+	};
+
+}

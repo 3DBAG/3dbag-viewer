@@ -1,16 +1,16 @@
+import defaultManifest from '@manifest';
 import {
 	getArchivedVersions,
 	getActiveColormap,
 	getAuxiliaryFiles,
+	getBoundary,
 	getColormapConfig,
-	getDefaultLod,
 	getGpkgDump,
 	getLodOptions,
 	getServiceNotice,
 	getTileFormats,
 	getTilesetSources,
 	getVisibleAttributes,
-	getViewerLocations,
 	getWebServiceRows,
 	isDefinedUrl,
 	normalizeMenu,
@@ -70,7 +70,7 @@ describe( 'manifest configuration', () => {
 
 	it( 'accepts supported default basemaps and falls back for invalid configuration', () => {
 
-		for ( const defaultBasemap of [ 'standaard', 'grijs', 'luchtfoto', 'openfreemap' ] ) {
+		for ( const defaultBasemap of [ 'openfreemap', 'luchtfoto' ] ) {
 
 			expect( normalizeSettings( { settings: { defaultBasemap } } ).defaultBasemap ).toBe( defaultBasemap );
 
@@ -108,18 +108,8 @@ describe( 'manifest configuration', () => {
 			dashboard: false,
 			feedback: false,
 		} );
-		expect( getDefaultLod( version ) ).toBe( 'lod22' );
 		expect( getWebServiceRows( version ).map( row => row.key ) ).toEqual( [ '3dtiles-lod22' ] );
 		expect( getTileFormats( version ) ).toEqual( [] );
-
-	} );
-
-	it( 'accepts valid viewer locations from arrays or named objects', () => {
-
-		const valid = { name: 'Example', rdx: '1', rdy: 2, ox: 3, oy: 4, oz: 5 };
-		expect( getViewerLocations( { locations: [ valid, { rdx: 1 } ] } ) ).toEqual( [ valid ] );
-		expect( getViewerLocations( { locations: { example: valid } } ) ).toEqual( [ valid ] );
-		expect( getViewerLocations() ).toEqual( [] );
 
 	} );
 
@@ -170,24 +160,23 @@ describe( 'manifest configuration', () => {
 			lod22: 'https://example.test/cesium/tileset.json',
 		} );
 		expect( getLodOptions( version ) ).toEqual( {
-			lod22: { name: 'LoD 2.2', icon: 'home' },
+			lod22: { name: 'LoD 2.2', icon: 'lod22' },
 		} );
-		expect( getDefaultLod( version ) ).toBe( 'lod22' );
 
 	} );
 
-	it( 'falls back to legacy tilesets and selects the first available LoD', () => {
+	it( 'orders available legacy tilesets by LoD preference', () => {
 
 		const version = {
 			'3DTilesets': {
+				lod12: 'https://example.test/lod12/tileset.json',
 				lod13: 'https://example.test/lod13/tileset.json',
 				custom: 'https://example.test/custom/tileset.json',
 			},
 		};
 
 		expect( getTilesetSources( version ) ).toEqual( version[ '3DTilesets' ] );
-		expect( Object.keys( getLodOptions( version ) ) ).toEqual( [ 'lod13' ] );
-		expect( getDefaultLod( version ) ).toBe( 'lod13' );
+		expect( Object.keys( getLodOptions( version ) ) ).toEqual( [ 'lod13', 'lod12' ] );
 
 	} );
 
@@ -213,7 +202,6 @@ describe( 'manifest configuration', () => {
 
 		expect( getTilesetSources( {} ) ).toEqual( {} );
 		expect( getLodOptions( {} ) ).toEqual( {} );
-		expect( getDefaultLod( {} ) ).toBeNull();
 		expect( getTileFormats( {} ) ).toEqual( [] );
 		expect( getWebServiceRows( {} ) ).toEqual( [] );
 		expect( getAuxiliaryFiles( {} ) ).toEqual( [] );
@@ -354,6 +342,25 @@ describe( 'manifest configuration', () => {
 		expect( Object.keys( config.maps ) ).toEqual( [ 'first' ] );
 		expect( getActiveColormap( config, '__none__' ) ).toBe( config.maps.first );
 		expect( getActiveColormap( { ...config, toolbar: true }, '__none__' ) ).toBeNull();
+
+	} );
+
+	it( 'returns optional root boundary GeoJSON polygons and falls back cleanly', () => {
+
+		const ring = [[ 4.8, 52.3 ], [ 5.0, 52.3 ], [ 5.0, 52.4 ], [ 4.8, 52.4 ], [ 4.8, 52.3 ]];
+		const multi = { type: 'MultiPolygon', coordinates: [[ ring ]] };
+
+		expect( getBoundary() ).toBeNull();
+		expect( getBoundary( { boundary: { type: 'Point', coordinates: [ 5, 52 ] } } ) ).toBeNull();
+		expect( getBoundary( { boundary: { type: 'Polygon', coordinates: [ ring ] } } ) ).toEqual( {
+			type: 'Polygon',
+			coordinates: [ ring ],
+		} );
+		expect( getBoundary( { boundary: multi } ) ).toEqual( multi );
+
+		const bundled = getBoundary( defaultManifest );
+		expect( bundled?.type ).toBe( 'Polygon' );
+		expect( bundled.coordinates[ 0 ].length ).toBeGreaterThan( 50 );
 
 	} );
 } );

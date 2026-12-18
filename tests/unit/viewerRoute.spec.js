@@ -1,8 +1,8 @@
 import { getViewerSelection, getViewerQuery } from '@/utils/viewerRoute';
 
-const basemaps = { standaard: {}, grijs: {}, luchtfoto: {}, openfreemap: {} };
+const basemaps = { openfreemap: {}, luchtfoto: {} };
 const lods = { lod22: {}, lod13: {} };
-const resolve = query => getViewerSelection( query, basemaps, lods, 'openfreemap', 'lod22' );
+const resolve = query => getViewerSelection( query, basemaps, lods, 'openfreemap' );
 
 describe( 'viewer URL selections', () => {
 
@@ -30,30 +30,23 @@ describe( 'viewer URL selections', () => {
 
 	it( 'preserves camera and other parameters and writes explicit defaults', () => {
 
-		const query = { rdx: '123', rdy: '456', ox: '1', oy: '2', oz: '3', placeMarker: 'true' };
+		const query = {
+			rdx: '123', rdy: '456', ox: '1', oy: '2', oz: '3', placeMarker: 'true',
+			download: 'tiles', tid: '9-296-652'
+		};
 		const updated = getViewerQuery( query, resolve( query ) );
 		expect( updated ).toEqual( { ...query, basemap: 'openfreemap', lod: 'lod22' } );
 		expect( query.basemap ).toBeUndefined();
 		expect( getViewerQuery( updated, resolve( updated ) ) ).toEqual( updated );
-
-	} );
-
-	it( 'keeps the selected basemap and LoD when an address supplies a new camera position', () => {
-
 		const selection = resolve( { basemap: 'luchtfoto', lod: 'lod13' } );
-		const destination = { rdx: 155000, rdy: 463000, ox: 400, oy: 400, oz: 400, placeMarker: true };
-		expect( getViewerQuery( destination, selection ) ).toEqual( {
-			...destination,
-			basemap: 'luchtfoto',
-			lod: 'lod13'
-		} );
+		expect( getViewerQuery( query, selection ) ).toEqual( { ...query, basemap: 'luchtfoto', lod: 'lod13' } );
 
 	} );
 
 	it( 'omits LoD when the manifest has no supported tileset', () => {
 
-		const selection = getViewerSelection( { lod: 'lod13' }, basemaps, {}, 'standaard', null );
-		expect( getViewerQuery( { lod: 'lod13' }, selection ) ).toEqual( { basemap: 'standaard' } );
+		const selection = getViewerSelection( { lod: 'lod13' }, basemaps, {}, 'luchtfoto' );
+		expect( getViewerQuery( { lod: 'lod13' }, selection ) ).toEqual( { basemap: 'luchtfoto' } );
 
 	} );
 

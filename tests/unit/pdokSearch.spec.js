@@ -1,4 +1,10 @@
-import { groupSearchResults, normalizePandId, resolvePdokPlace, searchPdok } from '@/utils/pdokSearch';
+import {
+	fetchPandAddresses,
+	groupSearchResults,
+	normalizePandId,
+	resolvePdokPlace,
+	searchPdok
+} from '@/utils/pdokSearch';
 
 const place = ( id, type, weergavenaam ) => ( { id, type, weergavenaam } );
 const response = docs => ( { response: { docs, numFound: docs.length } } );
@@ -15,7 +21,7 @@ function reply( data ) {
 
 const originalFetch = global.fetch;
 
-beforeEach( () => global.fetch = jest.fn() );
+beforeEach( () => global.fetch = vi.fn() );
 afterEach( () => global.fetch = originalFetch );
 
 it( 'encodes input and groups suggestions by the first ranked result of each type', async () => {
@@ -198,5 +204,36 @@ it( 'extracts bounds from PDOK line geometry without creating an outline', async
 		rd_y: 486743.24,
 		bounds: [ 125468, 486719, 125610, 486836 ]
 	} );
+
+} );
+
+it( 'fetches the primary address and unit count for a BAG pand', async () => {
+
+	const vbo1 = '11111111-1111-1111-1111-111111111111';
+	const vbo2 = '22222222-2222-2222-2222-222222222222';
+	fetch
+		.mockResolvedValueOnce( reply( {
+			features: [ {
+				properties: {
+					identificatie: '0363100012168052',
+					'verblijfsobject.href': [
+						`https://api.pdok.nl/kadaster/bag/ogc/v2/collections/verblijfsobject/items/${ vbo1 }`,
+						`https://api.pdok.nl/kadaster/bag/ogc/v2/collections/verblijfsobject/items/${ vbo2 }`
+					]
+				}
+			} ]
+		} ) )
+		.mockResolvedValueOnce( reply( {
+			properties: {
+				openbare_ruimte_naam: 'Dam', huisnummer: 2, huisletter: 'A', toevoeging: '1',
+				postcode: '1012JS', woonplaats_naam: 'Amsterdam'
+			}
+		} ) );
+
+	await expect( fetchPandAddresses( 'NL.IMBAG.Pand.0363100012168052' ) ).resolves.toEqual( {
+		total: 2,
+		address: 'Dam 2A-1, 1012 JS Amsterdam'
+	} );
+	expect( fetch ).toHaveBeenCalledTimes( 2 );
 
 } );

@@ -1,12 +1,12 @@
 <template>
-  <section class="section content">
+  <section class="page-section">
     <div
       id="dashboard"
-      class="wrap-element"
+      class="dashboard-frame"
     >
       <iframe
-        class="wrapped-iframe"
-        width="100%"
+        class="dashboard-iframe"
+        title="3DBAG Dashboard"
         :src="dashboardUrl"
         allowfullscreen
       />
@@ -14,31 +14,33 @@
   </section>
 </template>
 
-<script>
+<script setup>
 import { appConfig } from '@/config';
 
-export default {
-	name: "DashboardView",
-	data() {
-
-		return { dashboardUrl: appConfig.dashboardUrl + '/dashboard' };
-
-	},
-};
+const dashboardUrl = appConfig.dashboardUrl + '/dashboard';
 </script>
 
-<style>
-      .wrap-element {
-        position: relative;
-        overflow: hidden;
-        padding-top: 56.25%;
-      }
-      .wrapped-iframe {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-      }
+<style scoped>
+.page-section {
+	max-width: 80rem;
+	margin: 0 auto;
+	padding: 1.5rem 1.25rem 3rem;
+}
+
+.dashboard-frame {
+	position: relative;
+	overflow: hidden;
+	padding-top: 56.25%;
+	border: 1px solid var(--ui-border);
+	background: var(--surface-subtle);
+}
+
+.dashboard-iframe {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
 </style>
