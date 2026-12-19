@@ -470,20 +470,21 @@ describe( 'AppMenu', () => {
 		await user.keyboard( '{ArrowDown}' );
 
 		const dashboard = await screen.findByRole( 'link', { name: 'Dashboard' } );
-		const about = screen.getByRole( 'button', { name: 'About 3DBAG' } );
+		const notes = screen.getByRole( 'link', { name: /Dataset v2025.09.03 Release notes/ } );
+		expect( notes.href ).toBe( appConfig.docsUrl + '/en/overview/release_notes/' );
 		await waitFor( () => expect( document.activeElement ).toBe( dashboard ) );
 
 		await user.keyboard( '{ArrowDown}' );
 		expect( document.activeElement ).toBe( screen.getByRole( 'link', { name: 'Documentation' } ) );
 
 		await user.keyboard( '{End}' );
-		expect( document.activeElement ).toBe( about );
+		expect( document.activeElement ).toBe( notes );
 
 		await user.keyboard( '{ArrowDown}' );
 		expect( document.activeElement ).toBe( dashboard );
 
 		await user.keyboard( '{ArrowUp}' );
-		expect( document.activeElement ).toBe( about );
+		expect( document.activeElement ).toBe( notes );
 
 		await user.keyboard( '{Home}' );
 		expect( document.activeElement ).toBe( dashboard );
@@ -491,7 +492,7 @@ describe( 'AppMenu', () => {
 		await user.keyboard( '{Escape}' );
 		await waitFor( () => expect( document.activeElement ).toBe( trigger ) );
 
-		await user.keyboard( '{ArrowDown}{End}{Enter}' );
+		await user.keyboard( '{ArrowDown}{End}{ArrowUp}{ArrowUp}{ArrowUp}{Enter}' );
 		const dialog = within( await screen.findByRole( 'dialog', { name: 'About 3DBAG' } ) );
 		expect( dialog.getByRole( 'link', { name: 'CC BY 4.0' } ).closest( 'p' ).previousElementSibling ).toBeNull();
 		const credits = dialog.getByRole( 'link', { name: 'tudelft3d' } ).closest( 'p' );

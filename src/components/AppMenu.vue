@@ -14,7 +14,7 @@
     </template>
 
     <nav :aria-label="t( 'nav.menu' )">
-      <ul class="toolbar-menu-list app-menu-links">
+      <ul class="toolbar-menu-list">
         <li v-if="currentRouteName !== 'Viewer'">
           <RouterLink
             :to="{ name: 'Viewer', params: { locale: currentLocale } }"
@@ -77,6 +77,19 @@
           </a>
         </li>
         <li>
+          <button
+            type="button"
+            class="toolbar-menu-item"
+            @click="open = false; aboutOpen = true"
+          >
+            <AppIcon
+              name="info"
+              :size="15"
+            />
+            <span>{{ t( 'nav.about' ) }}</span>
+          </button>
+        </li>
+        <li class="app-menu-initiatives">
           <a
             :href="appConfig.labsUrl"
             target="_blank"
@@ -114,40 +127,33 @@
             />
           </a>
         </li>
-        <li>
-          <button
-            type="button"
-            class="toolbar-menu-item"
-            @click="open = false; aboutOpen = true"
-          >
-            <AppIcon
-              name="info"
-              :size="15"
-            />
-            <span>{{ t( 'nav.about' ) }}</span>
-          </button>
-        </li>
       </ul>
     </nav>
 
-    <div class="app-menu-footer">
-      <span class="app-menu-footer-brand">3DBAG</span>
+    <a
+      class="app-menu-footer"
+      :class="{ 'toolbar-menu-item': menu.documentation }"
+      :href="menu.documentation ? appConfig.docsUrl + '/' + currentLocale + '/overview/release_notes/' : undefined"
+    >
       <span class="app-menu-release">
-        <a
-          v-if="menu.documentation"
-          class="app-menu-version"
-          :href="appConfig.docsUrl + '/' + currentLocale + '/overview/release_notes/'"
-        >{{ versionNumber }}</a>
-        <span
-          v-else
-          class="app-menu-version"
-        >{{ versionNumber }}</span>
+        {{ t( 'nav.dataset' ) }}
+        <span class="app-menu-version">{{ versionNumber }}</span>
         <span
           v-if="releaseType"
           class="app-menu-release-type"
         >{{ releaseType }}</span>
       </span>
-    </div>
+      <span
+        v-if="menu.documentation"
+        class="app-menu-notes"
+      >
+        {{ t( 'nav.releaseNotes' ) }}
+        <AppIcon
+          name="open-in-new"
+          :size="12"
+        />
+      </span>
+    </a>
   </ToolbarMenu>
 
   <Dialog
@@ -335,65 +341,59 @@ watch( () => route.name, () => {
 	max-width: calc(100vw - 1rem);
 }
 
-.app-menu-release {
-	display: inline-flex;
-	align-items: stretch;
-	gap: 0;
-	font-size: 0.75rem;
-}
-
-.app-menu-version {
-	display: inline-flex;
-	align-items: center;
-	padding: 0.1rem 0.45rem;
-	color: var(--ui-foreground);
-	background: var(--ui-muted);
-	border: 1px solid var(--ui-border);
-	font-family: var(--ui-font-mono);
-	font-size: 0.7rem;
-	text-decoration: none;
-}
-
-a.app-menu-version:hover {
-	border-color: var(--ui-foreground);
-}
-
-.app-menu-release-type {
-	display: inline-flex;
-	align-items: center;
-	padding: 0.1rem 0.45rem;
-	color: #ffffff;
-	font-size: 0.68rem;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	background: var(--ui-destructive);
-	border: 1px solid var(--ui-destructive);
-}
-
-.app-menu-links {
-	border-bottom: 1px solid var(--ui-border);
+.app-menu-initiatives {
+	margin-top: 0.3rem;
+	padding-top: 0.3rem;
+	border-top: 1px solid var(--ui-border);
 }
 
 .app-menu-link-external {
 	margin-left: auto;
 	color: var(--ui-muted-foreground);
+	opacity: 0.8;
 }
 
-.app-menu-footer {
+.app-menu-popup .app-menu-footer {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.35rem;
+	padding: 0.65rem 0.9rem;
+	border-top: 1px solid var(--ui-border);
+	background: var(--ui-muted);
+	color: var(--ui-muted-foreground);
+	font-size: 0.75rem;
+}
+
+.app-menu-footer[href]:is(:hover, :focus-visible) {
+	background: var(--ui-border);
+}
+
+.app-menu-release,
+.app-menu-notes {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
-	padding: 0.6rem 0.75rem;
-	font-size: 0.75rem;
-	white-space: nowrap;
+	gap: 0.4rem;
 }
 
-.app-menu-footer-brand {
-	color: var(--ui-foreground);
-	font-family: var(--font-display);
-	font-weight: 700;
-	letter-spacing: 0.04em;
+.app-menu-version {
+	font-family: var(--ui-font-mono);
+}
+
+.app-menu-release-type {
+	padding: 0.05rem 0.35rem;
+	color: #854d0e;
+	background: #fefce8;
+	border: 1px solid #eab308;
+	font-size: 0.68rem;
+	font-weight: 600;
+	text-transform: capitalize;
+}
+
+.app-menu-notes {
+	color: var(--accent);
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
 }
 
 .about-backdrop {
