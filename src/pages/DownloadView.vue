@@ -51,6 +51,11 @@
               </TabsTab>
               <TabsIndicator class="download-tabs-indicator" />
             </TabsList>
+            <div
+              v-if="isExpanded"
+              ref="languageTarget"
+              class="download-language"
+            />
             <DialogClose
               class="download-close"
               :aria-label="t( 'download.close' )"
@@ -525,7 +530,7 @@ export const DOWNLOAD_TABS = [
 </script>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, inject, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
@@ -654,6 +659,8 @@ onMounted( () => {
 } );
 
 const isExpanded = computed( () => activeTab.value !== 'tiles' );
+
+const languageTarget = inject( 'languageTarget' );
 
 const tileFiles = computed( () => {
 
@@ -810,7 +817,7 @@ function getCJLoupeUrl( file ) {
 }
 
 .download-dialog.is-expanded {
-	max-height: calc(100dvh - 3.5rem);
+	max-height: calc(100dvh - var(--service-notice-height, 0px) - 3.5rem);
 }
 
 .download-dialog:is([data-starting-style], [data-ending-style]) {
@@ -900,7 +907,14 @@ function getCJLoupeUrl( file ) {
 	transition: none;
 }
 
+.download-language {
+	align-self: center;
+	margin-inline: auto 0.6rem;
+	padding-inline-start: 0.5rem;
+}
+
 .download-close {
+	flex: none;
 	width: 2.5rem;
 	height: 2.5rem;
 	padding: 0;

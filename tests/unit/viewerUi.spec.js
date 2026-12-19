@@ -261,19 +261,8 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 		expect( screen.getByRole( 'link', { name: 'Open URL in new tab 3D Features API' } ).href ).toBe( 'https://api.3dbag.nl/' );
 		expect( screen.getByText( /for visualisation at different levels of detail/ ) ).toBeTruthy();
 
-		const closeDownloads = await agent.act( {
-			steps: [
-				{ ref: 'Download data', action: 'close' }
-			]
-		} );
-		expect( closeDownloads.ok, closeDownloads.error?.message ).toBe( true );
-
-		await waitFor( () => {
-
-			expect( screen.queryByRole( 'dialog', { name: 'Download data' } ) ).toBeNull();
-
-		} );
-
+		const downloads = within( screen.getByRole( 'dialog', { name: 'Download data' } ) );
+		expect( downloads.getByLabelText( 'NL (Nederlands)' ) ).toBeTruthy();
 		const switchLocale = await agent.act( {
 			steps: [
 				{ ref: 'Language', action: 'setValue', args: [ 'NL' ] }
@@ -285,7 +274,20 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 			expect( i18n.global.locale.value ).toBe( 'nl' );
 			expect( localStorage.getItem( '3dbag-locale' ) ).toBe( 'nl' );
-			expect( router.currentRoute.value.query ).toMatchObject( { basemap: 'luchtfoto', lod: 'lod13' } );
+			expect( router.currentRoute.value.query ).toMatchObject( { basemap: 'luchtfoto', lod: 'lod13', download: 'webservices' } );
+
+		} );
+
+		const closeDownloads = await agent.act( {
+			steps: [
+				{ ref: 'Gegevens downloaden', action: 'close' }
+			]
+		} );
+		expect( closeDownloads.ok, closeDownloads.error?.message ).toBe( true );
+
+		await waitFor( () => {
+
+			expect( screen.queryByRole( 'dialog', { name: 'Gegevens downloaden' } ) ).toBeNull();
 
 		} );
 

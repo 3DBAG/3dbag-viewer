@@ -37,51 +37,29 @@
     >
       <AppMenu />
     </div>
-    <SegmentedControl
-      class="language-switcher"
-      :aria-label="t( 'nav.language' )"
-      :value="selectedLocale"
-      @value-change="onLocaleChange"
+    <Teleport
+      :to="languageTarget || 'body'"
+      :disabled="!languageTarget"
     >
-      <SegmentedControlIndicator />
-      <SegmentedControlItem
-        value="nl"
-        lang="nl"
-        aria-label="NL (Nederlands)"
-      >
-        NL
-      </SegmentedControlItem>
-      <SegmentedControlItem
-        value="en"
-        lang="en"
-        aria-label="EN (English)"
-      >
-        EN
-      </SegmentedControlItem>
-    </SegmentedControl>
+      <LanguageSwitcher />
+    </Teleport>
     <router-view />
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
-import {
-	SegmentedControl,
-	SegmentedControlIndicator,
-	SegmentedControlItem
-} from '@ui-sdk/vue/segmented-control';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import AppMenu from '@/components/AppMenu.vue';
 import { useAppState } from '@/appState';
-import { saveStoredLocale } from '@/locale/i18n';
 import { resolveLocalizedText } from '@/utils/attributeStyles';
 
 const { serviceNotice } = useAppState();
 const route = useRoute();
-const router = useRouter();
 const { t } = useI18n();
 
 const serviceNoticeVisible = ref( Boolean( serviceNotice ) );
@@ -91,27 +69,8 @@ let serviceNoticeObserver = null;
 
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const currentRouteName = computed( () => route.name );
-const selectedLocale = ref( currentLocale.value );
-
-watch( currentLocale, value => {
-
-	selectedLocale.value = value;
-
-} );
-
-function onLocaleChange( nextLocale ) {
-
-	if ( ! nextLocale || nextLocale === selectedLocale.value ) return;
-	selectedLocale.value = nextLocale;
-	saveStoredLocale( nextLocale );
-	router.push( {
-		name: route.name,
-		params: { ...route.params, locale: nextLocale },
-		query: route.query,
-		hash: route.hash
-	} ).catch( () => {} );
-
-}
+const languageTarget = shallowRef( null );
+provide( 'languageTarget', languageTarget );
 
 const serviceNoticeTitle = computed( () => resolveLocalizedText(
 	serviceNotice?.title,
@@ -237,30 +196,11 @@ onBeforeUnmount( () => {
 	left: 0.5rem;
 }
 
-.language-switcher {
+#app-shell > .language-switcher {
 	position: fixed;
 	z-index: 30;
 	top: calc(var(--service-notice-height) + 0.5rem);
 	right: 0.5rem;
-	width: var(--language-switcher-width);
-	border-color: var(--ui-input);
-	background: var(--ui-background);
 	box-shadow: var(--ui-shadow);
-}
-
-.language-switcher [data-slot="segmented-control-item"] {
-	height: 1.625rem;
-	padding-inline: 0;
-	font-size: 0.75rem;
-	font-weight: 600;
-}
-
-.language-switcher [data-slot="segmented-control-item"][data-checked] {
-	color: var(--ui-primary-foreground);
-}
-
-.language-switcher [data-slot="segmented-control-indicator"] {
-	border-color: var(--ui-primary);
-	background: var(--ui-primary);
 }
 </style>
