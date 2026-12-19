@@ -226,6 +226,7 @@
                     <h3 id="webservices">
                       {{ t( 'download.webservices' ) }}
                     </h3>
+                    <code class="dataset-version">{{ versionNumber }}</code>
                   </div>
                   <p class="download-section-desc">
                     {{ webServiceGroups.length ? t( 'download.webservicespar' ) : t( 'download.webservicesUnavailable' ) }}
@@ -239,24 +240,27 @@
                   <li
                     v-for="group in webServiceGroups"
                     :key="group.key"
-                    class="service-item"
+                    class="download-card"
                   >
-                    <div class="service-item-head">
-                      <span class="service-item-label">{{ group.label }}</span>
-                      <a
-                        v-if="menu.documentation"
-                        class="doc-icon-link"
-                        :href="appConfig.docsUrl + '/' + currentLocale + group.docsPath"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :title="t( 'download.documentation' ) + ' ' + group.label"
-                        :aria-label="t( 'download.documentation' ) + ' ' + group.label"
-                      >
-                        <AppIcon
-                          name="book-open-variant"
-                          :size="14"
-                        />
-                      </a>
+                    <div class="download-card-head">
+                      <div class="service-item-head">
+                        <h3>{{ group.label }}</h3>
+                        <span
+                          v-if="group.key === 'OGCAPI'"
+                          class="service-status"
+                        >{{ t( 'download.experimental' ) }}</span>
+                      </div>
+                      <p class="download-section-desc">
+                        {{ t( 'download.services.' + group.key ) }}
+                        <a
+                          v-if="menu.documentation"
+                          class="download-docs"
+                          :href="appConfig.docsUrl + '/' + currentLocale + group.docsPath"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          :aria-label="t( 'download.viewDocs' ) + ' ' + group.label"
+                        >{{ t( 'download.viewDocs' ) }} <span aria-hidden="true">↗</span></a>
+                      </p>
                     </div>
                     <div class="service-urls">
                       <div
@@ -309,6 +313,7 @@
                       :size="16"
                     />
                     <h3>{{ t( 'download.other' ) }}</h3>
+                    <code class="dataset-version">{{ versionNumber }}</code>
                   </div>
                   <p class="download-section-desc">
                     {{ t( 'download.otherpar' ) }}
@@ -320,101 +325,38 @@
                   class="download-card"
                 >
                   <div class="download-card-head">
-                    <div class="download-card-title-row">
-                      <h3 :id="card.id">
-                        {{ card.title }}
-                      </h3>
-                      <span
-                        v-for="pill in card.pills"
-                        :key="pill"
-                        class="meta-pill"
-                      >{{ pill }}</span>
-                      <span class="meta-pill meta-pill-mono">{{ versionNumber }}</span>
-                    </div>
+                    <h3 :id="card.id">
+                      {{ card.title }}
+                    </h3>
                     <p class="download-section-desc">
                       {{ card.description }}
+                      <a
+                        v-if="menu.documentation && card.docsPath"
+                        class="download-docs"
+                        :href="appConfig.docsUrl + '/' + currentLocale + card.docsPath"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        :aria-label="t( 'download.viewDocs' ) + ' ' + card.title"
+                      >{{ t( 'download.viewDocs' ) }} <span aria-hidden="true">↗</span></a>
                     </p>
                   </div>
                   <div class="download-card-actions">
                     <DownloadButton
                       :url="card.url"
                       :file-name="getUrlFileName( card.url )"
-                      :label="t( 'download.downloadFile' )"
+                      :label="card.filesize ? t( 'download.downloadWithSize', { size: card.filesize } ) : t( 'download.downloadFile' )"
                       :detail="getUrlFileName( card.url )"
                       :copy-label="t( 'download.copyUrl' ) + ' ' + card.title"
-                    >
-                      <template
-                        v-if="menu.documentation"
-                        #actions
-                      >
-                        <a
-                          :href="appConfig.docsUrl + '/' + currentLocale + card.docsPath"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          :title="t( 'download.documentation' ) + ' ' + card.format"
-                          :aria-label="t( 'download.documentation' ) + ' ' + card.format"
-                        >
-                          <AppIcon
-                            name="book-open-variant"
-                            :size="14"
-                          />
-                        </a>
-                      </template>
-                    </DownloadButton>
+                    />
                     <CopyButton
                       v-if="card.sha256"
-                      class="copy-pill"
+                      class="copy-pill copy-pill-sm"
                       :value="card.sha256"
                       :title="card.sha256"
                       :aria-label="t( 'download.copySha' ) + ' ' + card.format"
-                    >
-                      <template #default="{ copied }">
-                        <span class="dl-hash-label">SHA-256</span>
-                        <code>{{ copied ? t( 'download.copied' ) : shortHash( card.sha256 ) }}</code>
-                      </template>
-                    </CopyButton>
+                      label="SHA-256"
+                    />
                   </div>
-                </section>
-
-                <section
-                  v-if="auxiliaryFiles.length"
-                  class="download-card"
-                >
-                  <div class="download-card-head">
-                    <div class="download-card-title-row">
-                      <h3 id="metadata">
-                        Metadata
-                      </h3>
-                      <span class="meta-pill meta-pill-mono">{{ versionNumber }}</span>
-                    </div>
-                    <p class="download-section-desc">
-                      {{ t( 'download.metadatapar' ) }}
-                    </p>
-                  </div>
-                  <ul class="aux-file-list">
-                    <li
-                      v-for="file in auxiliaryFiles"
-                      :key="file.key"
-                      class="aux-file-item"
-                    >
-                      <div class="download-card-head">
-                        <div class="aux-file-head">
-                          <strong class="aux-file-name">{{ getUrlFileName( file.url ) }}</strong>
-                          <span class="meta-pill">{{ file.format }}</span>
-                        </div>
-                        <p class="download-section-desc">
-                          {{ t( file.descriptionKey ) }}
-                        </p>
-                      </div>
-                      <DownloadButton
-                        :url="file.url"
-                        :file-name="getUrlFileName( file.url )"
-                        :label="t( 'download.downloadFile' )"
-                        :detail="getUrlFileName( file.url )"
-                        :copy-label="t( 'download.copyUrl' ) + ' ' + getUrlFileName( file.url )"
-                      />
-                    </li>
-                  </ul>
                 </section>
               </div>
 
@@ -747,7 +689,7 @@ const datasetCards = computed( () => [
 		title: t( 'download.gpkg_dump_title' ),
 		description: t( 'download.gpgkdumppar' ),
 		format: 'GPKG',
-		pills: [ 'GPKG', ...( gpkgDump.filesize ? [ gpkgDump.filesize ] : [] ) ],
+		filesize: gpkgDump.filesize?.match( /^[\d.,]+\s*[KMGT]?B/i )?.[ 0 ].replace( /\s/g, '' ),
 		url: gpkgDump.url,
 		sha256: gpkgDump.sha256,
 		docsPath: '/delivery/gpkg'
@@ -756,17 +698,22 @@ const datasetCards = computed( () => [
 		key: 'tile-index',
 		title: t( 'download.tile_index' ),
 		description: t( 'download.tile_index_par' ),
-		format: 'FlatGeoBuf',
-		pills: [ 'FlatGeoBuf' ],
 		url: props.tileIndexUrl,
 		docsPath: '/delivery/fgb'
-	}
+	},
+	...auxiliaryFiles.map( file => ( {
+		key: file.key,
+		id: file.key,
+		title: file.key === 'metadata' ? 'Metadata' : t( 'download.missingBuildings' ),
+		description: t( file.descriptionKey ),
+		url: file.url
+	} ) )
 ].filter( Boolean ) );
 
 const archivedColumns = computed( () => [
 	{ key: 'metadata', heading: 'Metadata', buttonLabel: 'JSON', url: entry => entry.metadata },
-	{ key: 'gpkg', heading: t( 'download.gpkg_dump' ), buttonLabel: 'GPKG', url: entry => entry.gpkgDump?.url },
-	{ key: 'tileIndex', heading: t( 'download.tile_index' ), buttonLabel: 'FlatGeoBuf', url: entry => entry.tileIndex }
+	{ key: 'gpkg', heading: t( 'download.gpkg_dump_title' ), buttonLabel: 'GPKG', url: entry => entry.gpkgDump?.url },
+	{ key: 'tileIndex', heading: t( 'download.tile_index' ), buttonLabel: 'FlatGeobuf', url: entry => entry.tileIndex }
 ].filter( col => archivedVersions.some( entry => col.url( entry ) ) ) );
 
 function onOpenChange( nextOpen ) {
@@ -1177,6 +1124,7 @@ function getCJLoupeUrl( file ) {
 
 .download-section-title {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
 	color: var(--ui-foreground);
@@ -1205,8 +1153,7 @@ function getCJLoupeUrl( file ) {
 	line-height: 1.55;
 }
 
-.service-list,
-.aux-file-list {
+.service-list {
 	display: flex;
 	flex-direction: column;
 	margin: 0;
@@ -1214,11 +1161,6 @@ function getCJLoupeUrl( file ) {
 	list-style: none;
 }
 
-.aux-file-list {
-	gap: 0.9rem;
-}
-
-.service-item,
 .download-card {
 	display: flex;
 	flex-direction: column;
@@ -1228,40 +1170,23 @@ function getCJLoupeUrl( file ) {
 	background: var(--ui-background);
 }
 
-.service-item:last-child,
 .download-card:last-child {
 	border-bottom: 0;
 }
 
-.service-item {
-	gap: 0.55rem;
-	padding: 1.05rem 1.5rem;
-}
-
-.service-item-head,
-.download-card-title-row,
-.aux-file-head {
+.service-item-head {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.4rem;
 }
 
-.service-item-label {
-	font-size: 0.8125rem;
-	font-weight: 600;
-	color: var(--ui-foreground);
-}
-
-.doc-icon-link {
-	display: inline-flex;
-	align-items: center;
+.service-status {
+	padding: 0.1rem 0.4rem;
+	border: 1px solid var(--ui-border);
 	color: var(--ui-muted-foreground);
-	text-decoration: none;
-}
-
-.doc-icon-link:hover {
-	color: var(--ui-foreground);
+	font-size: 0.7rem;
+	font-weight: 500;
 }
 
 .service-urls {
@@ -1303,6 +1228,7 @@ function getCJLoupeUrl( file ) {
 	font-family: var(--ui-font-mono);
 	font-size: 0.76rem;
 	line-height: 1.5;
+	-webkit-user-select: all;
 	user-select: all;
 }
 
@@ -1341,21 +1267,18 @@ function getCJLoupeUrl( file ) {
 	color: var(--ui-foreground);
 }
 
-.meta-pill {
-	display: inline-flex;
-	align-items: center;
-	padding: 0.08rem 0.4rem;
-	border: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
+.dataset-version {
+	margin-inline-start: auto;
+	font-family: var(--ui-font-mono);
 	color: var(--ui-muted-foreground);
-	font-size: 0.7rem;
-	font-weight: 600;
-	letter-spacing: 0.02em;
+	font-size: 0.75rem;
 }
 
-.meta-pill-mono {
-	font-family: var(--ui-font-mono);
-	font-weight: 500;
+.download-docs {
+	white-space: nowrap;
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
 }
 
 .download-card-actions,
@@ -1393,28 +1316,14 @@ function getCJLoupeUrl( file ) {
 	border-color: var(--ui-input);
 }
 
-.copy-pill code {
-	padding: 0;
-	border: 0;
-	background: transparent;
-	color: inherit;
-	font-family: var(--ui-font-mono);
-	font-size: 0.72rem;
+.archived-table td {
+	vertical-align: middle;
 }
 
-.aux-file-item {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 0.9rem;
-	padding-top: 0.9rem;
-	border-top: 1px solid var(--ui-border);
-}
-
-.aux-file-name {
-	font-family: var(--ui-font-mono);
-	font-size: 0.8rem;
-	color: var(--ui-foreground);
+.archived-table .download-button {
+	--highlight: var(--surface-subtle);
+	--highlight-hover: var(--ui-muted);
+	border-color: var(--ui-input);
 }
 
 .archived-table {

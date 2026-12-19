@@ -309,7 +309,7 @@ export function getWebServiceRows( versionData = {} ) {
 
 		rows.push( {
 			key: 'OGCAPI',
-			label: '3D API (experimental)',
+			label: '3D Features API',
 			href: data.OGCAPI,
 			docsPath: '/delivery/webservices#3dbag-api-3d',
 		} );

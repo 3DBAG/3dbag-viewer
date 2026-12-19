@@ -18,5 +18,8 @@ export default defineConfig( {
 	},
 	build: {
 		sourcemap: true
+	},
+	preview: {
+		allowedHosts: ['gilfoyle.tail9ee977.ts.net']
 	}
 } );
