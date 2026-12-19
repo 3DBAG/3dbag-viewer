@@ -36,6 +36,7 @@
                 :key="item.value"
                 :value="item.value"
                 class="download-tab"
+                @click="highlightSection( item.value )"
               >
                 <TabsTabIcon>
                   <AppIcon
@@ -210,6 +211,7 @@
             :value="activeTab"
             class="download-panel download-panel-flush"
             @scroll.passive="onPanelScroll"
+            @scrollend="scrollingToSection = false"
           >
             <div ref="allContentRef">
               <div
@@ -522,7 +524,7 @@ export const DOWNLOAD_TABS = [
 </script>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
@@ -579,20 +581,23 @@ const activeTab = ref( props.tab );
 const tabsBar = ref( null );
 const allContentRef = ref( null );
 const tileSummary = ref( null );
-let scrollSpyLock = null;
+const scrollingToSection = ref( false );
 
 function scrollToSection( tab, smooth = false ) {
 
+	scrollingToSection.value = false;
 	if ( tab === 'tiles' ) return;
-	clearTimeout( scrollSpyLock );
-	scrollSpyLock = setTimeout( () => scrollSpyLock = null, smooth ? 500 : 100 );
 	nextTick( () => {
 
+		if ( activeTab.value !== tab ) return;
 		const container = allContentRef.value?.parentElement;
 		const target = allContentRef.value?.querySelector( `#download-section-${ tab }` );
-		if ( ! container || ! target ) return;
+		if ( ! container || ! target || ! container.scrollTo ) return;
 		const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
-		container.scrollTo?.( { top, behavior: smooth ? 'smooth' : 'auto' } );
+		const destination = Math.max( 0, Math.min( top, container.scrollHeight - container.clientHeight ) );
+		scrollingToSection.value = Math.abs( destination - container.scrollTop ) >= 1;
+		const behavior = smooth && 'onscrollend' in container ? 'smooth' : 'instant';
+		container.scrollTo( { top: destination, behavior } );
 
 	} );
 
@@ -600,31 +605,36 @@ function scrollToSection( tab, smooth = false ) {
 
 function onPanelScroll( event ) {
 
-	if ( scrollSpyLock ) return;
 	const container = event.currentTarget;
-	const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 16;
-	let current = scrollSections.value[ 0 ];
-	if ( atBottom ) {
+	if ( scrollingToSection.value ) {
 
-		current = scrollSections.value[ scrollSections.value.length - 1 ];
-
-	} else {
-
-		const containerTop = container.getBoundingClientRect().top;
-		for ( const section of scrollSections.value ) {
-
-			const el = allContentRef.value.querySelector( `#download-section-${ section }` );
-			if ( el && el.getBoundingClientRect().top - containerTop <= 80 ) current = section;
-
-		}
+		if ( ! ( 'onscrollend' in container ) ) scrollingToSection.value = false;
+		return;
 
 	}
-	if ( current !== activeTab.value ) activeTab.value = current;
+
+	const { scrollTop, clientHeight, scrollHeight } = container;
+	const range = scrollHeight - clientHeight;
+	if ( range <= 0 ) return;
+
+	// Move the reading line towards each edge so short sections remain reachable.
+	const progress = Math.max( 0, Math.min( 1, scrollTop / range ) );
+	const fraction = Math.max( 2 * progress - 1, Math.min( 0.4, 2 * progress ) );
+	const line = container.getBoundingClientRect().top + clientHeight * fraction;
+	let current = scrollSections.value[ 0 ];
+	for ( const section of scrollSections.value ) {
+
+		const el = allContentRef.value.querySelector( `#download-section-${ section }` );
+		if ( el && el.getBoundingClientRect().top <= line ) current = section;
+
+	}
+	activeTab.value = current;
 
 }
 
 watch( () => props.tab, ( value, prev ) => {
 
+	if ( value === activeTab.value ) return;
 	activeTab.value = value;
 	scrollToSection( value, prev !== 'tiles' );
 
@@ -642,8 +652,6 @@ onMounted( () => {
 	scrollToSection( activeTab.value );
 
 } );
-
-onBeforeUnmount( () => clearTimeout( scrollSpyLock ) );
 
 const isExpanded = computed( () => activeTab.value !== 'tiles' );
 
@@ -719,6 +727,19 @@ const archivedColumns = computed( () => [
 function onOpenChange( nextOpen ) {
 
 	if ( ! nextOpen ) emit( 'close' );
+
+}
+
+async function highlightSection( tab ) {
+
+	if ( tab === 'tiles' ) return;
+	await nextTick();
+	const heading = allContentRef.value?.querySelector( `#download-section-${ tab } .download-section-head` );
+	if ( ! heading || window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches ) return;
+	heading.animate?.( [
+		{ backgroundColor: '#bfdbfe' },
+		{ backgroundColor: '#bfdbfe', offset: 0.35 }
+	], { duration: 1000, easing: 'ease-in-out' } );
 
 }
 

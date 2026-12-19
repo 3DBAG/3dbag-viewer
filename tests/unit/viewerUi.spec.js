@@ -343,6 +343,41 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 	} );
 
+	it( 'tracks short download sections in both directions on tall screens', async () => {
+
+		await mountViewer( '/en/viewer?download=webservices', {
+			...testManifest,
+			versions: {
+				...testManifest.versions,
+				'v2024.12.16': { archive_public: true, metadata: 'https://archive.3dbag.nl/metadata.json' }
+			}
+		} );
+		const panel = screen.getByRole( 'tabpanel' );
+		Object.defineProperties( panel, {
+			clientHeight: { value: 1000 },
+			scrollHeight: { value: 1400 }
+		} );
+		for ( const [ id, offset ] of Object.entries( { webservices: 0, other: 550, archive: 910, terms: 1200 } ) ) {
+
+			const section = panel.querySelector( '#download-section-' + id );
+			section.getBoundingClientRect = () => ( { top: offset - panel.scrollTop } );
+
+		}
+
+		for ( const [ top, name ] of [
+			[ 0, 'Webservices' ], [ 200, 'Full dataset' ], [ 330, 'Previous releases' ],
+			[ 400, 'Terms of use' ], [ 330, 'Previous releases' ], [ 200, 'Full dataset' ], [ 0, 'Webservices' ]
+		] ) {
+
+			panel.scrollTop = top;
+			panel.dispatchEvent( new Event( 'scroll' ) );
+			await nextTick();
+			expect( screen.getByRole( 'tab', { name, selected: true } ) ).toBeTruthy();
+
+		}
+
+	} );
+
 	it( 'opens the archive from Get data and from the legacy previous releases link', async () => {
 
 		const url = 'https://archive.3dbag.nl/v20250903/3dbag_nl.gpkg.zip';
