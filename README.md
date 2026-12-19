@@ -44,6 +44,15 @@ Production URLs are the defaults. To build against a local services stack, copy
 The main service variables are `VUE_APP_WEB_URL`, `VUE_APP_DOCS_URL`,
 `VUE_APP_API_URL`, `VUE_APP_DATA_URL`, and `VUE_APP_DASHBOARD_URL`.
 
+To use the local dashboard with `npm run serve`, start `just run` in the
+`3dbag-dashboard` checkout and add the following to `.env.development.local`
+in the viewer before starting Vite. The viewer appends `/dashboard/` to this
+origin. Production builds ignore this development override.
+
+```dotenv
+VUE_APP_DASHBOARD_URL=http://127.0.0.1:8050
+```
+
 ### Custom data manifest
 
 `src/assets/manifest.json` defines the active data version, the sources shown on

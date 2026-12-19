@@ -1,7 +1,7 @@
 {
   "menu": {
     "documentation": true,
-    "dashboard": false,
+    "dashboard": true,
     "feedback": true
   },
   "latest": "v2026.12.15",

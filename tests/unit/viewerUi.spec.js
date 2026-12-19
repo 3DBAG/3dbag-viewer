@@ -450,6 +450,20 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 describe( 'AppMenu', () => {
 
+	it( 'opens the dashboard in the current locale using the configured Dash endpoint', async () => {
+
+		const user = userEvent.setup();
+		const { router } = await mountViewer( '/nl/viewer' );
+
+		await user.click( screen.getByRole( 'button', { name: '3DBAG' } ) );
+		await user.click( await screen.findByRole( 'link', { name: 'Dashboard' } ) );
+
+		const frame = await screen.findByTitle( '3DBAG Dashboard' );
+		expect( router.currentRoute.value.path ).toBe( '/nl/dashboard' );
+		expect( frame.src ).toBe( appConfig.dashboardUrl + '/dashboard/' );
+
+	} );
+
 	it( 'navigates the menu by keyboard and opens the localized About dialog', async () => {
 
 		const user = userEvent.setup();
