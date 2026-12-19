@@ -1,21 +1,17 @@
 <template>
   <iframe
-    id="dashboard"
-    class="dashboard-iframe"
     title="3DBAG Dashboard"
-    :src="dashboardUrl"
+    :src="appConfig.dashboardUrl + '/dashboard/'"
     allowfullscreen
   />
 </template>
 
 <script setup>
 import { appConfig } from '@/config';
-
-const dashboardUrl = appConfig.dashboardUrl + '/dashboard/';
 </script>
 
 <style scoped>
-.dashboard-iframe {
+iframe {
 	display: block;
 	width: 100%;
 	max-width: 80rem;

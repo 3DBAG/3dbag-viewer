@@ -24,7 +24,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
@@ -37,11 +37,9 @@ import { saveStoredLocale } from '@/locale/i18n';
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
+const selectedLocale = ref( route.params.locale || 'en' );
 
-const currentLocale = computed( () => String( route.params.locale || 'en' ) );
-const selectedLocale = ref( currentLocale.value );
-
-watch( currentLocale, value => {
+watch( () => route.params.locale, value => {
 
 	selectedLocale.value = value;
 
@@ -64,7 +62,8 @@ function onLocaleChange( nextLocale ) {
 
 <style>
 .language-switcher {
-	width: var(--language-switcher-width, 4.5rem);
+	position: relative;
+	width: var(--language-switcher-width);
 	border-color: var(--ui-input);
 	background: var(--ui-background);
 }
