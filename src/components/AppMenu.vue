@@ -133,7 +133,7 @@
     <a
       class="app-menu-footer"
       :class="{ 'toolbar-menu-item': menu.documentation }"
-      :href="menu.documentation ? appConfig.docsUrl + '/' + currentLocale + '/overview/release_notes/' : undefined"
+      :href="menu.documentation ? appConfig.docsUrl + '/' + currentLocale + '/overview/release_notes/#' + releaseAnchor : undefined"
     >
       <span class="app-menu-release">
         {{ t( 'nav.dataset' ) }}
@@ -305,6 +305,7 @@ const funderUrls = {
 };
 
 const { menu, versionData, versionNumber } = useAppState();
+const releaseAnchor = versionNumber.replace( /\D/g, '' );
 const route = useRoute();
 const { t } = useI18n();
 

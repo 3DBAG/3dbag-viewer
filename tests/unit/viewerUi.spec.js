@@ -472,8 +472,8 @@ describe( 'AppMenu', () => {
 		await user.keyboard( '{ArrowDown}' );
 
 		const dashboard = await screen.findByRole( 'link', { name: 'Dashboard' } );
-		const notes = screen.getByRole( 'link', { name: /Dataset v2025.09.03 Release notes/ } );
-		expect( notes.href ).toBe( appConfig.docsUrl + '/en/overview/release_notes/' );
+		const notes = screen.getByRole( 'link', { name: 'Dataset v2025.09.03 What’s new?' } );
+		expect( notes.href ).toBe( appConfig.docsUrl + '/en/overview/release_notes/#20250903' );
 		await waitFor( () => expect( document.activeElement ).toBe( dashboard ) );
 
 		await user.keyboard( '{ArrowDown}' );
