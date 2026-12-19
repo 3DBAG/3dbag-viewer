@@ -337,6 +337,40 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 	} );
 
+	it( 'opens the archive from Get data and from the legacy previous releases link', async () => {
+
+		const url = 'https://archive.3dbag.nl/v20250903/3dbag_nl.gpkg.zip';
+		const { router } = await mountViewer( '/en/viewer', {
+			latest: 'current',
+			versions: {
+				current: {},
+				empty: { archive_public: true },
+				'v2025.09.03': { archive_public: true, GPKG_DUMP: { url } }
+			}
+		} );
+
+		const result = await agent.act( {
+			steps: [
+				{ ref: 'Get data', action: 'open' },
+				{ ref: 'Previous releases', action: 'press' }
+			]
+		} );
+		expect( result.ok, result.error?.message ).toBe( true );
+		expect( router.currentRoute.value.query.download ).toBe( 'archive' );
+		expect( screen.getByRole( 'tab', { name: 'Previous releases', selected: true } ) ).toBeTruthy();
+		expect( screen.queryByRole( 'tab', { name: 'Full dataset' } ) ).toBeNull();
+		expect( screen.getByRole( 'link', { name: 'GPKG' } ).getAttribute( 'href' ) ).toBe( url );
+		expect( screen.getAllByRole( 'columnheader' ).map( cell => cell.textContent.trim() ) ).toEqual( [ 'Version', 'GPKG dump' ] );
+		expect( screen.getAllByRole( 'row' ) ).toHaveLength( 2 );
+
+		const scrollTo = vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
+		await router.push( '/en/download#downloads-versions-dump' );
+		await settle();
+		scrollTo.mockRestore();
+		expect( router.currentRoute.value.query.download ).toBe( 'archive' );
+
+	} );
+
 	it( 'hides unavailable download tabs and tile picking when the manifest has no tile index', async () => {
 
 		const user = userEvent.setup();
@@ -362,7 +396,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 		expect( await screen.findByRole( 'button', { name: 'Webservices' } ) ).toBeTruthy();
 		expect( screen.getByRole( 'button', { name: 'Terms of use' } ) ).toBeTruthy();
 		expect( screen.queryByRole( 'button', { name: 'Tiles' } ) ).toBeNull();
-		expect( screen.queryByRole( 'button', { name: 'Whole dataset' } ) ).toBeNull();
+		expect( screen.queryByRole( 'button', { name: 'Full dataset' } ) ).toBeNull();
 
 		view.unmount();
 
@@ -371,7 +405,7 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 		expect( screen.getByTestId( 'three-viewer-stub' ).dataset.tileIndexEnabled ).toBe( 'false' );
 		expect( screen.getByRole( 'heading', { name: 'Webservices' } ) ).toBeTruthy();
 		expect( screen.queryByRole( 'tab', { name: 'Tiles' } ) ).toBeNull();
-		expect( screen.queryByRole( 'tab', { name: 'Whole dataset' } ) ).toBeNull();
+		expect( screen.queryByRole( 'tab', { name: 'Full dataset' } ) ).toBeNull();
 
 	} );
 

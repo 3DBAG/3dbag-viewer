@@ -33,7 +33,8 @@ export function createAppRouter( { history = createWebHistory(), i18n = defaultI
 						query: {
 							...query,
 							download: hash === '#webservices' ? 'webservices' :
-								[ '#downloads-gpkg-dump', '#metadata', '#downloads-versions-dump' ].includes( hash ) ? 'other' : 'tiles'
+								hash === '#downloads-versions-dump' ? 'archive' :
+									[ '#downloads-gpkg-dump', '#metadata' ].includes( hash ) ? 'other' : 'tiles'
 						},
 						hash
 					} )

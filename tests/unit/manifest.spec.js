@@ -1,6 +1,5 @@
 import defaultManifest from '@manifest';
 import {
-	getArchivedVersions,
 	getActiveColormap,
 	getAuxiliaryFiles,
 	getBoundary,
@@ -228,34 +227,6 @@ describe( 'manifest configuration', () => {
 		expect( getWebServiceRows( version )[ 0 ].href ).toBe( 'https://example.test/wms?service=WMS&request=getcapabilities' );
 		expect( getAuxiliaryFiles( version ).map( file => file.key ) ).toEqual( [ 'metadata', 'missing_buildings' ] );
 		expect( getGpkgDump( version ) ).toEqual( version.GPKG_DUMP );
-
-	} );
-
-	it( 'normalizes partial archived records without dereferencing missing fields', () => {
-
-		expect( getArchivedVersions( {
-			withMetadata: {
-				metadata: 'https://example.test/metadata.json',
-			},
-			withTileIndex: {
-				TILE_INDEX: 'https://example.test/index.fgb',
-			},
-			empty: {},
-			invalid: null,
-		} ) ).toEqual( [
-			{
-				version: 'withMetadata',
-				metadata: 'https://example.test/metadata.json',
-				gpkgDump: null,
-				tileIndex: null,
-			},
-			{
-				version: 'withTileIndex',
-				metadata: null,
-				gpkgDump: null,
-				tileIndex: 'https://example.test/index.fgb',
-			},
-		] );
 
 	} );
 

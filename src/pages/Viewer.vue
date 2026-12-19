@@ -175,7 +175,6 @@ import {
 } from '@/utils/attributeStyles';
 import {
 	getActiveColormap,
-	getArchivedVersions,
 	getAuxiliaryFiles,
 	getColormapConfig,
 	getGpkgDump,
@@ -294,9 +293,7 @@ const tileset = computed( {
 } );
 
 const hasWebservices = getWebServiceRows( versionData ).length > 0;
-const hasWholeDatasetFiles = Boolean(
-	getGpkgDump( versionData ) || getAuxiliaryFiles( versionData ).length || getArchivedVersions( appState.versionsDataArchived ).length
-);
+const hasWholeDatasetFiles = Boolean( getGpkgDump( versionData ) || getAuxiliaryFiles( versionData ).length );
 
 const availableDownloadTabs = computed( () => {
 
@@ -304,9 +301,10 @@ const availableDownloadTabs = computed( () => {
 		tiles: Boolean( tilesUrl.value && tileIndexUrl.value && tileFormats.length ),
 		webservices: hasWebservices,
 		other: hasWholeDatasetFiles || Boolean( tileIndexUrl.value ),
+		archive: appState.archivedVersions.length > 0,
 		terms: true
 	};
-	return enabled.tiles || enabled.webservices || enabled.other ?
+	return enabled.tiles || enabled.webservices || enabled.other || enabled.archive ?
 		DOWNLOAD_TABS.filter( tab => enabled[ tab.value ] ) : [];
 
 } );

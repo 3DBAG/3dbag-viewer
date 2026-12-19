@@ -12,6 +12,7 @@ import { computed } from 'vue';
 import {
 	AlertCircle,
 	AlertTriangle,
+	Archive,
 	BookOpen,
 	createLucideIcon,
 	Building2,
@@ -81,6 +82,7 @@ const SlopeIcon = createLucideIcon( 'slope', [
 const ICONS = {
 	'alert': AlertTriangle,
 	'alert-circle-outline': AlertCircle,
+	'archive': Archive,
 	'book-open-variant': BookOpen,
 	'camera': Camera,
 	'check': Check,

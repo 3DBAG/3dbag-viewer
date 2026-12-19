@@ -335,20 +335,3 @@ export function getWebServiceRows( versionData = {} ) {
 	return rows;
 
 }
-
-export function getArchivedVersions( versions = {} ) {
-
-	if ( ! versions || typeof versions !== 'object' || Array.isArray( versions ) ) return [];
-	return Object.entries( versions ).map( ( [ version, data ] ) => {
-
-		const versionData = asRecord( data );
-		return {
-			version,
-			metadata: isDefinedUrl( versionData.metadata ) ? versionData.metadata : null,
-			gpkgDump: getGpkgDump( versionData ),
-			tileIndex: isDefinedUrl( versionData.TILE_INDEX ) ? versionData.TILE_INDEX : null,
-		};
-
-	} ).filter( entry => entry.metadata || entry.gpkgDump || entry.tileIndex );
-
-}

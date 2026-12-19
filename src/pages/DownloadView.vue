@@ -23,7 +23,10 @@
           :value="activeTab"
           @value-change="onTabChange"
         >
-          <div class="download-tabs-bar">
+          <div
+            ref="tabsBar"
+            class="download-tabs-bar"
+          >
             <TabsList
               class="download-tabs-list"
               :aria-label="t( 'download.sections' )"
@@ -129,31 +132,20 @@
                       :key="file.format"
                       class="tile-download-item"
                     >
-                      <div class="dl-group">
-                        <a
-                          :href="file.url"
-                          class="dl-button"
-                          :title="getUrlFileName( file.url )"
-                          download
-                        >
-                          <AppIcon
-                            class="dl-button-icon"
-                            name="download"
-                            :size="15"
-                          />
-                          <span class="dl-button-text">
-                            <span class="dl-button-format">{{ file.format }}</span>
-                            <span class="dl-button-ext">{{ getFileExtension( file.url ) }}</span>
-                          </span>
-                        </a>
-                        <div
+                      <DownloadButton
+                        :url="file.url"
+                        :file-name="getUrlFileName( file.url )"
+                        :label="file.format"
+                        :detail="getFileExtension( file.url )"
+                        stack-actions
+                      >
+                        <template
                           v-if="getCJLoupeUrl( file ) || menu.documentation"
-                          class="dl-addons"
+                          #actions
                         >
                           <a
                             v-if="getCJLoupeUrl( file )"
                             :href="getCJLoupeUrl( file )"
-                            class="dl-addon"
                             target="_blank"
                             rel="noopener noreferrer"
                             :title="t( 'download.openCJLoupe' )"
@@ -167,7 +159,6 @@
                           <a
                             v-if="menu.documentation"
                             :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
-                            class="dl-addon"
                             target="_blank"
                             rel="noopener noreferrer"
                             :title="t( 'download.documentation' ) + ' ' + file.format"
@@ -178,8 +169,8 @@
                               :size="getCJLoupeUrl( file ) ? 12 : 14"
                             />
                           </a>
-                        </div>
-                      </div>
+                        </template>
+                      </DownloadButton>
                       <CopyButton
                         v-if="file.sha256"
                         class="dl-hash"
@@ -345,38 +336,31 @@
                     </p>
                   </div>
                   <div class="download-card-actions">
-                    <div class="dl-group">
-                      <a
-                        :href="card.url"
-                        class="dl-button dl-button-compact"
-                        :title="getUrlFileName( card.url )"
-                        download
-                      >
-                        <AppIcon
-                          class="dl-button-icon"
-                          name="download"
-                          :size="15"
-                        />
-                        <span class="dl-button-text">
-                          <span class="dl-button-format">{{ t( 'download.downloadFile' ) }}</span>
-                          <span class="dl-button-ext">{{ getUrlFileName( card.url ) }}</span>
-                        </span>
-                      </a>
-                      <a
+                    <DownloadButton
+                      :url="card.url"
+                      :file-name="getUrlFileName( card.url )"
+                      :label="t( 'download.downloadFile' )"
+                      :detail="getUrlFileName( card.url )"
+                      :copy-label="t( 'download.copyUrl' ) + ' ' + card.title"
+                    >
+                      <template
                         v-if="menu.documentation"
-                        :href="appConfig.docsUrl + '/' + currentLocale + card.docsPath"
-                        class="dl-addon"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :title="t( 'download.documentation' ) + ' ' + card.format"
-                        :aria-label="t( 'download.documentation' ) + ' ' + card.format"
+                        #actions
                       >
-                        <AppIcon
-                          name="book-open-variant"
-                          :size="14"
-                        />
-                      </a>
-                    </div>
+                        <a
+                          :href="appConfig.docsUrl + '/' + currentLocale + card.docsPath"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          :title="t( 'download.documentation' ) + ' ' + card.format"
+                          :aria-label="t( 'download.documentation' ) + ' ' + card.format"
+                        >
+                          <AppIcon
+                            name="book-open-variant"
+                            :size="14"
+                          />
+                        </a>
+                      </template>
+                    </DownloadButton>
                     <CopyButton
                       v-if="card.sha256"
                       class="copy-pill"
@@ -389,13 +373,6 @@
                         <code>{{ copied ? t( 'download.copied' ) : shortHash( card.sha256 ) }}</code>
                       </template>
                     </CopyButton>
-                    <CopyButton
-                      class="copy-pill"
-                      :value="card.url"
-                      :label="t( 'download.copyUrl' )"
-                      :title="card.url"
-                      :aria-label="t( 'download.copyUrl' ) + ' ' + card.title"
-                    />
                   </div>
                 </section>
 
@@ -420,7 +397,7 @@
                       :key="file.key"
                       class="aux-file-item"
                     >
-                      <div class="aux-file-info">
+                      <div class="download-card-head">
                         <div class="aux-file-head">
                           <strong class="aux-file-name">{{ getUrlFileName( file.url ) }}</strong>
                           <span class="meta-pill">{{ file.format }}</span>
@@ -429,40 +406,35 @@
                           {{ t( file.descriptionKey ) }}
                         </p>
                       </div>
-                      <div class="aux-file-actions">
-                        <a
-                          :href="file.url"
-                          class="dl-btn-sm"
-                          :title="getUrlFileName( file.url )"
-                          download
-                        >
-                          <AppIcon
-                            name="download"
-                            :size="13"
-                          />
-                          <span>{{ t( 'download.downloadFile' ) }}</span>
-                        </a>
-                        <CopyButton
-                          class="copy-pill copy-pill-sm"
-                          :value="file.url"
-                          :label="t( 'download.copyUrl' )"
-                          :title="file.url"
-                          :aria-label="t( 'download.copyUrl' ) + ' ' + getUrlFileName( file.url )"
-                        />
-                      </div>
+                      <DownloadButton
+                        :url="file.url"
+                        :file-name="getUrlFileName( file.url )"
+                        :label="t( 'download.downloadFile' )"
+                        :detail="getUrlFileName( file.url )"
+                        :copy-label="t( 'download.copyUrl' ) + ' ' + getUrlFileName( file.url )"
+                      />
                     </li>
                   </ul>
                 </section>
+              </div>
 
-                <section
-                  v-if="archivedVersions.length"
-                  class="download-card"
-                >
-                  <div class="download-card-head">
+              <div
+                v-if="hasTab( 'archive' )"
+                id="download-section-archive"
+                class="download-section"
+              >
+                <div class="download-section-head">
+                  <div class="download-section-title">
+                    <AppIcon
+                      name="archive"
+                      :size="16"
+                    />
                     <h3 id="downloads-versions-dump">
                       {{ t( 'download.archived_title' ) }}
                     </h3>
                   </div>
+                </div>
+                <div class="download-card">
                   <div class="data-table-wrap">
                     <table class="data-table archived-table">
                       <thead>
@@ -490,31 +462,19 @@
                               v-if="col.url( entry )"
                               class="table-actions"
                             >
-                              <a
-                                :href="col.url( entry )"
-                                class="dl-btn-sm"
-                                :title="getUrlFileName( col.url( entry ) )"
-                                download
-                              >
-                                <AppIcon
-                                  name="download"
-                                  :size="13"
-                                />
-                                <span>{{ col.buttonLabel }}</span>
-                              </a>
-                              <a
-                                v-if="col.shaUrl"
-                                :href="col.shaUrl( entry )"
-                                class="table-secondary-link"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >SHA-256</a>
+                              <DownloadButton
+                                :url="col.url( entry )"
+                                :file-name="getUrlFileName( col.url( entry ) )"
+                                :label="col.buttonLabel"
+                                :copy-label="t( 'download.copyUrl' ) + ' ' + entry.version + ' ' + col.buttonLabel"
+                              />
                               <CopyButton
-                                class="copy-icon-btn"
-                                :value="col.url( entry )"
-                                :icon-size="12"
-                                :title="t( 'download.copyUrl' )"
-                                :aria-label="t( 'download.copyUrl' ) + ' ' + entry.version + ' ' + col.buttonLabel"
+                                v-if="col.key === 'gpkg' && entry.gpkgDump.sha256"
+                                class="copy-pill copy-pill-sm"
+                                :value="entry.gpkgDump.sha256"
+                                :title="entry.gpkgDump.sha256"
+                                :aria-label="t( 'download.copySha' ) + ' ' + entry.version + ' ' + col.buttonLabel"
+                                label="SHA-256"
                               />
                             </div>
                             <span v-else>—</span>
@@ -523,7 +483,7 @@
                       </tbody>
                     </table>
                   </div>
-                </section>
+                </div>
               </div>
 
               <div
@@ -614,6 +574,7 @@ export const DOWNLOAD_TABS = [
 	{ value: 'tiles', icon: 'grid', labelKey: 'download.tiles' },
 	{ value: 'webservices', icon: 'web', labelKey: 'download.webservices' },
 	{ value: 'other', icon: 'files', labelKey: 'download.other' },
+	{ value: 'archive', icon: 'archive', labelKey: 'download.archived_title' },
 	{ value: 'terms', icon: 'scale', labelKey: 'download.terms' }
 ];
 </script>
@@ -640,10 +601,10 @@ import {
 } from '@ui-sdk/vue/tabs';
 import AppIcon from '@/components/AppIcon.vue';
 import CopyButton from '@/components/CopyButton.vue';
+import DownloadButton from '@/components/DownloadButton.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
 import {
-	getArchivedVersions,
 	getAuxiliaryFiles,
 	getGpkgDump,
 	getWebServiceRows
@@ -665,7 +626,7 @@ const props = defineProps( {
 
 const emit = defineEmits( [ 'tab-change', 'zoom-out', 'close' ] );
 
-const { menu, settings, versionData, versionNumber, versionsDataArchived } = useAppState();
+const { menu, settings, versionData, versionNumber, archivedVersions } = useAppState();
 const route = useRoute();
 const { t } = useI18n();
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
@@ -673,6 +634,7 @@ const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const hasTab = value => props.tabs.some( tab => tab.value === value );
 const scrollSections = computed( () => props.tabs.filter( tab => tab.value !== 'tiles' ).map( tab => tab.value ) );
 const activeTab = ref( props.tab );
+const tabsBar = ref( null );
 const allContentRef = ref( null );
 const tileSummary = ref( null );
 let scrollSpyLock = null;
@@ -726,6 +688,13 @@ watch( () => props.tab, ( value, prev ) => {
 
 } );
 
+watch( [ activeTab, tabsBar ], () => {
+
+	tabsBar.value?.querySelector( '.download-tab[data-selected]' )
+		?.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } );
+
+}, { flush: 'post' } );
+
 onMounted( () => {
 
 	scrollToSection( activeTab.value );
@@ -770,7 +739,6 @@ if ( tilesetEntries.length ) {
 	webServiceGroups.push( { key: '3dtiles', label: '3D Tiles', docsPath: '/delivery/webservices#3d-tiles', entries: tilesetEntries } );
 
 }
-const archivedVersions = getArchivedVersions( versionsDataArchived );
 
 const datasetCards = computed( () => [
 	gpkgDump && {
@@ -797,7 +765,7 @@ const datasetCards = computed( () => [
 
 const archivedColumns = computed( () => [
 	{ key: 'metadata', heading: 'Metadata', buttonLabel: 'JSON', url: entry => entry.metadata },
-	{ key: 'gpkg', heading: t( 'download.gpkg_dump' ), buttonLabel: 'GPKG', url: entry => entry.gpkgDump?.url, shaUrl: entry => entry.gpkgDump.url + '.sha256.txt' },
+	{ key: 'gpkg', heading: t( 'download.gpkg_dump' ), buttonLabel: 'GPKG', url: entry => entry.gpkgDump?.url },
 	{ key: 'tileIndex', heading: t( 'download.tile_index' ), buttonLabel: 'FlatGeoBuf', url: entry => entry.tileIndex }
 ].filter( col => archivedVersions.some( entry => col.url( entry ) ) ) );
 
@@ -1128,94 +1096,8 @@ function getCJLoupeUrl( file ) {
 	gap: 0.3rem;
 }
 
-.tile-download-item .dl-group {
+.tile-download-item .download-button {
 	height: 2.85rem;
-}
-
-.dl-group {
-	display: inline-flex;
-	align-items: stretch;
-	border: 1px solid var(--highlight);
-}
-
-.dl-button,
-.dl-addon {
-	display: inline-flex;
-	align-items: center;
-	color: var(--ui-foreground);
-	background: var(--highlight);
-	text-decoration: none;
-	transition: background-color 120ms ease;
-}
-
-.dl-button {
-	flex: 1;
-	gap: 0.55rem;
-	min-width: 8.75rem;
-	padding: 0.45rem 0.9rem 0.45rem 0.7rem;
-}
-
-.dl-addon {
-	flex: none;
-	justify-content: center;
-	width: 2.1rem;
-	color: rgb(15 23 42 / 0.78);
-	border-left: 1px solid rgb(15 23 42 / 0.16);
-}
-
-.dl-addons {
-	display: flex;
-	flex: none;
-	flex-direction: column;
-	width: 2.1rem;
-	border-left: 1px solid rgb(15 23 42 / 0.16);
-}
-
-.dl-addons .dl-addon {
-	flex: 1;
-	width: 100%;
-	min-height: 0;
-	border-left: 0;
-}
-
-.dl-addons .dl-addon + .dl-addon {
-	border-top: 1px solid rgb(15 23 42 / 0.16);
-}
-
-.dl-button:hover,
-.dl-addon:hover {
-	color: var(--ui-foreground);
-	background: var(--highlight-hover);
-}
-
-.dl-button:focus-visible,
-.dl-addon:focus-visible {
-	position: relative;
-	z-index: 1;
-	outline: 2px solid var(--ui-ring);
-	outline-offset: 1px;
-}
-
-.dl-button-icon {
-	flex: none;
-}
-
-.dl-button-text {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	line-height: 1.15;
-}
-
-.dl-button-format {
-	font-size: 0.85rem;
-	font-weight: 600;
-}
-
-.dl-button-ext {
-	color: rgb(15 23 42 / 0.72);
-	font-family: var(--ui-font-mono);
-	font-size: 0.68rem;
 }
 
 .dl-hash {
@@ -1261,7 +1143,6 @@ function getCJLoupeUrl( file ) {
 
 .dl-hash.is-copied,
 .copy-pill.is-copied,
-.copy-icon-btn.is-copied,
 .url-field-btn.is-copied {
 	color: var(--success);
 	border-color: var(--success);
@@ -1478,17 +1359,14 @@ function getCJLoupeUrl( file ) {
 }
 
 .download-card-actions,
-.aux-file-actions,
 .table-actions {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.65rem;
 }
 
-.dl-button-compact {
-	min-width: 0;
-	padding: 0.4rem 0.8rem 0.4rem 0.65rem;
+.download-card-actions {
+	flex-wrap: wrap;
 }
 
 .copy-pill {
@@ -1510,8 +1388,7 @@ function getCJLoupeUrl( file ) {
 	padding: 0 0.55rem;
 }
 
-.copy-pill:hover:not([data-disabled]),
-.copy-icon-btn:hover:not([data-disabled]) {
+.copy-pill:hover:not([data-disabled]) {
 	background: var(--ui-muted);
 	border-color: var(--ui-input);
 }
@@ -1525,52 +1402,13 @@ function getCJLoupeUrl( file ) {
 	font-size: 0.72rem;
 }
 
-.copy-icon-btn {
-	width: 1.85rem;
-	height: 1.85rem;
-	padding: 0;
-	border: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
-	color: var(--ui-muted-foreground);
-}
-
-.dl-btn-sm {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-	height: 1.85rem;
-	padding: 0 0.6rem;
-	border: 1px solid var(--highlight);
-	background: var(--highlight);
-	color: var(--ui-foreground);
-	font-size: 0.75rem;
-	font-weight: 600;
-	text-decoration: none;
-	white-space: nowrap;
-	transition: background-color 120ms ease;
-}
-
-.dl-btn-sm:hover {
-	background: var(--highlight-hover);
-	border-color: var(--highlight-hover);
-}
-
 .aux-file-item {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
+	flex-direction: column;
+	align-items: flex-start;
 	gap: 0.9rem;
 	padding-top: 0.9rem;
 	border-top: 1px solid var(--ui-border);
-}
-
-.aux-file-info {
-	display: flex;
-	flex: 1 1 18rem;
-	flex-direction: column;
-	gap: 0.2rem;
-	min-width: 0;
 }
 
 .aux-file-name {
@@ -1580,27 +1418,7 @@ function getCJLoupeUrl( file ) {
 }
 
 .archived-table {
-	background: var(--ui-background);
-}
-
-.table-secondary-link {
-	display: inline-flex;
-	align-items: center;
-	height: 1.85rem;
-	padding: 0 0.45rem;
-	border: 1px solid var(--ui-border);
-	background: var(--surface-subtle);
-	color: var(--ui-muted-foreground);
-	font-size: 0.7rem;
-	font-weight: 600;
-	text-decoration: none;
 	white-space: nowrap;
-}
-
-.table-secondary-link:hover {
-	color: var(--ui-foreground);
-	background: var(--ui-muted);
-	border-color: var(--ui-input);
 }
 
 .terms-card {
