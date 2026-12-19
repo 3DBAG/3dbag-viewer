@@ -225,7 +225,6 @@ export class TileIndexOverlay {
 		this.selectedTileLookup = null;
 		this.hoveredTileId = null;
 		this.tileZoomOutTarget = null;
-		this.canFocusTile = false;
 		this.terrainDataPending = false;
 		this.styleReady = map.isStyleLoaded();
 		this.onStyleLoading = () => this.styleReady = false;
@@ -380,7 +379,6 @@ export class TileIndexOverlay {
 	updateViewActions() {
 
 		let target = null;
-		let canFocusTile = false;
 		const { clientWidth: width, clientHeight: height } = this.map.getContainer();
 		if ( this.showTileIndex && width && height ) {
 
@@ -395,23 +393,12 @@ export class TileIndexOverlay {
 				pitch: this.map.getPitch(),
 				fov: this.map.getVerticalFieldOfView()
 			} );
-			if ( this.selectedTileId ) {
-
-				canFocusTile = this.selectedTile ? this.selectedTile.geometry.coordinates[ 0 ].some( coordinate => {
-
-					const { x, y } = this.map.project( coordinate );
-					return x < 0 || x > width || y < 0 || y > height;
-
-				} ) : this.tileIndexQueryRect !== null;
-
-			}
 
 		}
 		const canZoomOut = target !== null;
-		const changed = canZoomOut !== ( this.tileZoomOutTarget !== null ) || canFocusTile !== this.canFocusTile;
+		const changed = canZoomOut !== ( this.tileZoomOutTarget !== null );
 		this.tileZoomOutTarget = target;
-		this.canFocusTile = canFocusTile;
-		if ( changed ) this.onViewActionsChange( { canZoomOut, canFocusTile } );
+		if ( changed ) this.onViewActionsChange( { canZoomOut } );
 
 	}
 	zoomOutToWholeTile() {

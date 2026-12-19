@@ -142,7 +142,6 @@
       :tile-attributes="pickedTile && pickedTile.tileID === selectedDownloadTile ? pickedTile.attributes : null"
       :can-pick-tile="tileDownloadPicking"
       :can-zoom-out="tileViewActions.canZoomOut"
-      :can-focus-tile="tileViewActions.canFocusTile"
       :focus-tile="dialogHeight => threeviewer?.focusSelectedTile( dialogHeight )"
       @tab-change="updateDownloadQuery( $event, selectedDownloadTile )"
       @zoom-out="threeviewer?.zoomOutToWholeTile()"
@@ -232,7 +231,7 @@ try {
 
 } catch {}
 const pickedTile = ref( null );
-const tileViewActions = ref( { canZoomOut: false, canFocusTile: false } );
+const tileViewActions = ref( { canZoomOut: false } );
 const buildingSearchStatus = ref( '' );
 const searchPlaceLabel = ref( '' );
 const selectedColormap = ref( colormapConfig ? colormapConfig.default : null );

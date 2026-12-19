@@ -112,18 +112,21 @@
                   class="tile-summary"
                   aria-live="polite"
                 >
-                  <span class="tile-summary-label">{{ t( 'tilenumber' ) }}</span>
+                  <span class="tile-summary-label">{{ t( 'download.tileId' ) }}</span>
                   <strong
                     class="tile-summary-id"
                     :style="{ '--tile-id-chars': selectedTile.length }"
                   >{{ selectedTile }}</strong>
                   <span class="tile-summary-version">{{ versionNumber }}</span>
                   <Button
-                    v-if="canFocusTile"
-                    class="download-prompt-action tile-focus-action"
+                    class="copy-pill tile-focus-action"
                     @click="focusTile( tileSummary.closest( '.download-dialog' ).getBoundingClientRect().height )"
                   >
-                    {{ t( 'download.showTileOnMap' ) }}
+                    <AppIcon
+                      name="scan"
+                      :size="14"
+                    />
+                    {{ t( 'download.zoomToTile' ) }}
                   </Button>
                 </div>
                 <div class="tile-download-controls">
@@ -162,8 +165,8 @@
                             :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
                             target="_blank"
                             rel="noopener noreferrer"
-                            :title="t( 'download.documentation' ) + ' ' + file.format"
-                            :aria-label="t( 'download.documentation' ) + ' ' + file.format"
+                            :title="t( 'download.formatDocs', { format: file.format } )"
+                            :aria-label="t( 'download.formatDocs', { format: file.format } )"
                           >
                             <AppIcon
                               name="book-open-variant"
@@ -172,26 +175,24 @@
                           </a>
                         </template>
                       </DownloadButton>
-                      <CopyButton
-                        v-if="file.sha256"
-                        class="dl-hash"
-                        :value="file.sha256"
-                        :icon-size="12"
-                        :title="file.sha256"
-                        :aria-label="t( 'download.copySha' ) + ' ' + file.format"
-                      >
-                        <template #default="{ copied }">
-                          <span class="dl-hash-label">SHA-256</span>
-                          <code>{{ copied ? t( 'download.copied' ) : shortHash( file.sha256 ) }}</code>
-                        </template>
-                      </CopyButton>
-                      <span
-                        v-else
-                        class="dl-hash is-unavailable"
-                      >
-                        <span class="dl-hash-label">SHA-256</span>
-                        <span>{{ t( 'download.sha256inwfs' ) }}</span>
-                      </span>
+                      <div class="tile-copy-actions">
+                        <CopyButton
+                          class="copy-pill"
+                          :value="file.url"
+                          label="URL"
+                          :title="t( 'download.copyUrl' )"
+                          :aria-label="t( 'download.copyUrl' ) + ' ' + file.format"
+                        />
+                        <CopyButton
+                          v-if="file.sha256"
+                          class="copy-pill"
+                          :value="file.sha256"
+                          label="SHA-256"
+                          :title="file.sha256"
+                          :aria-label="t( 'download.copySha' ) + ' ' + file.format"
+                        />
+                        <span v-else>SHA-256: {{ t( 'download.sha256inwfs' ) }}</span>
+                      </div>
                     </li>
                   </ul>
                 </div>
@@ -352,7 +353,7 @@
                     />
                     <CopyButton
                       v-if="card.sha256"
-                      class="copy-pill copy-pill-sm"
+                      class="copy-pill"
                       :value="card.sha256"
                       :title="card.sha256"
                       :aria-label="t( 'download.copySha' ) + ' ' + card.format"
@@ -414,7 +415,7 @@
                               />
                               <CopyButton
                                 v-if="col.key === 'gpkg' && entry.gpkgDump.sha256"
-                                class="copy-pill copy-pill-sm"
+                                class="copy-pill"
                                 :value="entry.gpkgDump.sha256"
                                 :title="entry.gpkgDump.sha256"
                                 :aria-label="t( 'download.copySha' ) + ' ' + entry.version + ' ' + col.buttonLabel"
@@ -564,7 +565,6 @@ const props = defineProps( {
 	tileAttributes: { type: Object, default: null },
 	canPickTile: Boolean,
 	canZoomOut: Boolean,
-	canFocusTile: Boolean,
 	focusTile: { type: Function, required: true }
 } );
 
@@ -770,14 +770,7 @@ function getUrlFileName( url ) {
 function getFileExtension( url ) {
 
 	const name = getUrlFileName( url );
-	const index = name.indexOf( '.' );
-	return index > 0 ? name.slice( index ) : '';
-
-}
-
-function shortHash( hash ) {
-
-	return hash.length > 16 ? `${ hash.slice( 0, 6 ) }…${ hash.slice( - 4 ) }` : hash;
+	return name.match( /-(?:obj|ifc)\.zip$|\..+$/i )?.[ 0 ] || '';
 
 }
 
@@ -1005,7 +998,7 @@ function getCJLoupeUrl( file ) {
 }
 
 .tile-summary {
-	--tile-summary-width: 6.25rem;
+	--tile-summary-width: 7.5rem;
 	display: flex;
 	flex: none;
 	flex-direction: column;
@@ -1014,12 +1007,15 @@ function getCJLoupeUrl( file ) {
 	line-height: 1.3;
 }
 
+.tile-summary-label {
+	text-transform: uppercase;
+}
+
 .tile-summary-label,
 .tile-summary-version {
 	color: var(--ui-muted-foreground);
 	font-size: 0.72rem;
 	letter-spacing: 0.03em;
-	text-transform: uppercase;
 	white-space: nowrap;
 }
 
@@ -1033,10 +1029,15 @@ function getCJLoupeUrl( file ) {
 	font-variant-numeric: tabular-nums;
 }
 
-.tile-focus-action {
-	align-self: flex-start;
-	margin: 0.1rem 0 0;
-	font-size: 0.75rem;
+.tile-summary-version {
+	font-family: var(--ui-font-mono);
+}
+
+.tile-summary .tile-focus-action {
+	margin-top: 0.35rem;
+	justify-content: center;
+	padding: 0 0.25rem;
+	font-size: 0.72rem;
 }
 
 .tile-download-controls {
@@ -1048,7 +1049,7 @@ function getCJLoupeUrl( file ) {
 
 .tile-download-list {
 	display: flex;
-	gap: 0.9rem;
+	gap: 0.55rem;
 	margin: -2px 0;
 	padding: 2px 0;
 	overflow-x: auto;
@@ -1068,48 +1069,21 @@ function getCJLoupeUrl( file ) {
 	height: 2.85rem;
 }
 
-.dl-hash {
-	display: inline-flex;
+.tile-copy-actions {
+	display: flex;
 	align-items: center;
-	justify-content: center;
 	gap: 0.3rem;
-	height: 1.6rem;
-	padding: 0 0.45rem;
+	font-size: 0.68rem;
 	color: var(--ui-muted-foreground);
+}
+
+.tile-copy-actions .copy-pill {
+	flex: 1;
+	justify-content: center;
+	padding: 0 0.3rem;
 	font-size: 0.7rem;
-	line-height: 1.3;
-	white-space: nowrap;
-	background: transparent;
-	border: 1px solid var(--ui-border);
 }
 
-.dl-hash:hover:not([data-disabled]) {
-	color: var(--ui-foreground);
-	background: var(--ui-muted);
-	border-color: var(--ui-input);
-}
-
-.dl-hash.is-unavailable {
-	cursor: default;
-	border-style: dashed;
-}
-
-.dl-hash-label {
-	font-size: 0.625rem;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-}
-
-.dl-hash code {
-	padding: 0;
-	border: 0;
-	background: transparent;
-	color: inherit;
-	font-family: var(--ui-font-mono);
-	font-size: inherit;
-}
-
-.dl-hash.is-copied,
 .copy-pill.is-copied,
 .url-field-btn.is-copied {
 	color: var(--success);
@@ -1317,19 +1291,14 @@ function getCJLoupeUrl( file ) {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.35rem;
-	height: 2.25rem;
-	padding: 0 0.7rem;
+	height: 1.85rem;
+	padding: 0 0.55rem;
 	border: 1px solid var(--ui-border);
 	background: var(--surface-subtle);
 	color: var(--ui-foreground);
 	font-size: 0.75rem;
 	font-weight: 500;
 	white-space: nowrap;
-}
-
-.copy-pill-sm {
-	height: 1.85rem;
-	padding: 0 0.55rem;
 }
 
 .copy-pill:hover:not([data-disabled]) {

@@ -44,7 +44,6 @@ vi.mock( '@/components/ThreeViewer.vue', () => ( {
 		setup( props, { emit, expose } ) {
 
 			threeViewerSpy.emitNotice = notice => emit( 'notice', notice );
-			threeViewerSpy.emitTileViewActions = actions => emit( 'tile-view-actions', actions );
 			expose( threeViewerSpy );
 			return () => h( 'div', {
 				'data-testid': 'three-viewer-stub',
@@ -292,24 +291,19 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 	} );
 
-	it( 'supports Show on map and keyboard navigation in the download dialog', async () => {
+	it( 'supports Zoom to tile and keyboard navigation in the download dialog', async () => {
 
 		const user = userEvent.setup();
 		await mountViewer( '/en/viewer?download=tiles&tid=10-500-200' );
 		expect( screen.getByRole( 'dialog', { name: 'Download data' } ) ).toBeTruthy();
 		expect( screen.getByText( '10-500-200' ) ).toBeTruthy();
 		expect( screen.getByRole( 'link', { name: /^CityJSON/i } ) ).toBeTruthy();
-		expect( screen.queryByRole( 'button', { name: 'Show on map' } ) ).toBeNull();
+		await user.click( screen.getByRole( 'button', { name: 'Copy URL CityJSON' } ) );
+		expect( await navigator.clipboard.readText() ).toBe( 'https://data.3dbag.nl/v20250903/tiles/10/500/200/tile.city.json' );
 
-		threeViewerSpy.emitTileViewActions( { canZoomOut: false, canFocusTile: true } );
-		await screen.findByRole( 'button', { name: 'Show on map' } );
-		const result = await agent.act( { steps: [ { ref: 'Show on map', action: 'press' } ] } );
+		const result = await agent.act( { steps: [ { ref: 'Zoom to tile', action: 'press' } ] } );
 		expect( result.ok, result.error?.message ).toBe( true );
 		expect( threeViewerSpy.focusSelectedTile ).toHaveBeenCalledTimes( 1 );
-
-		threeViewerSpy.emitTileViewActions( { canZoomOut: false, canFocusTile: false } );
-		await nextTick();
-		expect( screen.queryByRole( 'button', { name: 'Show on map' } ) ).toBeNull();
 
 		const closeButton = screen.getByRole( 'button', { name: 'Close downloads' } );
 		await user.click( closeButton );

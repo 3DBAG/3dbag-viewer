@@ -1,5 +1,4 @@
 {
-  "tilenumber": "Tegelnummer",
   "attribute": "Attribuut",
   "attributes": "Attributen",
   "value": "Waarde",
@@ -133,9 +132,10 @@
     "zoomOutTipLabel": "Tip",
     "zoomOutTip": "{action} om een hele tegel te zien.",
     "zoomOutAction": "zoom uit",
-    "showTileOnMap": "Toon op kaart",
+    "tileId": "Tegel-ID",
+    "zoomToTile": "Zoom naar tegel",
     "format": "Formaat",
-    "documentation": "Omschrijving",
+    "formatDocs": "Bekijk de documentatie voor {format}",
     "docsRead": "Lees",
     "downloadsize": "Downloadgrootte",
     "description": "Omschrijving",
