@@ -3,6 +3,11 @@
   "attributes": "Attributen",
   "value": "Waarde",
   "documentation": "documentatie",
+  "preview": {
+    "label": "Voorlopige versie",
+    "published": "Ga naar de gepubliceerde versie",
+    "warning": "Bestanden en diensten kunnen zonder aankondiging veranderen of verdwijnen. Gebruik de gepubliceerde versie voor lopend werk."
+  },
   "nav": {
     "menu": "Menu",
     "language": "Taal",

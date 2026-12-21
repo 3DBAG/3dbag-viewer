@@ -285,7 +285,7 @@ const props = defineProps( {
 	selectedTileId: { type: String, default: null },
 	tilesUrl: {
 		type: String,
-		default: appConfig.dataUrl + '/v20250903/cesium3dtiles/lod22/tileset.json'
+		required: true
 	},
 	basemapPreset: {
 		type: String,

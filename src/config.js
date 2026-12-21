@@ -15,11 +15,23 @@ function envUrl( name, fallback ) {
 
 }
 
+const serviceOrigins = {
+	'https://3dbag.nl': 'webUrl',
+	'https://docs.3dbag.nl': 'docsUrl',
+	'https://api.3dbag.nl': 'apiUrl',
+	'https://data.3dbag.nl': 'dataUrl',
+	'https://latest.3dbag.nl': 'latestUrl',
+	'https://dashboard.3dbag.nl': 'dashboardUrl',
+	'https://labs.3dbag.nl': 'labsUrl'
+};
+
 export const appConfig = {
 	webUrl: envUrl( 'VUE_APP_WEB_URL', 'https://3dbag.nl' ),
 	docsUrl: envUrl( 'VUE_APP_DOCS_URL', 'https://docs.3dbag.nl' ),
 	apiUrl: envUrl( 'VUE_APP_API_URL', 'https://api.3dbag.nl' ),
 	dataUrl: envUrl( 'VUE_APP_DATA_URL', 'https://data.3dbag.nl' ),
+	latestUrl: envUrl( 'VUE_APP_LATEST_URL', env.VUE_APP_DATA_URL ?
+		withoutTrailingSlash( env.VUE_APP_DATA_URL ) + '/latest' : 'https://latest.3dbag.nl' ),
 	mapStyleUrl: envUrl( 'VUE_APP_MAP_STYLE_URL', 'https://tiles.openfreemap.org/styles/liberty' ),
 	terrainTileJsonUrl: envUrl( 'VUE_APP_TERRAIN_TILEJSON_URL', 'https://roofer-online.nl/mapterhorn-fork/tilejson.json' ),
 	terrainEncoding: env[ 'VUE_APP_TERRAIN_ENCODING' ] || 'terrarium',
@@ -39,21 +51,69 @@ export const appConfig = {
 	creativeCommonsIconUrl: env[ 'VUE_APP_CREATIVE_COMMONS_ICON_URL' ] || 'https://mirrors.creativecommons.org/presskit/icons',
 };
 
+export function validateRuntimeConfig( value, origin ) {
+
+	const urls = [ 'productionWebUrl', ...Object.values( serviceOrigins ) ];
+	if ( ! value || ! [ 'production', 'staging' ].includes( value.environment ) ||
+		typeof value.edition !== 'string' || ! /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test( value.edition ) ||
+		Object.keys( value ).length !== urls.length + 2 ) {
+
+		throw new Error( 'Invalid viewer configuration' );
+
+	}
+
+	const production = value.environment === 'production';
+	for ( const key of urls ) {
+
+		const url = new URL( value[ key ] );
+		if ( url.protocol !== 'https:' || url.origin !== value[ key ] || ! url.hostname || url.hostname.endsWith( '.' ) ) {
+
+			throw new Error( 'Invalid viewer service origin' );
+
+		}
+
+		if ( key === 'productionWebUrl' ) continue;
+		// Reject public service origins from the opposite role, even on a different port.
+		const publicOrigin = 'https://' + url.hostname;
+		if ( ( ! production && serviceOrigins[ publicOrigin ] ) ||
+			( production && /^(?:[a-z]+-)?staging\.3dbag\.nl$/.test( url.hostname ) ) ) {
+
+			throw new Error( 'Viewer service does not match the release environment' );
+
+		}
+
+	}
+
+	if ( value.webUrl !== origin || production !== ( value.webUrl === value.productionWebUrl ) ) {
+
+		throw new Error( 'Viewer configuration does not match this site' );
+
+	}
+
+	return value;
+
+}
+
+export async function loadRuntimeConfig() {
+
+	const response = await fetch( '/viewer-config.json', {
+		cache: 'no-store', mode: 'same-origin', redirect: 'error'
+	} );
+	if ( ! response.ok ) throw new Error( 'Viewer configuration unavailable' );
+	return validateRuntimeConfig( await response.json(), window.location.origin );
+
+}
+
 export function resolveConfiguredUrl( value, config = appConfig ) {
 
 	if ( typeof value !== 'string' ) return value;
-	const productionOrigins = [
-		[ 'https://data.3dbag.nl', config.dataUrl ],
-		[ 'https://api.3dbag.nl', config.apiUrl ],
-		[ 'https://docs.3dbag.nl', config.docsUrl ],
-		[ 'https://3dbag.nl', config.webUrl ],
-	];
+	// Keep the original suffix verbatim, including unescaped tile placeholders.
+	return value.replace( /^https:\/\/[^/?#]+/i, origin => {
 
-	return productionOrigins.reduce( ( resolved, [ origin, configuredOrigin ] ) => {
+		const key = serviceOrigins[ origin.toLowerCase().replace( /:443$/, '' ) ];
+		return config[ key ] || origin;
 
-		return resolved.split( origin ).join( configuredOrigin );
-
-	}, value );
+	} );
 
 }
 

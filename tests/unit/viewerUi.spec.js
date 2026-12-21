@@ -672,3 +672,43 @@ describe( 'SearchBar', () => {
 	} );
 
 } );
+
+describe( 'release labels', () => {
+
+	it( 'keeps the preview label after dismissing maintenance and warns on downloads in both languages', async () => {
+		const originalTitle = document.title;
+		const icon = document.createElement( 'link' );
+		icon.rel = 'icon';
+		document.head.append( icon );
+		Object.assign( appConfig, {
+			environment: 'staging', edition: 'v2.0', productionWebUrl: 'https://published.example'
+		} );
+		try {
+			const { router } = await mountViewer();
+			await userEvent.setup().click( screen.getByRole( 'button', { name: 'Dismiss service notice' } ) );
+			expect( screen.queryByText( 'Scheduled maintenance' ) ).toBeNull();
+			expect( screen.getByText( 'Preview release · v2.0' ) ).toBeTruthy();
+			expect( screen.getByRole( 'link', { name: 'Open the published edition' } ).href ).toBe( 'https://published.example/' );
+			expect( document.title ).toBe( '[STAGING] 3DBAG Viewer' );
+			expect( icon.getAttribute( 'href' ) ).toBe( '/favicon-staging.svg' );
+
+			await router.push( '/en/viewer?download=webservices' );
+			expect( await screen.findByText( /Files and services can change/ ) ).toBeTruthy();
+			await router.push( '/nl/viewer?download=webservices' );
+			expect( await screen.findByText( /Bestanden en diensten kunnen/ ) ).toBeTruthy();
+			expect( screen.getByText( 'Voorlopige versie · v2.0' ) ).toBeTruthy();
+		} finally {
+			document.title = originalTitle;
+			icon.remove();
+			delete appConfig.environment;
+			delete appConfig.edition;
+			delete appConfig.productionWebUrl;
+		}
+	} );
+
+	it( 'leaves ordinary downloads unlabelled', async () => {
+		await mountViewer( '/en/viewer?download=webservices' );
+		expect( screen.queryByText( /Preview release|Files and services can change/ ) ).toBeNull();
+		expect( document.title ).not.toContain( '[STAGING]' );
+	} );
+} );

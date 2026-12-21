@@ -4,10 +4,19 @@
     :class="{ 'has-page-menu': currentRouteName !== 'Viewer' }"
     :style="appStyle"
   >
-    <header class="site-header">
+    <header
+      ref="headerEl"
+      class="site-header"
+    >
+      <div
+        v-if="staging"
+        class="preview-notice"
+      >
+        <strong>{{ t( 'preview.label' ) }} · {{ appConfig.edition }}</strong>
+        <a :href="appConfig.productionWebUrl">{{ t( 'preview.published' ) }}</a>
+      </div>
       <div
         v-if="serviceNoticeVisible"
-        ref="serviceNoticeEl"
         class="service-notice"
         role="status"
         aria-live="polite"
@@ -48,13 +57,14 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import AppMenu from '@/components/AppMenu.vue';
+import { appConfig } from '@/config';
 import { useAppState } from '@/appState';
 import { resolveLocalizedText } from '@/utils/attributeStyles';
 
@@ -62,10 +72,11 @@ const { serviceNotice } = useAppState();
 const route = useRoute();
 const { t } = useI18n();
 
+const staging = appConfig.environment === 'staging';
 const serviceNoticeVisible = ref( Boolean( serviceNotice ) );
-const serviceNoticeHeight = ref( 0 );
-const serviceNoticeEl = ref( null );
-let serviceNoticeObserver = null;
+const headerHeight = ref( 0 );
+const headerEl = ref( null );
+let headerObserver = null;
 
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const currentRouteName = computed( () => route.name );
@@ -88,33 +99,42 @@ const serviceNoticeBody = computed( () => {
 } );
 
 const appStyle = computed( () => ( {
-	'--service-notice-height': `${ serviceNoticeHeight.value }px`
+	'--service-notice-height': `${ headerHeight.value }px`
 } ) );
 
-function updateServiceNoticeHeight() {
+function updateHeaderHeight() {
 
-	if ( serviceNoticeEl.value ) serviceNoticeHeight.value = serviceNoticeEl.value.offsetHeight;
+	if ( headerEl.value ) headerHeight.value = headerEl.value.offsetHeight;
 
 }
 
 function dismissServiceNotice() {
 
 	serviceNoticeVisible.value = false;
-	serviceNoticeHeight.value = 0;
-	serviceNoticeObserver?.disconnect();
-	serviceNoticeObserver = null;
+	nextTick( updateHeaderHeight );
 
 }
 
 onMounted( () => {
 
-	if ( ! serviceNoticeVisible.value ) return;
-	updateServiceNoticeHeight();
-	window.addEventListener( 'resize', updateServiceNoticeHeight );
-	if ( typeof ResizeObserver !== 'undefined' && serviceNoticeEl.value ) {
+	if ( staging ) {
 
-		serviceNoticeObserver = new ResizeObserver( updateServiceNoticeHeight );
-		serviceNoticeObserver.observe( serviceNoticeEl.value );
+		document.title = '[STAGING] 3DBAG Viewer';
+		for ( const link of document.querySelectorAll( 'link[rel="icon"]' ) ) {
+
+			link.type = 'image/svg+xml';
+			link.href = '/favicon-staging.svg';
+
+		}
+
+	}
+	if ( ! staging && ! serviceNoticeVisible.value ) return;
+	updateHeaderHeight();
+	window.addEventListener( 'resize', updateHeaderHeight );
+	if ( typeof ResizeObserver !== 'undefined' && headerEl.value ) {
+
+		headerObserver = new ResizeObserver( updateHeaderHeight );
+		headerObserver.observe( headerEl.value );
 
 	}
 
@@ -122,8 +142,8 @@ onMounted( () => {
 
 onBeforeUnmount( () => {
 
-	window.removeEventListener( 'resize', updateServiceNoticeHeight );
-	serviceNoticeObserver?.disconnect();
+	window.removeEventListener( 'resize', updateHeaderHeight );
+	headerObserver?.disconnect();
 
 } );
 </script>
@@ -152,6 +172,23 @@ onBeforeUnmount( () => {
 	top: 0;
 	right: 0;
 	left: 0;
+}
+
+.preview-notice {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.25rem 1rem;
+	padding: 0.5rem;
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+	background: var(--highlight);
+	color: var(--ui-foreground);
+}
+
+.preview-notice a {
+	color: inherit;
+	text-decoration: underline;
 }
 
 .service-notice {

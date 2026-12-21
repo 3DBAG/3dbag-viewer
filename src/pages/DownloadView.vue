@@ -18,6 +18,13 @@
         <DialogTitle class="sr-only">
           {{ t( 'download.dialogTitle' ) }}
         </DialogTitle>
+        <div
+          v-if="appConfig.environment === 'staging'"
+          class="preview-notice"
+        >
+          <span>{{ t( 'preview.warning' ) }}</span>
+          <a :href="appConfig.productionWebUrl">{{ t( 'preview.published' ) }}</a>
+        </div>
         <Tabs
           class="download-tabs"
           :value="activeTab"

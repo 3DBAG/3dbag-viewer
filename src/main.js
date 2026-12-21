@@ -1,16 +1,28 @@
 import '@/styles/main.css';
-import { createApp } from 'vue';
-import { createAgent, registerTools } from '@ui-sdk/vue/agent';
-import App from './App.vue';
-import router from './router';
-import i18n from './locale/i18n';
-import { APP_STATE_KEY, createAppState } from './appState';
+import { appConfig, loadRuntimeConfig } from './config';
 
-const agent = createAgent();
-registerTools( agent, { allow: step => ! step.confirm } );
+async function start() {
 
-const app = createApp( App );
-app.provide( APP_STATE_KEY, createAppState() );
-app.use( router );
-app.use( i18n );
-app.mount( '#app' );
+	if ( import.meta.env.VUE_APP_RUNTIME_CONFIG === 'true' ) {
+
+		Object.assign( appConfig, await loadRuntimeConfig() );
+
+	}
+
+	// The router and its components read appConfig as their modules load.
+	await import( './mount' );
+
+}
+
+start().catch( error => {
+
+	console.error( error );
+	const message = document.createElement( 'p' );
+	message.setAttribute( 'role', 'alert' );
+	message.textContent = 'The 3DBAG viewer could not start. Please try again.';
+	const retry = document.createElement( 'button' );
+	retry.textContent = 'Retry';
+	retry.addEventListener( 'click', () => window.location.reload() );
+	document.getElementById( 'app' ).replaceChildren( message, retry );
+
+} );

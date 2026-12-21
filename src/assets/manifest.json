@@ -267,7 +267,7 @@
         "lod12": "https://latest.3dbag.nl/cesium3dtiles/lod12/tileset.json"
       },
 
-      "metadata": "https://data.3dbag.nl/v20261215/metadata.json"
+      "metadata": "https://latest.3dbag.nl/metadata.json"
     },
     "v2025.09.03" : {
       "release-type" : "beta",
