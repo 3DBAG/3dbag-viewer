@@ -240,42 +240,53 @@
             >{{ t( 'nav.innovation' ) }}</a>
           </template>
         </i18n-t>
-        <i18n-t
-          keypath="about.developers"
-          tag="p"
-          class="about-dialog-credits"
-        >
-          <template #tudelft3d>
-            <a
-              :href="appConfig.geoinfoUrl"
-              target="_blank"
-              rel="noopener noreferrer"
+        <div class="about-dialog-credits">
+          <span class="app-menu-brand about-dialog-brand">
+            <img
+              src="@/assets/3dbag-icon.svg"
+              width="20"
+              height="24"
+              alt=""
             >
-              <img
-                src="@/assets/logo.svg"
-                width="18"
-                height="18"
-                alt=""
+            3DBAG
+          </span>
+          <i18n-t
+            keypath="about.developers"
+            tag="p"
+            class="about-dialog-developers"
+          >
+            <template #tudelft3d>
+              <a
+                :href="appConfig.geoinfoUrl"
+                target="_blank"
+                rel="noopener noreferrer"
               >
-              <span>tudelft3d</span>
-            </a>
-          </template>
-          <template #threeDgi>
-            <a
-              :href="appConfig.threeDgiUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <img
-                src="@/assets/logo-3dgi.svg"
-                width="18"
-                height="18"
-                alt=""
+                <img
+                  src="@/assets/logo.svg"
+                  width="14"
+                  height="14"
+                  alt=""
+                >
+                <span>tudelft3d</span>
+              </a>
+            </template>
+            <template #threeDgi>
+              <a
+                :href="appConfig.threeDgiUrl"
+                target="_blank"
+                rel="noopener noreferrer"
               >
-              <span>3DGI</span>
-            </a>
-          </template>
-        </i18n-t>
+                <img
+                  src="@/assets/logo-3dgi.svg"
+                  width="14"
+                  height="14"
+                  alt=""
+                >
+                <span>3DGI</span>
+              </a>
+            </template>
+          </i18n-t>
+        </div>
       </div>
     </DialogContent>
   </Dialog>
@@ -455,7 +466,7 @@ watch( () => route.name, () => {
 	line-height: 1.5;
 }
 
-.about-dialog-body > p {
+.about-dialog-body p {
 	margin: 0;
 }
 
@@ -463,7 +474,33 @@ watch( () => route.name, () => {
 	color: var(--accent);
 }
 
-.about-dialog-credits img {
+.about-dialog-credits {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	padding-top: 0.85rem;
+	border-top: 1px solid var(--ui-border);
+}
+
+.about-dialog-brand {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	color: var(--ui-foreground);
+	font-size: 1.2rem;
+}
+
+.about-dialog-developers {
+	font-size: 0.75rem;
+}
+
+.about-dialog-developers a {
+	color: inherit;
+	text-underline-offset: 0.15em;
+	white-space: nowrap;
+}
+
+.about-dialog-developers img {
 	margin-inline-end: 0.25rem;
 	vertical-align: middle;
 }
