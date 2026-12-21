@@ -3,6 +3,11 @@
   "attributes": "Attributes",
   "value": "Value",
   "documentation": "documentation",
+  "preview": {
+    "label": "Preview release",
+    "published": "Open the published edition",
+    "warning": "Files and services can change or disappear without notice. Use the published edition for ongoing work."
+  },
   "nav": {
     "menu": "Menu",
     "language": "Language",
