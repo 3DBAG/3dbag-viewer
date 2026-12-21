@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 7 192 192" role="img" aria-labelledby="title">
-<title id="title">3DBAG Viewer icon</title>
-<g id="square-platform">
-<path fill="#64748b" d="M96,101.565952 L167.68,142.9504 L167.68,150.9504 L96,192.334848 L24.32,150.9504 L24.32,142.9504 Z"/>
-<path fill="#94a3b8" d="M167.68,142.9504 L167.68,150.9504 L96,192.334848 L96,184.334848 Z"/>
-<path fill="#e2e8f0" d="M96,101.565952 L167.68,142.9504 L96,184.334848 L24.32,142.9504 Z"/>
-</g><g id="buildings">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 7 160 160">
+<g id="buildings">
 <g id="middle-blue-gable">
 <path fill="#0f172a" d="M64,42.4752 L96,60.9504 L96,142.9504 L64,124.4752 Z"/>
 <path fill="#1e3a8a" d="M96,60.9504 L112,31.7128 L128,42.4752 L128,124.4752 L96,142.9504 Z"/>
