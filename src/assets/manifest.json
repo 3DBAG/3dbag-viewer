@@ -255,11 +255,11 @@
 
       "IFC" : "https://data.3dbag.nl/v20261215/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}-ifc.zip",
 
-      "WFS" : "https://api.3dbag.nl/wfs",
+      "WFS" : "https://api.3dbag.nl/v20261215/wfs",
 
-      "WMS" : "https://api.3dbag.nl/wms",
+      "WMS" : "https://api.3dbag.nl/v20261215/wms",
 
-      "OGCAPI" : "https://api.3dbag.nl/features",
+      "OGCAPI" : "https://api.3dbag.nl/v20261215/features",
 
       "Cesium3DTilesets" : {
         "lod22": "https://data.3dbag.nl/v20261215/cesium3dtiles/lod22/tileset.json",
