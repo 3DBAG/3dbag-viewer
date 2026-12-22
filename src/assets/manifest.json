@@ -240,31 +240,31 @@
       ],
 
       "GPKG_DUMP" : {
-        "url":"https://latest.3dbag.nl/3dbag_nl.gpkg.zip",
+        "url":"https://data.3dbag.nl/v20261215/3dbag_nl.gpkg.zip",
         "filesize": "29 GB compressed",
         "sha256": "395d394c277f07a3dbe82bbe1adbf05baf9db4430086f5e573a26949a4ef4152"
       },
 
-      "TILE_INDEX" : "https://latest.3dbag.nl/tile_index.fgb",
+      "TILE_INDEX" : "https://data.3dbag.nl/v20261215/tile_index.fgb",
 
-      "OBJ" : "https://latest.3dbag.nl/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}-obj.zip",
+      "OBJ" : "https://data.3dbag.nl/v20261215/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}-obj.zip",
 
-      "CityJSON" : "https://latest.3dbag.nl/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.city.json",
+      "CityJSON" : "https://data.3dbag.nl/v20261215/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.city.json",
 
-      "GPKG" : "https://latest.3dbag.nl/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.gpkg",
+      "GPKG" : "https://data.3dbag.nl/v20261215/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}.gpkg",
 
-      "IFC" : "https://latest.3dbag.nl/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}-ifc.zip",
+      "IFC" : "https://data.3dbag.nl/v20261215/tiles/{TID_X}/{TID_Y}/{TID_Z}/{TID_X}-{TID_Y}-{TID_Z}-ifc.zip",
 
-      "WFS" : "https://data.3dbag.nl/api/BAG3D/wfs",
+      "WFS" : "https://api.3dbag.nl/wfs",
 
-      "WMS" : "https://data.3dbag.nl/api/BAG3D/wms",
+      "WMS" : "https://api.3dbag.nl/wms",
 
-      "OGCAPI" : "https://api.3dbag.nl/",
+      "OGCAPI" : "https://api.3dbag.nl/features",
 
       "Cesium3DTilesets" : {
-        "lod22": "https://latest.3dbag.nl/cesium3dtiles/lod22/tileset.json",
-        "lod13": "https://latest.3dbag.nl/cesium3dtiles/lod13/tileset.json",
-        "lod12": "https://latest.3dbag.nl/cesium3dtiles/lod12/tileset.json"
+        "lod22": "https://data.3dbag.nl/v20261215/cesium3dtiles/lod22/tileset.json",
+        "lod13": "https://data.3dbag.nl/v20261215/cesium3dtiles/lod13/tileset.json",
+        "lod12": "https://data.3dbag.nl/v20261215/cesium3dtiles/lod12/tileset.json"
       },
 
       "metadata": "https://data.3dbag.nl/v20261215/metadata.json"
