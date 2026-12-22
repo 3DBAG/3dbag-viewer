@@ -378,6 +378,18 @@ describe( 'runtime release selection', () => {
 		expect( manifest.versions[ manifest.latest ].GPKG_DUMP.sha256 ).toBe( 'abc' );
 	} );
 
+	it.each( [[ 'v2026.12.15', 'v20261215' ], [ 'v20261215', 'v20261215' ], [ 'candidate', 'latest' ]] )(
+		'uses the API origin for the current services of %s', ( edition, prefix ) => {
+
+			const apiUrl = 'https://api-staging.example:8445';
+			const state = createAppState( defaultManifest, { apiUrl, dataUrl: 'https://data-staging.example:8445', edition } );
+			expect( state.versionData.WFS ).toBe( apiUrl + '/' + prefix + '/wfs' );
+			expect( state.versionData.WMS ).toBe( apiUrl + '/' + prefix + '/wms' );
+			expect( state.versionData.OGCAPI ).toBe( apiUrl + '/' + prefix + '/features' );
+
+		}
+	);
+
 	it( 'uses latest for current files and keeps the archive public', () => {
 		const state = createAppState( defaultManifest, { latestUrl, edition: 'candidate' } );
 		expect( state.versionData.metadata ).toBe( latestUrl + '/metadata.json' );
