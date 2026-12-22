@@ -257,7 +257,6 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 		} );
 
 		expect( screen.getByRole( 'heading', { name: '3D Features API' } ) ).toBeTruthy();
-		expect( screen.getByText( 'Experimental' ) ).toBeTruthy();
 		expect( screen.getByRole( 'link', { name: 'Open URL in new tab 3D Features API' } ).href ).toBe( 'https://api.3dbag.nl/' );
 		expect( screen.getByText( /for visualisation at different levels of detail/ ) ).toBeTruthy();
 

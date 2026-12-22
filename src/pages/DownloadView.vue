@@ -251,13 +251,7 @@
                     class="download-card"
                   >
                     <div class="download-card-head">
-                      <div class="service-item-head">
-                        <h3>{{ group.label }}</h3>
-                        <span
-                          v-if="group.key === 'OGCAPI'"
-                          class="service-status"
-                        >{{ t( 'download.experimental' ) }}</span>
-                      </div>
+                      <h3>{{ group.label }}</h3>
                       <p class="download-section-desc">
                         {{ t( 'download.services.' + group.key ) }}
                         <a
@@ -1181,21 +1175,6 @@ function getCJLoupeUrl( file ) {
 
 .download-card:last-child {
 	border-bottom: 0;
-}
-
-.service-item-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.4rem;
-}
-
-.service-status {
-	padding: 0.1rem 0.4rem;
-	border: 1px solid var(--ui-border);
-	color: var(--ui-muted-foreground);
-	font-size: 0.7rem;
-	font-weight: 500;
 }
 
 .service-urls {

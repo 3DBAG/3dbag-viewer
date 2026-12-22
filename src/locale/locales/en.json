@@ -106,7 +106,6 @@
     "tilesUnavailable": "Tile downloads are unavailable for this release.",
     "webservicesUnavailable": "Webservices are unavailable for this release.",
     "webservicespar": "Access 3DBAG directly from GIS software, 3D viewers or your own applications without downloading the full dataset.",
-    "experimental": "Experimental",
     "services": {
       "WMS": "View 2D building footprints as a map layer in GIS software.",
       "WFS": "Access 2D building footprints and their attributes as vector features.",

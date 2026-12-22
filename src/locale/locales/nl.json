@@ -114,7 +114,6 @@
     "tilesUnavailable": "Tegeldownloads zijn niet beschikbaar voor deze versie.",
     "webservicesUnavailable": "Webservices zijn niet beschikbaar voor deze versie.",
     "webservicespar": "Gebruik 3DBAG rechtstreeks in GIS-software, 3D-viewers of je eigen toepassingen zonder de volledige dataset te downloaden.",
-    "experimental": "Experimenteel",
     "services": {
       "WMS": "Bekijk de 2D-contouren van gebouwen als kaartlaag in GIS-software.",
       "WFS": "Gebruik de 2D-contouren van gebouwen en hun attributen als vectorgegevens.",
