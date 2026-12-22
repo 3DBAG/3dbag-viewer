@@ -1,4 +1,4 @@
-import { resolveConfiguredUrl, resolveVersionManifest } from '@/config';
+import { isStagingOrigin, resolveConfiguredUrl, resolveVersionManifest } from '@/config';
 
 describe( 'viewer URL configuration', () => {
 	it( 'rewrites application service origins', () => {
@@ -40,4 +40,12 @@ describe( 'viewer URL configuration', () => {
 
 		expect( resolveVersionManifest( manifest ) ).toEqual( manifest );
 	} );
+} );
+
+it( 'shows the preview only on the configured staging origin', () => {
+	const staging = 'https://staging.bag-lab.local:8445';
+	expect( isStagingOrigin( staging, staging ) ).toBe( true );
+	expect( isStagingOrigin( 'https://bag-lab.local:8444', staging ) ).toBe( false );
+	expect( isStagingOrigin( 'https://staging.bag-lab.local:8444', staging ) ).toBe( false );
+	expect( isStagingOrigin( staging, '' ) ).toBe( false );
 } );

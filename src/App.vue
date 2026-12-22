@@ -4,10 +4,20 @@
     :class="{ 'has-page-menu': currentRouteName !== 'Viewer' }"
     :style="appStyle"
   >
-    <header class="site-header">
+    <header
+      ref="serviceNoticeEl"
+      class="site-header"
+    >
+      <details
+        v-if="staging"
+        class="staging-banner"
+        open
+      >
+        <summary>Staging · {{ versionNumber }}</summary>
+        <a :href="appConfig.webUrl">Production</a>
+      </details>
       <div
         v-if="serviceNoticeVisible"
-        ref="serviceNoticeEl"
         class="service-notice"
         role="status"
         aria-live="polite"
@@ -48,7 +58,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
@@ -57,8 +67,10 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppMenu from '@/components/AppMenu.vue';
 import { useAppState } from '@/appState';
 import { resolveLocalizedText } from '@/utils/attributeStyles';
+import { appConfig, isStagingOrigin } from '@/config';
 
-const { serviceNotice } = useAppState();
+const staging = isStagingOrigin( window.location.origin, appConfig.stagingUrl );
+const { serviceNotice, versionNumber } = useAppState();
 const route = useRoute();
 const { t } = useI18n();
 
@@ -100,15 +112,13 @@ function updateServiceNoticeHeight() {
 function dismissServiceNotice() {
 
 	serviceNoticeVisible.value = false;
-	serviceNoticeHeight.value = 0;
-	serviceNoticeObserver?.disconnect();
-	serviceNoticeObserver = null;
+	nextTick( updateServiceNoticeHeight );
 
 }
 
 onMounted( () => {
 
-	if ( ! serviceNoticeVisible.value ) return;
+	if ( ! staging && ! serviceNoticeVisible.value ) return;
 	updateServiceNoticeHeight();
 	window.addEventListener( 'resize', updateServiceNoticeHeight );
 	if ( typeof ResizeObserver !== 'undefined' && serviceNoticeEl.value ) {
@@ -152,6 +162,23 @@ onBeforeUnmount( () => {
 	top: 0;
 	right: 0;
 	left: 0;
+}
+
+.staging-banner {
+	padding: 0.25rem;
+	background: #ffce55;
+	color: #231900;
+	text-align: center;
+	font-size: 0.875rem;
+}
+
+.staging-banner summary {
+	cursor: pointer;
+}
+
+.staging-banner a {
+	color: inherit;
+	text-decoration: underline;
 }
 
 .service-notice {

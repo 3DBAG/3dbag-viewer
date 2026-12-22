@@ -15,7 +15,14 @@ function envUrl( name, fallback ) {
 
 }
 
+export function isStagingOrigin( origin, stagingUrl ) {
+
+	return Boolean( stagingUrl ) && origin === stagingUrl;
+
+}
+
 export const appConfig = {
+	stagingUrl: envUrl( 'VUE_APP_STAGING_URL', '' ),
 	webUrl: envUrl( 'VUE_APP_WEB_URL', 'https://3dbag.nl' ),
 	docsUrl: envUrl( 'VUE_APP_DOCS_URL', 'https://docs.3dbag.nl' ),
 	apiUrl: envUrl( 'VUE_APP_API_URL', 'https://api.3dbag.nl' ),
