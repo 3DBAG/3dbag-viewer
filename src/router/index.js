@@ -1,7 +1,5 @@
 import { createRouter, createWebHistory, RouterView } from 'vue-router';
 import Viewer from '@/pages/Viewer.vue';
-import Documentation from '@/pages/Documentation.vue';
-import DashboardView from '@/pages/DashboardView.vue';
 import defaultI18n, { resolvePreferredLocale } from '@/locale/i18n';
 
 export function createAppRouter( { history = createWebHistory(), i18n = defaultI18n } = {} ) {
@@ -42,12 +40,12 @@ export function createAppRouter( { history = createWebHistory(), i18n = defaultI
 				{
 					path: 'dashboard',
 					name: 'Dashboard',
-					component: DashboardView
+					component: () => import( '@/pages/DashboardView.vue' )
 				},
 				{
 					path: 'docs',
 					name: 'Docs',
-					component: Documentation
+					component: () => import( '@/pages/Documentation.vue' )
 				}
 			],
 		},

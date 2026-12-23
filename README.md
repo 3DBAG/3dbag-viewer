@@ -35,6 +35,15 @@ npm run serve
 npm run build
 ```
 
+### Startup
+
+Hosted builds use `VUE_APP_RUNTIME_CONFIG=true npm run build`. The HTML starts
+one same-origin request for `/viewer-config.json` while the browser downloads
+the app module and styles. The module runs only after configuration validation.
+Keep the app imports in `src/mount.js` because modules read the URLs as they
+initialize. Without the flag the viewer uses its build-time defaults and
+does not request the JSON file.
+
 ### Environment-specific URLs
 
 The viewer resolves the URLs in `src/assets/manifest.json` at build time.

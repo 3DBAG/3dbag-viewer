@@ -507,7 +507,7 @@ describe( 'AppMenu', () => {
 		await user.keyboard( '{Escape}' );
 		await waitFor( () => expect( document.activeElement ).toBe( trigger ) );
 
-		await user.keyboard( '{ArrowDown}{End}{ArrowUp}{ArrowUp}{ArrowUp}{Enter}' );
+		await user.keyboard( '{ArrowDown}{End}{ArrowUp>4/}{Enter}' );
 		const dialog = within( await screen.findByRole( 'dialog', { name: 'About 3DBAG' } ) );
 		expect( dialog.getByRole( 'link', { name: 'CC BY 4.0' } ).closest( 'p' ).previousElementSibling ).toBeNull();
 		const credits = dialog.getByRole( 'link', { name: 'tudelft3d' } ).closest( 'p' );
