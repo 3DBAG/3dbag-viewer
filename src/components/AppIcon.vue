@@ -10,6 +10,7 @@
 <script setup>
 import { computed } from 'vue';
 import {
+	Activity,
 	AlertCircle,
 	AlertTriangle,
 	Archive,
@@ -81,6 +82,7 @@ const SlopeIcon = createLucideIcon( 'slope', [
 ] );
 
 const ICONS = {
+	'activity': Activity,
 	'alert': AlertTriangle,
 	'alert-circle-outline': AlertCircle,
 	'archive': Archive,

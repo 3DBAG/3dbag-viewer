@@ -89,37 +89,22 @@
             <span>{{ t( 'nav.about' ) }}</span>
           </button>
         </li>
-        <li class="app-menu-initiatives">
+        <li
+          v-for="(link, index) in externalLinks"
+          :key="link.label"
+          :class="{ 'app-menu-initiatives': index === 0 }"
+        >
           <a
-            :href="appConfig.labsUrl"
+            :href="link.url"
             target="_blank"
             rel="noopener noreferrer"
             class="toolbar-menu-item"
           >
             <AppIcon
-              name="flask"
+              :name="link.icon"
               :size="15"
             />
-            <span>{{ t( 'nav.labs' ) }}</span>
-            <AppIcon
-              class="app-menu-link-external"
-              name="open-in-new"
-              :size="13"
-            />
-          </a>
-        </li>
-        <li>
-          <a
-            :href="appConfig.innovationUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="toolbar-menu-item"
-          >
-            <AppIcon
-              name="lightbulb"
-              :size="15"
-            />
-            <span>{{ t( 'nav.innovation' ) }}</span>
+            <span>{{ t( link.label ) }}</span>
             <AppIcon
               class="app-menu-link-external"
               name="open-in-new"
@@ -307,6 +292,12 @@ import AppIcon from '@/components/AppIcon.vue';
 import ToolbarMenu from '@/components/ToolbarMenu.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
+
+const externalLinks = [
+	{ label: 'nav.status', icon: 'activity', url: appConfig.statusUrl },
+	{ label: 'nav.labs', icon: 'flask', url: appConfig.labsUrl },
+	{ label: 'nav.innovation', icon: 'lightbulb', url: appConfig.innovationUrl }
+];
 
 const funderUrls = {
 	ERC: 'https://erc.europa.eu/',

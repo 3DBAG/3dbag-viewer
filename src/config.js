@@ -31,6 +31,7 @@ export const appConfig = {
 	terrainTileJsonUrl: envUrl( 'VUE_APP_TERRAIN_TILEJSON_URL', 'https://roofer-online.nl/mapterhorn-fork/tilejson.json' ),
 	terrainEncoding: env[ 'VUE_APP_TERRAIN_ENCODING' ] || 'terrarium',
 	dashboardUrl: envUrl( 'VUE_APP_DASHBOARD_URL', 'https://dashboard.3dbag.nl' ),
+	statusUrl: envUrl( 'VUE_APP_STATUS_URL', 'https://status.3dbag.nl' ),
 	labsUrl: envUrl( 'VUE_APP_LABS_URL', 'https://labs.3dbag.nl' ),
 	innovationUrl: envUrl( 'VUE_APP_INNOVATION_URL', 'https://innovation.3dbag.nl' ),
 	feedbackUrlEn: env[ 'VUE_APP_FEEDBACK_URL_EN' ] || 'https://forms.gle/NZg83heXM75pAmfVA',
