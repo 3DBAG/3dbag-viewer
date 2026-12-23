@@ -10,7 +10,10 @@
       "en": "3DBAG version 2026.12.15 is now available.",
       "nl": "3DBAG-versie 2026.12.15 is nu beschikbaar."
     },
-    "releaseNotesUrl": "https://docs.3dbag.nl/en/overview/release_notes/#20261215"
+    "releaseNotesUrl": {
+      "en": "https://docs.3dbag.nl/en/overview/release_notes/#20261215",
+      "nl": "https://docs.3dbag.nl/nl/overview/release_notes/#20261215"
+    }
   },
   "locations": {
         "delft": {

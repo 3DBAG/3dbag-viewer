@@ -19,21 +19,21 @@
       <div
         v-if="serviceNoticeVisible"
         class="service-notice"
-        :class="{ 'is-release': serviceNotice.releaseNotesUrl }"
+        :class="{ 'is-release': serviceNoticeReleaseNotesUrl }"
         role="status"
         aria-live="polite"
       >
         <AppIcon
           class="service-notice-icon"
-          :name="serviceNotice.releaseNotesUrl ? 'tree-pine' : 'alert'"
+          :name="serviceNoticeReleaseNotesUrl ? 'tree-pine' : 'alert'"
           :size="15"
         />
         <span class="sr-only">{{ serviceNoticeTitle }}:</span>
         <span>
           {{ serviceNoticeBody }}
           <a
-            v-if="serviceNotice.releaseNotesUrl"
-            :href="serviceNotice.releaseNotesUrl"
+            v-if="serviceNoticeReleaseNotesUrl"
+            :href="serviceNoticeReleaseNotesUrl"
             target="_blank"
             rel="noopener noreferrer"
           >{{ t( 'nav.releaseNotes' ) }}</a>
@@ -99,14 +99,16 @@ const serviceNoticeTitle = computed( () => resolveLocalizedText(
 	t( 'serviceNotice.title' )
 ) );
 
-const serviceNoticeBody = computed( () => {
+const resolveNoticeText = value => {
 
-	const body = serviceNotice?.body;
-	if ( ! body ) return '';
-	const fallback = typeof body === 'string' ? body : Object.values( body )[ 0 ];
-	return resolveLocalizedText( body, currentLocale.value, fallback );
+	if ( ! value ) return '';
+	const fallback = typeof value === 'string' ? value : Object.values( value )[ 0 ];
+	return resolveLocalizedText( value, currentLocale.value, fallback );
 
-} );
+};
+
+const serviceNoticeBody = computed( () => resolveNoticeText( serviceNotice?.body ) );
+const serviceNoticeReleaseNotesUrl = computed( () => resolveNoticeText( serviceNotice?.releaseNotesUrl ) );
 
 const appStyle = computed( () => ( {
 	'--service-notice-height': `${ serviceNoticeHeight.value }px`

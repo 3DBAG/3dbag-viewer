@@ -54,11 +54,19 @@ describe( 'manifest configuration', () => {
 		expect( getServiceNotice( {
 			serviceNotice: {
 				title: { en: ' Maintenance ', nl: ' Onderhoud ' },
-				body: { en: ' Back soon ', nl: ' Zo terug ' }
+				body: { en: ' Back soon ', nl: ' Zo terug ' },
+				releaseNotesUrl: {
+					en: ' https://docs.3dbag.nl/en/overview/release_notes/#20261215 ',
+					nl: ' https://docs.3dbag.nl/nl/overview/release_notes/#20261215 '
+				}
 			}
 		} ) ).toEqual( {
 			title: { en: 'Maintenance', nl: 'Onderhoud' },
-			body: { en: 'Back soon', nl: 'Zo terug' }
+			body: { en: 'Back soon', nl: 'Zo terug' },
+			releaseNotesUrl: {
+				en: 'https://docs.3dbag.nl/en/overview/release_notes/#20261215',
+				nl: 'https://docs.3dbag.nl/nl/overview/release_notes/#20261215'
+			}
 		} );
 		expect( getServiceNotice( { serviceNotice: { body: 'Maintenance in progress' } } ) ).toEqual( {
 			title: null,

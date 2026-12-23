@@ -66,9 +66,10 @@ export function getServiceNotice( manifest = {} ) {
 	const configured = asRecord( asRecord( manifest ).serviceNotice );
 	const body = normalizeLocalizedText( configured.body );
 	if ( ! body ) return null;
+	const releaseNotesUrl = normalizeLocalizedText( configured.releaseNotesUrl );
 	return {
 		title: normalizeLocalizedText( configured.title ),
-		releaseNotesUrl: configured.releaseNotesUrl,
+		...( releaseNotesUrl && { releaseNotesUrl } ),
 		body
 	};
 
