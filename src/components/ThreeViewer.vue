@@ -34,6 +34,10 @@ import { TileBuildingHighlight } from '@/map/TileBuildingHighlight';
 import { TileIndexDebugControl } from '@/map/TileIndexDebugControl';
 import { DEFAULT_TILE_INDEX_COLORS, TILE_INDEX_OCCLUDED_LAYER_ID } from '@/map/TileIndexOccludedLayer';
 import { TILE_INDEX_SELECTED_FILL_LAYER_ID, TileIndexOverlay } from '@/map/TileIndexOverlay';
+import {
+	captureSelectedFeature,
+	tryRestoreCachedSelection
+} from '@/utils/buildingSelection';
 import { DEFAULT_BASEMAP } from '@/utils/manifest';
 import { lngLatCameraToRd, rdCameraToLngLat } from '@/utils/globeCoordinates';
 import { normalizePandId } from '@/utils/pdokSearch';
@@ -333,7 +337,17 @@ let viewer = null;
 let tileIndexOverlay = null;
 let tileIndexDebugControl = null;
 let ignoreRouteCameraUpdate = false;
+let cachedSelection = null;
 let restoringBuilding = null;
+let restoreGeneration = 0;
+
+function cancelPendingRestore( clearCache = true ) {
+
+	restoreGeneration ++;
+	restoringBuilding = null;
+	if ( clearCache ) cachedSelection = null;
+
+}
 
 const viewerAttribution = computed( () => {
 
@@ -348,6 +362,12 @@ function setTileIndexMode( enabled ) {
 	if ( ! tileIndexOverlay || ! viewer ) return;
 	tileIndexOverlay.setTileIndexVisibility( enabled, props.tileIndexUrl );
 	const tiles = tileIndexOverlay.showTileIndex;
+	if ( tiles ) {
+
+		cancelPendingRestore( false );
+		if ( viewer.selectedObject ) cachedSelection = captureSelectedFeature( viewer );
+
+	}
 	if ( tiles && props.tileIndexEnabled && props.selectedTileId ) {
 
 		tileIndexOverlay.setSelectedTile( props.selectedTileId.replaceAll( '-', '/' ) );
@@ -399,6 +419,7 @@ watch( () => props.selectedTileId, id => {
 
 watch( () => props.tilesUrl, value => {
 
+	cancelPendingRestore();
 	viewer?.setTilesUrl( value );
 
 } );
@@ -509,6 +530,7 @@ onMounted( () => {
 			return;
 
 		}
+		if ( ! restoringBuilding || value ) cancelPendingRestore();
 		emit( 'object-picked', fromSearch ? { ...value, source: 'search' } : value );
 
 	} );
@@ -528,6 +550,7 @@ onMounted( () => {
 
 onBeforeUnmount( () => {
 
+	cancelPendingRestore();
 	searchOutline.value?.clear();
 	if ( tileIndexDebugControl ) tileIndexDebugControl.destroy();
 	if ( tileIndexOverlay ) tileIndexOverlay.destroy();
@@ -595,7 +618,23 @@ function selectBuildingById( pandId ) {
 async function restoreBuildingSelection( building ) {
 
 	const pandId = normalizePandId( building.attributes.identificatie );
-	if ( ! pandId ) return;
+	if ( ! pandId || ! viewer ) return;
+	const cached = cachedSelection;
+	cachedSelection = null;
+	if ( tryRestoreCachedSelection( viewer, cached ) ) {
+
+		emit( 'object-picked', {
+			...building,
+			featureId: cached.featureId,
+			batchID: cached.featureId
+		} );
+		return;
+
+	}
+
+	const restoreToken = ++ restoreGeneration;
+	await new Promise( resolve => window.requestAnimationFrame( () => setTimeout( resolve, 0 ) ) );
+	if ( restoreToken !== restoreGeneration || ! viewer || tileIndexOverlay?.showTileIndex ) return;
 	restoringBuilding = building;
 	await selectBuildingById( pandId );
 	if ( restoringBuilding === building ) restoringBuilding = null;
@@ -604,6 +643,7 @@ async function restoreBuildingSelection( building ) {
 
 function clearSelection() {
 
+	cancelPendingRestore();
 	if ( ! viewer ) return;
 	viewer.clearSelection();
 	viewer.requestRender();
@@ -613,6 +653,7 @@ function clearSelection() {
 
 function cancelBuildingSelection() {
 
+	cancelPendingRestore();
 	viewer?.cancelFeatureSelection();
 	searchOutline.value?.clear();
 
