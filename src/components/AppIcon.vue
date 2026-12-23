@@ -49,6 +49,7 @@ import {
 	Search,
 	SlidersHorizontal,
 	Table2,
+	TreePine,
 	X
 } from '@lucide/vue';
 
@@ -125,6 +126,7 @@ const ICONS = {
 	'scan': Scan,
 	'slope': SlopeIcon,
 	'table': Table2,
+	'tree-pine': TreePine,
 	'translate': Languages,
 	'view-dashboard-outline': LayoutDashboard,
 	'web': GlobeCode

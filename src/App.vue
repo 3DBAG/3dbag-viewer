@@ -19,16 +19,25 @@
       <div
         v-if="serviceNoticeVisible"
         class="service-notice"
+        :class="{ 'is-release': serviceNotice.releaseNotesUrl }"
         role="status"
         aria-live="polite"
       >
         <AppIcon
           class="service-notice-icon"
-          name="alert"
+          :name="serviceNotice.releaseNotesUrl ? 'tree-pine' : 'alert'"
           :size="15"
         />
         <span class="sr-only">{{ serviceNoticeTitle }}:</span>
-        <span>{{ serviceNoticeBody }}</span>
+        <span>
+          {{ serviceNoticeBody }}
+          <a
+            v-if="serviceNotice.releaseNotesUrl"
+            :href="serviceNotice.releaseNotesUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >{{ t( 'nav.releaseNotes' ) }}</a>
+        </span>
         <Button
           class="service-notice-close"
           :aria-label="t( 'serviceNotice.dismiss' )"
@@ -176,7 +185,8 @@ onBeforeUnmount( () => {
 	cursor: pointer;
 }
 
-.staging-banner a {
+.staging-banner a,
+.service-notice a {
 	color: inherit;
 	text-decoration: underline;
 }
@@ -195,6 +205,10 @@ onBeforeUnmount( () => {
 	text-align: center;
 	background: var(--ui-destructive);
 	border-bottom: 1px solid rgb(0 0 0 / 0.15);
+}
+
+.service-notice.is-release {
+	background: var(--accent);
 }
 
 .service-notice-icon {

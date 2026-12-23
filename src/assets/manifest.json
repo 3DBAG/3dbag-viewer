@@ -5,6 +5,13 @@
     "feedback": true
   },
   "latest": "v2026.12.15",
+  "serviceNotice": {
+    "body": {
+      "en": "3DBAG version 2026.12.15 is now available.",
+      "nl": "3DBAG-versie 2026.12.15 is nu beschikbaar."
+    },
+    "releaseNotesUrl": "https://docs.3dbag.nl/en/overview/release_notes/#20261215"
+  },
   "locations": {
         "delft": {
           "name": "Faculteit Bouwkunde en Gebouwde Omgeving, TU Delft",

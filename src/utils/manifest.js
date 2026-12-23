@@ -68,6 +68,7 @@ export function getServiceNotice( manifest = {} ) {
 	if ( ! body ) return null;
 	return {
 		title: normalizeLocalizedText( configured.title ),
+		releaseNotesUrl: configured.releaseNotesUrl,
 		body
 	};
 
