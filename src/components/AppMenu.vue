@@ -28,20 +28,6 @@
             <span>{{ t( 'nav.3dmap' ) }}</span>
           </RouterLink>
         </li>
-        <li v-if="menu.dashboard">
-          <RouterLink
-            :to="{ name: 'Dashboard', params: { locale: currentLocale } }"
-            class="toolbar-menu-item"
-            :class="{ 'is-active': currentRouteName === 'Dashboard' }"
-            @click="open = false"
-          >
-            <AppIcon
-              name="view-dashboard-outline"
-              :size="15"
-            />
-            <span>{{ t( 'nav.dashboard' ) }}</span>
-          </RouterLink>
-        </li>
         <li v-if="menu.documentation">
           <a
             :href="appConfig.docsUrl + '/' + currentLocale"
@@ -75,6 +61,20 @@
               :size="13"
             />
           </a>
+        </li>
+        <li v-if="menu.dashboard">
+          <RouterLink
+            :to="{ name: 'Dashboard', params: { locale: currentLocale } }"
+            class="toolbar-menu-item"
+            :class="{ 'is-active': currentRouteName === 'Dashboard' }"
+            @click="open = false"
+          >
+            <AppIcon
+              name="view-dashboard-outline"
+              :size="15"
+            />
+            <span>{{ t( 'nav.dashboard' ) }}</span>
+          </RouterLink>
         </li>
         <li>
           <button

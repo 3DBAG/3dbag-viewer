@@ -484,25 +484,28 @@ describe( 'AppMenu', () => {
 		trigger.focus();
 		await user.keyboard( '{ArrowDown}' );
 
-		const dashboard = await screen.findByRole( 'link', { name: 'Dashboard' } );
+		const docs = await screen.findByRole( 'link', { name: 'Documentation' } );
 		const notes = screen.getByRole( 'link', { name: 'Dataset v2025.09.03 What’s new?' } );
 		expect( notes.href ).toBe( appConfig.docsUrl + '/en/overview/release_notes/#20250903' );
-		await waitFor( () => expect( document.activeElement ).toBe( dashboard ) );
+		await waitFor( () => expect( document.activeElement ).toBe( docs ) );
 
 		await user.keyboard( '{ArrowDown}' );
-		expect( document.activeElement ).toBe( screen.getByRole( 'link', { name: 'Documentation' } ) );
+		expect( document.activeElement ).toBe( screen.getByRole( 'link', { name: 'Give feedback' } ) );
+
+		await user.keyboard( '{ArrowDown}' );
+		expect( document.activeElement ).toBe( screen.getByRole( 'link', { name: 'Dashboard' } ) );
 
 		await user.keyboard( '{End}' );
 		expect( document.activeElement ).toBe( notes );
 
 		await user.keyboard( '{ArrowDown}' );
-		expect( document.activeElement ).toBe( dashboard );
+		expect( document.activeElement ).toBe( docs );
 
 		await user.keyboard( '{ArrowUp}' );
 		expect( document.activeElement ).toBe( notes );
 
 		await user.keyboard( '{Home}' );
-		expect( document.activeElement ).toBe( dashboard );
+		expect( document.activeElement ).toBe( docs );
 
 		await user.keyboard( '{Escape}' );
 		await waitFor( () => expect( document.activeElement ).toBe( trigger ) );
