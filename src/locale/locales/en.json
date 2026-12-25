@@ -121,6 +121,7 @@
     "metadatadesc": "3DBAG source, processing, version and licence information in JSON format.",
     "nonreconstructeddesc": "This file contains the pand IDs of the buildings that were not reconstructed in 3DBAG.",
     "gpgkdumppar": "The complete 3DBAG dataset for the Netherlands as a Seek-Optimized ZIP. You can open the file without extracting it first.",
+    "loadingTileIndex": "Loading the tile index…",
     "selectedtilefalse": "Select a tile on the 3D map to see its downloads.",
     "zoomOutTipLabel": "Tip",
     "zoomOutTip": "{action} to see a whole tile.",

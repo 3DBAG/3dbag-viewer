@@ -314,7 +314,9 @@ it( 'zooms out to fit the tile under the viewport center even when a nearby tile
 	];
 
 	overlay.setTileIndexVisibility( true, 'https://example.test/tiles.fgb' );
-	await vi.waitFor( () => expect( onViewActionsChange ).toHaveBeenLastCalledWith( { canZoomOut: true } ) );
+	expect( onViewActionsChange ).toHaveBeenLastCalledWith( { tileIndexLoading: true } );
+	await vi.waitFor( () => expect( onViewActionsChange ).toHaveBeenLastCalledWith( { tileIndexLoading: false } ) );
+	expect( onViewActionsChange ).toHaveBeenCalledWith( { canZoomOut: true } );
 	expect( map.unproject ).toHaveBeenCalledWith( [ 640, 410 ] );
 	expect( map.easeTo ).not.toHaveBeenCalled();
 

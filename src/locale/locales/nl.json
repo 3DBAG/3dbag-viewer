@@ -129,6 +129,7 @@
     "metadatadesc": "Informatie over de herkomst, verwerking, versie en licentie van de 3DBAG-dataset in JSON-formaat.",
     "nonreconstructeddesc": "Dit bestand bevat de pand-ID's van de gebouwen die niet zijn gereconstrueerd in 3DBAG.",
     "gpgkdumppar": "De volledige 3DBAG-dataset voor Nederland als Seek-Optimized ZIP. Je kunt het bestand openen zonder het eerst uit te pakken.",
+    "loadingTileIndex": "De tegelindex wordt geladen…",
     "selectedtilefalse": "Selecteer een tegel op de 3D-kaart om de downloads te zien.",
     "zoomOutTipLabel": "Tip",
     "zoomOutTip": "{action} om een hele tegel te zien.",

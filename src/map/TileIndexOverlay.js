@@ -373,6 +373,7 @@ export class TileIndexOverlay {
 
 		}
 		this.tileIndexUrl = url;
+		this.onViewActionsChange( { tileIndexLoading: this.showTileIndex && ! this.tileIndexQueryRect } );
 		this.updateTileIndexOverlay();
 
 	}
@@ -524,6 +525,7 @@ export class TileIndexOverlay {
 		const source = this.map.getSource( TILE_INDEX_SOURCE_ID );
 		if ( ! this.showTileIndex || ! source ) return;
 		const requestId = ++ this.tileIndexRequestId;
+		const cached = this.tileIndexQueryRect;
 		try {
 
 			this.updateViewActions();
@@ -541,7 +543,6 @@ export class TileIndexOverlay {
 				maxX: Math.max( ...xs ), maxY: Math.max( ...ys )
 			};
 			if ( Object.values( viewport ).some( value => ! Number.isFinite( value ) ) ) return;
-			const cached = this.tileIndexQueryRect;
 			if ( cached && viewport.minX >= cached.minX && viewport.minY >= cached.minY &&
 				viewport.maxX <= cached.maxX && viewport.maxY <= cached.maxY ) return;
 			const paddingX = Math.max( 250, ( viewport.maxX - viewport.minX ) / 2 );
@@ -570,6 +571,10 @@ export class TileIndexOverlay {
 		} catch ( error ) {
 
 			if ( requestId === this.tileIndexRequestId ) console.warn( 'Failed to load the FlatGeoBuf tile index.', error );
+
+		} finally {
+
+			if ( ! cached && requestId === this.tileIndexRequestId ) this.onViewActionsChange( { tileIndexLoading: false } );
 
 		}
 

@@ -80,12 +80,16 @@
                 v-if="canPickTile && !tileFiles.length"
                 class="download-prompt"
               >
-                <p class="download-prompt-main">
+                <p
+                  class="download-prompt-main"
+                  role="status"
+                >
                   <AppIcon
-                    name="cursor-default-click-outline"
+                    :name="tileIndexLoading ? 'loader' : 'cursor-default-click-outline'"
+                    :class="{ 'tile-index-loading': tileIndexLoading }"
                     :size="15"
                   />
-                  <span>{{ t( 'download.selectedtilefalse' ) }}</span>
+                  <span>{{ t( tileIndexLoading ? 'download.loadingTileIndex' : 'download.selectedtilefalse' ) }}</span>
                 </p>
                 <p
                   v-if="canZoomOut"
@@ -563,6 +567,7 @@ const props = defineProps( {
 	selectedTile: { type: String, default: null },
 	tileAttributes: { type: Object, default: null },
 	canPickTile: Boolean,
+	tileIndexLoading: Boolean,
 	canZoomOut: Boolean,
 	focusTile: { type: Function, required: true }
 } );
@@ -967,6 +972,14 @@ function getCJLoupeUrl( file ) {
 	justify-content: center;
 	gap: 0.4rem;
 	margin: 0;
+}
+
+.tile-index-loading {
+	animation: tile-index-spin 0.8s linear infinite;
+}
+
+@keyframes tile-index-spin {
+	to { transform: rotate(360deg); }
 }
 
 .download-prompt-tip {

@@ -95,7 +95,7 @@
       :documentation-enabled="menu.documentation"
       @object-picked="objectPicked"
       @tile-picked="tilePicked"
-      @tile-view-actions="tileViewActions = $event"
+      @tile-view-actions="Object.assign( tileViewActions, $event )"
       @marker-cleared="clearSearchPlace"
       @cam-rotation-z="camRotationZ = $event"
       @cam-pitch="camPitch = $event"
@@ -141,7 +141,7 @@
       :selected-tile="selectedDownloadTile"
       :tile-attributes="pickedTile && pickedTile.tileID === selectedDownloadTile ? pickedTile.attributes : null"
       :can-pick-tile="tileDownloadPicking"
-      :can-zoom-out="tileViewActions.canZoomOut"
+      v-bind="tileViewActions"
       :focus-tile="dialogHeight => threeviewer?.focusSelectedTile( dialogHeight )"
       @tab-change="updateDownloadQuery( $event, selectedDownloadTile )"
       @zoom-out="threeviewer?.zoomOutToWholeTile()"
@@ -231,7 +231,7 @@ try {
 
 } catch {}
 const pickedTile = ref( null );
-const tileViewActions = ref( { canZoomOut: false } );
+const tileViewActions = ref( {} );
 const buildingSearchStatus = ref( '' );
 const searchPlaceLabel = ref( '' );
 const selectedColormap = ref( colormapConfig ? colormapConfig.default : null );
