@@ -142,7 +142,7 @@
                   <ul class="tile-download-list">
                     <li
                       v-for="file in tileFiles"
-                      :key="file.format"
+                      :key="compactTiles ? selectedTile : file.format"
                       class="tile-download-item"
                     >
                       <DownloadButton
@@ -150,10 +150,10 @@
                         :file-name="getUrlFileName( file.url )"
                         :label="file.format"
                         :detail="getFileExtension( file.url )"
-                        stack-actions
+                        :stack-actions="!compactTiles"
                       >
                         <template
-                          v-if="getCJLoupeUrl( file ) || menu.documentation"
+                          v-if="showFormatPicker || getCJLoupeUrl( file ) || ( !compactTiles && menu.documentation )"
                           #actions
                         >
                           <a
@@ -169,13 +169,16 @@
                               :size="menu.documentation ? 12 : 14"
                             />
                           </a>
+                          <DropDownSelector
+                            v-if="showFormatPicker"
+                            v-model="selectedFormat"
+                            :options="formatOptions"
+                            :title="t( 'download.format' )"
+                            dropup
+                          />
                           <a
-                            v-if="menu.documentation"
-                            :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            :title="t( 'download.formatDocs', { format: file.format } )"
-                            :aria-label="t( 'download.formatDocs', { format: file.format } )"
+                            v-if="!compactTiles && menu.documentation"
+                            v-bind="file.docs"
                           >
                             <AppIcon
                               name="book-open-variant"
@@ -184,7 +187,10 @@
                           </a>
                         </template>
                       </DownloadButton>
-                      <div class="tile-copy-actions">
+                      <div
+                        :key="file.url"
+                        class="tile-copy-actions"
+                      >
                         <CopyButton
                           class="copy-pill"
                           :value="file.url"
@@ -193,14 +199,24 @@
                           :aria-label="t( 'download.copyUrl' ) + ' ' + file.format"
                         />
                         <CopyButton
-                          v-if="file.sha256"
+                          v-if="!compactTiles && file.sha256"
                           class="copy-pill"
                           :value="file.sha256"
                           label="SHA-256"
                           :title="file.sha256"
                           :aria-label="t( 'download.copySha' ) + ' ' + file.format"
                         />
-                        <span v-else>SHA-256: {{ t( 'download.sha256inwfs' ) }}</span>
+                        <a
+                          v-if="compactTiles && menu.documentation"
+                          class="copy-pill"
+                          v-bind="file.docs"
+                        >
+                          <AppIcon
+                            name="book-open-variant"
+                            :size="13"
+                          />
+                          Docs
+                        </a>
                       </div>
                     </li>
                   </ul>
@@ -528,7 +544,7 @@ export const DOWNLOAD_TABS = [
 </script>
 
 <script setup>
-import { computed, inject, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@ui-sdk/vue/button';
@@ -549,6 +565,7 @@ import {
 } from '@ui-sdk/vue/tabs';
 import AppIcon from '@/components/AppIcon.vue';
 import CopyButton from '@/components/CopyButton.vue';
+import DropDownSelector from '@/components/DropDownSelector.vue';
 import DownloadButton from '@/components/DownloadButton.vue';
 import { useAppState } from '@/appState';
 import { appConfig } from '@/config';
@@ -661,14 +678,32 @@ const isExpanded = computed( () => activeTab.value !== 'tiles' );
 
 const languageTarget = inject( 'languageTarget' );
 
+const formatOptions = Object.fromEntries( props.tileFormats.map( ( { key } ) => [ key, { name: key } ] ) );
+// Reserve 13rem for the tile summary, padding and borders, then 10rem per format.
+const mobile = window.matchMedia?.( `(width < ${ 13 + 10 * props.tileFormats.length }rem)` );
+const compactTiles = ref( mobile?.matches );
+const updateLayout = event => compactTiles.value = event.matches;
+mobile?.addEventListener( 'change', updateLayout );
+onBeforeUnmount( () => mobile?.removeEventListener( 'change', updateLayout ) );
+const selectedFormat = ref( props.tileFormats[ 0 ]?.key );
+const showFormatPicker = computed( () => compactTiles.value && props.tileFormats.length > 1 );
+
 const tileFiles = computed( () => {
 
 	if ( ! props.tileIndexUrl || ! props.selectedTile ) return [];
 	const [ x, y, z ] = props.selectedTile.split( '-' );
-	return props.tileFormats.map( ( { key, hashProperty } ) => ( {
+	const formats = showFormatPicker.value ? props.tileFormats.filter( format => format.key === selectedFormat.value ) : props.tileFormats;
+	return formats.map( ( { key, hashProperty } ) => ( {
 		format: key,
 		url: versionData[ key ].replaceAll( '{TID_X}', x ).replaceAll( '{TID_Y}', y ).replaceAll( '{TID_Z}', z ),
-		sha256: props.tileAttributes?.[ hashProperty ]
+		sha256: props.tileAttributes?.[ hashProperty ],
+		docs: {
+			href: appConfig.docsUrl + '/' + currentLocale.value + '/delivery/' + key.toLowerCase(),
+			target: '_blank',
+			rel: 'noopener noreferrer',
+			title: t( 'download.formatDocs', { format: key } ),
+			'aria-label': t( 'download.formatDocs', { format: key } )
+		}
 	} ) );
 
 } );
@@ -1071,16 +1106,15 @@ function getCJLoupeUrl( file ) {
 .tile-download-list {
 	display: flex;
 	gap: 0.55rem;
-	margin: -2px 0;
-	padding: 2px 0;
-	overflow-x: auto;
-	overscroll-behavior-x: contain;
+	margin: 0;
+	padding: 0;
 	list-style: none;
 }
 
 .tile-download-item {
 	display: flex;
-	flex: none;
+	flex: 1;
+	min-width: 0;
 	flex-direction: column;
 	align-items: stretch;
 	gap: 0.3rem;
@@ -1088,6 +1122,11 @@ function getCJLoupeUrl( file ) {
 
 .tile-download-item .download-button {
 	height: 2.85rem;
+}
+
+.tile-download-item .download-button-link {
+	min-width: 0;
+	justify-content: center;
 }
 
 .tile-copy-actions {
@@ -1103,6 +1142,30 @@ function getCJLoupeUrl( file ) {
 	justify-content: center;
 	padding: 0 0.3rem;
 	font-size: 0.7rem;
+	text-decoration: none;
+}
+
+@media screen and (max-width: 768px) {
+	.download-panel:has(.tile-download) {
+		padding: 0.5rem;
+	}
+
+	.tile-download {
+		gap: 0.5rem;
+	}
+
+	.tile-summary {
+		align-self: center;
+	}
+
+	.tile-download-controls {
+		padding-left: 0.5rem;
+	}
+
+	.tile-download-item .download-button-link {
+		padding-inline: 0.35rem;
+		gap: 0.3rem;
+	}
 }
 
 .copy-pill.is-copied,

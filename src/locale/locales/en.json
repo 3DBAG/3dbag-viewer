@@ -137,7 +137,6 @@
     "size": "Size",
     "version": "Version",
     "restored": "in PostgreSQL",
-    "sha256inwfs": "See tile index",
     "gpkg_dump_title": "National GPKG",
     "tile_index": "Tile index",
     "archived_title": "Previous releases",

@@ -759,7 +759,7 @@ onBeforeUnmount( () => {
 	}
 }
 
-@media screen and (max-width: 480px) {
+@media screen and (max-width: 512px) {
 	#map-options .download-menu-chevron,
 	#map-options .toolbar-select-chevron {
 		display: none;

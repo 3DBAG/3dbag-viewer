@@ -145,7 +145,6 @@
     "size": "Grootte",
     "version": "Versie",
     "restored": "in PostgreSQL",
-    "sha256inwfs": "Zie tegelindex",
     "gpkg_dump_title": "Landelijke GPKG",
     "tile_index": "Tegelindex",
     "archived_title": "Vorige versies",

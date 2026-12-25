@@ -136,7 +136,7 @@ watch( open, isOpen => {
 	color: #ffffff;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 448px) {
 	.download-menu-label {
 		display: none;
 	}

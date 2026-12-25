@@ -116,6 +116,7 @@ const { t } = useI18n();
 .download-button-actions > :is(a, button) {
 	justify-content: center;
 	width: 2.1rem;
+	min-width: 0;
 	height: auto;
 	padding: 0;
 	border: 0;
@@ -130,7 +131,7 @@ const { t } = useI18n();
 }
 
 .download-button-link:hover,
-.download-button-actions > :hover {
+.download-button-actions > :is(a, button):hover {
 	background: var(--highlight-hover);
 }
 

@@ -292,6 +292,23 @@ describe( 'Viewer UI and ui-sdk agent readiness', () => {
 
 	} );
 
+	it( 'keeps the chosen mobile download format when switching tiles', async ( { onTestFinished } ) => {
+
+		vi.stubGlobal( 'matchMedia', () => ( { matches: true, addEventListener() {}, removeEventListener() {} } ) );
+		onTestFinished( () => vi.unstubAllGlobals() );
+		const user = userEvent.setup();
+		const { router } = await mountViewer( '/en/viewer?download=tiles&tid=10-500-200' );
+		await user.click( screen.getByRole( 'combobox', { name: 'Format' } ) );
+		await user.click( await screen.findByRole( 'option', { name: 'GPKG' } ) );
+		await router.push( '/en/viewer?download=tiles&tid=10-501-201' );
+
+		const link = screen.getByRole( 'link', { name: /^GPKG/ } );
+		expect( link.href ).toContain( '/tiles/10/501/201/tile.gpkg' );
+		await user.click( screen.getByRole( 'button', { name: 'Copy URL GPKG' } ) );
+		expect( await navigator.clipboard.readText() ).toBe( link.href );
+
+	} );
+
 	it( 'supports Zoom to tile and keyboard navigation in the download dialog', async () => {
 
 		const user = userEvent.setup();

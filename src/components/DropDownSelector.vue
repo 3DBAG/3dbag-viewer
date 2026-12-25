@@ -1,17 +1,21 @@
 <template>
-  <div class="toolbar-select">
-    <Select
-      :items="selectItems"
-      :value="modelValue"
-      @value-change="onValueChange"
+  <Select
+    v-model="modelValue"
+    :items="selectItems"
+  >
+    <SelectLabel class="sr-only">
+      {{ title }}
+    </SelectLabel>
+    <SelectTrigger
+      :class="{ 'toolbar-select-trigger': !dropup }"
+      :title="activeOption ? `${ title }: ${ activeOption.name }` : title"
     >
-      <SelectLabel class="sr-only">
-        {{ title }}
-      </SelectLabel>
-      <SelectTrigger
-        class="toolbar-select-trigger"
-        :title="activeOption ? `${ title }: ${ activeOption.name }` : title"
-      >
+      <AppIcon
+        v-if="dropup"
+        name="chevron-up"
+        :size="16"
+      />
+      <template v-else>
         <AppIcon
           v-if="activeOption"
           :name="activeOption.icon"
@@ -23,37 +27,37 @@
           name="chevron-down"
           :size="14"
         />
-      </SelectTrigger>
-      <SelectContent
-        class="toolbar-select-content"
-        side="bottom"
-        align="start"
-        :side-offset="6"
+      </template>
+    </SelectTrigger>
+    <SelectContent
+      class="toolbar-select-content"
+      :side="dropup ? 'top' : 'bottom'"
+      :align="dropup ? 'end' : 'start'"
+      :side-offset="6"
+    >
+      <SelectItem
+        v-for="item in selectItems"
+        :key="item.value"
+        :value="item.value"
+        :label="item.label"
+        class="toolbar-select-item"
       >
-        <SelectItem
-          v-for="item in selectItems"
-          :key="item.value"
-          :value="item.value"
-          :label="item.label"
-          class="toolbar-select-item"
-        >
-          <SelectItemIcon>
-            <AppIcon
-              :name="item.icon"
-              :size="iconSize ?? 14"
-            />
-          </SelectItemIcon>
-          <span class="toolbar-select-item-label">{{ item.label }}</span>
-          <SelectItemIndicator class="toolbar-select-check">
-            <AppIcon
-              name="check"
-              :size="14"
-            />
-          </SelectItemIndicator>
-        </SelectItem>
-      </SelectContent>
-    </Select>
-  </div>
+        <SelectItemIcon v-if="item.icon">
+          <AppIcon
+            :name="item.icon"
+            :size="iconSize ?? 14"
+          />
+        </SelectItemIcon>
+        <span class="toolbar-select-item-label">{{ item.label }}</span>
+        <SelectItemIndicator class="toolbar-select-check">
+          <AppIcon
+            name="check"
+            :size="14"
+          />
+        </SelectItemIndicator>
+      </SelectItem>
+    </SelectContent>
+  </Select>
 </template>
 
 <script setup>
@@ -71,13 +75,13 @@ import {
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps( {
+	dropup: Boolean,
 	iconSize: { type: Number, default: null },
 	title: { type: String, required: true },
-	modelValue: { type: String, required: true },
 	options: { type: Object, required: true }
 } );
 
-const emit = defineEmits( [ 'update:modelValue' ] );
+const modelValue = defineModel( { type: String, required: true } );
 
 const selectItems = computed( () => Object.entries( props.options ).map( ( [ value, info ] ) => ( {
 	value,
@@ -85,25 +89,12 @@ const selectItems = computed( () => Object.entries( props.options ).map( ( [ val
 	icon: info.icon
 } ) ) );
 
-const activeOption = computed( () => props.options[ props.modelValue ] || null );
-
-function onValueChange( nextValue ) {
-
-	if ( nextValue !== null && nextValue !== props.modelValue ) {
-
-		emit( 'update:modelValue', nextValue );
-
-	}
-
-}
+const activeOption = computed( () => props.options[ modelValue.value ] );
 </script>
 
 <style>
-.toolbar-select {
-	flex: none;
-}
-
 .toolbar-select-trigger {
+	flex: none;
 	min-width: 0;
 	gap: 0.25rem;
 	padding-inline: 0.55rem;
