@@ -46,12 +46,28 @@ does not request the JSON file.
 
 ### Environment-specific URLs
 
-The viewer resolves the URLs in `src/assets/manifest.json` at build time.
+Hosted release slots use `VUE_APP_RUNTIME_CONFIG=true npm run build`. The same
+files work on staging and production. Before mounting, the viewer fetches
+`/viewer-config.json` from its own origin without caching or following redirects.
+The edge must return a JSON object with `environment` (`production` or `staging`),
+`edition` and eight HTTPS origins without trailing slashes: `webUrl`,
+`productionWebUrl`, `latestUrl`, `dataUrl`, `apiUrl`, `dashboardUrl`, `docsUrl`
+and `labsUrl`. The viewer stops and offers a retry if configuration is unavailable
+or invalid. Staging shows a preview banner and links to the published viewer.
+
+The manifest's current release must match the served edition for its attribute
+list, colormaps, release type, file size and checksum to apply. The legacy
+edition `v20261215` also matches `v2026.12.15`. Other editions keep the current
+service and download URLs and show the edition supplied by the edge.
+
+Local and feature builds omit the flag and use build-time settings.
 Production URLs are the defaults. To build against a local services stack, copy
 `.env.local.example` to `.env.local` and run `npm run build` or `npm run serve`.
 
 The main service variables are `VUE_APP_WEB_URL`, `VUE_APP_DOCS_URL`,
-`VUE_APP_API_URL`, `VUE_APP_DATA_URL`, and `VUE_APP_DASHBOARD_URL`.
+`VUE_APP_API_URL`, `VUE_APP_DATA_URL`, `VUE_APP_LABS_URL` and `VUE_APP_DASHBOARD_URL`.
+Current files use `VUE_APP_LATEST_URL` if set, otherwise the configured data
+service's `/latest` path or the production latest host when no override is set.
 
 To use the local dashboard with `npm run serve`, start `just run` in the
 `3dbag-dashboard` checkout and add the following to `.env.development.local`

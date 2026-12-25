@@ -1,3 +1,5 @@
+import { createAppState } from '@/appState';
+import underpasses from '@/assets/manifest-underpasses.json';
 import defaultManifest from '@manifest';
 import {
 	getActiveColormap,
@@ -341,5 +343,68 @@ describe( 'manifest configuration', () => {
 		expect( bundled?.type ).toBe( 'Polygon' );
 		expect( bundled.coordinates[ 0 ].length ).toBeGreaterThan( 50 );
 
+	} );
+} );
+
+describe( 'runtime release selection', () => {
+
+	const latestUrl = 'https://latest-staging.example';
+	const manifest = {
+		latest: 'v2026.12.15',
+		versions: {
+			'v2026.12.15': {
+				visible_attributes: [ 'status' ],
+				colormaps: { maps: {} },
+				'release-type': 'beta',
+				GPKG_DUMP: { url: 'https://latest.3dbag.nl/dump.zip', filesize: '29 GB', sha256: 'abc' }
+			}
+		}
+	};
+
+	it.each( [ 'v2026.12.15', 'v20261215' ] )( 'retains details for %s', edition => {
+		const state = createAppState( manifest, { latestUrl, edition } );
+		expect( state.versionNumber ).toBe( edition );
+		expect( state.versionData.visible_attributes ).toEqual( [ 'status' ] );
+		expect( state.versionData.GPKG_DUMP ).toEqual( { url: latestUrl + '/dump.zip', filesize: '29 GB', sha256: 'abc' } );
+	} );
+
+	it( 'omits stale details without changing the configured manifest or current aliases', () => {
+		const edition = 'v2026-12-15';
+		const state = createAppState( manifest, { latestUrl, edition } );
+		expect( state.versionNumber ).toBe( edition );
+		expect( state.versionData ).toEqual( {
+			visible_attributes: [], GPKG_DUMP: { url: latestUrl + '/dump.zip' }
+		} );
+		expect( manifest.versions[ manifest.latest ].GPKG_DUMP.sha256 ).toBe( 'abc' );
+	} );
+
+	it.each( [[ 'v2026.12.15', 'v20261215' ], [ 'v20261215', 'v20261215' ], [ 'candidate', 'latest' ]] )(
+		'uses the API origin for the current services of %s', ( edition, prefix ) => {
+
+			const apiUrl = 'https://api-staging.example:8445';
+			const state = createAppState( defaultManifest, { apiUrl, dataUrl: 'https://data-staging.example:8445', edition } );
+			expect( state.versionData.WFS ).toBe( apiUrl + '/' + prefix + '/wfs' );
+			expect( state.versionData.WMS ).toBe( apiUrl + '/' + prefix + '/wms' );
+			expect( state.versionData.OGCAPI ).toBe( apiUrl + '/' + prefix + '/features' );
+
+		}
+	);
+
+	it( 'uses latest for current files and keeps the archive public', () => {
+		const state = createAppState( defaultManifest, { latestUrl, edition: 'candidate' } );
+		expect( state.versionData.metadata ).toBe( latestUrl + '/metadata.json' );
+		expect( state.versionData.TILE_INDEX ).toBe( latestUrl + '/tile_index.fgb' );
+		for ( const lod of [ 'lod12', 'lod13', 'lod22' ] ) {
+			expect( state.versionData.Cesium3DTilesets[ lod ] ).toBe( latestUrl + '/cesium3dtiles/' + lod + '/tileset.json' );
+		}
+		expect( state.archivedVersions[ 0 ].metadata ).toMatch( /^https:\/\/archive\.3dbag\.nl\// );
+	} );
+
+	it( 'keeps the custom Underpasses manifest on its feature Labs host', () => {
+		const labsUrl = 'https://labs-feature.example';
+		const state = createAppState( underpasses, { labsUrl } );
+		expect( state.versionNumber ).toBe( 'underpasses-25.08.2026' );
+		expect( state.versionData.Cesium3DTilesets.lod22 ).toBe( labsUrl + '/data/underpasses/25.08.2026/3dtiles/tileset.json' );
+		expect( state.versionData.colormaps.default ).toBe( 'underpasses' );
 	} );
 } );

@@ -5,7 +5,7 @@
     :style="appStyle"
   >
     <header
-      ref="serviceNoticeEl"
+      ref="headerEl"
       class="site-header"
     >
       <details
@@ -13,8 +13,8 @@
         class="staging-banner"
         open
       >
-        <summary>Staging · {{ versionNumber }}</summary>
-        <a :href="appConfig.webUrl">Production</a>
+        <summary>{{ t( 'preview.label' ) }} · {{ versionNumber }}</summary>
+        <a :href="appConfig.productionWebUrl || appConfig.webUrl">{{ t( 'preview.published' ) }}</a>
       </details>
       <div
         v-if="serviceNoticeVisible"
@@ -74,19 +74,20 @@ import { Button } from '@ui-sdk/vue/button';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import AppMenu from '@/components/AppMenu.vue';
+import { appConfig, isStagingOrigin } from '@/config';
 import { useAppState } from '@/appState';
 import { resolveLocalizedText } from '@/utils/attributeStyles';
-import { appConfig, isStagingOrigin } from '@/config';
 
-const staging = isStagingOrigin( window.location.origin, appConfig.stagingUrl );
 const { serviceNotice, versionNumber } = useAppState();
 const route = useRoute();
 const { t } = useI18n();
 
+const staging = appConfig.environment ? appConfig.environment === 'staging' :
+	isStagingOrigin( window.location.origin, appConfig.stagingUrl );
 const serviceNoticeVisible = ref( Boolean( serviceNotice ) );
-const serviceNoticeHeight = ref( 0 );
-const serviceNoticeEl = ref( null );
-let serviceNoticeObserver = null;
+const headerHeight = ref( 0 );
+const headerEl = ref( null );
+let headerObserver = null;
 
 const currentLocale = computed( () => String( route.params.locale || 'en' ) );
 const currentRouteName = computed( () => route.name );
@@ -111,31 +112,42 @@ const serviceNoticeBody = computed( () => resolveNoticeText( serviceNotice?.body
 const serviceNoticeReleaseNotesUrl = computed( () => resolveNoticeText( serviceNotice?.releaseNotesUrl ) );
 
 const appStyle = computed( () => ( {
-	'--service-notice-height': `${ serviceNoticeHeight.value }px`
+	'--service-notice-height': `${ headerHeight.value }px`
 } ) );
 
-function updateServiceNoticeHeight() {
+function updateHeaderHeight() {
 
-	if ( serviceNoticeEl.value ) serviceNoticeHeight.value = serviceNoticeEl.value.offsetHeight;
+	if ( headerEl.value ) headerHeight.value = headerEl.value.offsetHeight;
 
 }
 
 function dismissServiceNotice() {
 
 	serviceNoticeVisible.value = false;
-	nextTick( updateServiceNoticeHeight );
+	nextTick( updateHeaderHeight );
 
 }
 
 onMounted( () => {
 
-	if ( ! staging && ! serviceNoticeVisible.value ) return;
-	updateServiceNoticeHeight();
-	window.addEventListener( 'resize', updateServiceNoticeHeight );
-	if ( typeof ResizeObserver !== 'undefined' && serviceNoticeEl.value ) {
+	if ( staging ) {
 
-		serviceNoticeObserver = new ResizeObserver( updateServiceNoticeHeight );
-		serviceNoticeObserver.observe( serviceNoticeEl.value );
+		document.title = '[STAGING] 3DBAG Viewer';
+		for ( const link of document.querySelectorAll( 'link[rel="icon"]' ) ) {
+
+			link.type = 'image/svg+xml';
+			link.href = '/favicon-staging.svg';
+
+		}
+
+	}
+	if ( ! staging && ! serviceNoticeVisible.value ) return;
+	updateHeaderHeight();
+	window.addEventListener( 'resize', updateHeaderHeight );
+	if ( typeof ResizeObserver !== 'undefined' && headerEl.value ) {
+
+		headerObserver = new ResizeObserver( updateHeaderHeight );
+		headerObserver.observe( headerEl.value );
 
 	}
 
@@ -143,8 +155,8 @@ onMounted( () => {
 
 onBeforeUnmount( () => {
 
-	window.removeEventListener( 'resize', updateServiceNoticeHeight );
-	serviceNoticeObserver?.disconnect();
+	window.removeEventListener( 'resize', updateHeaderHeight );
+	headerObserver?.disconnect();
 
 } );
 </script>
@@ -187,8 +199,21 @@ onBeforeUnmount( () => {
 	cursor: pointer;
 }
 
+.preview-notice {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.25rem 1rem;
+	padding: 0.5rem;
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+	background: var(--highlight);
+	color: var(--ui-foreground);
+}
+
 .staging-banner a,
-.service-notice a {
+.service-notice a,
+.preview-notice a {
 	color: inherit;
 	text-decoration: underline;
 }
