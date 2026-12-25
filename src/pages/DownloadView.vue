@@ -142,7 +142,7 @@
                   <ul class="tile-download-list">
                     <li
                       v-for="file in tileFiles"
-                      :key="compactTiles ? selectedTile : file.format"
+                      :key="compactTiles ? selectedTile : file.url"
                       class="tile-download-item"
                     >
                       <DownloadButton
@@ -150,10 +150,11 @@
                         :file-name="getUrlFileName( file.url )"
                         :label="file.format"
                         :detail="getFileExtension( file.url )"
+                        :copy-label="compactTiles ? null : t( 'download.copyUrl' ) + ' ' + file.format"
                         :stack-actions="!compactTiles"
                       >
                         <template
-                          v-if="showFormatPicker || getCJLoupeUrl( file ) || ( !compactTiles && menu.documentation )"
+                          v-if="showFormatPicker || getCJLoupeUrl( file )"
                           #actions
                         >
                           <a
@@ -176,15 +177,6 @@
                             :title="t( 'download.format' )"
                             dropup
                           />
-                          <a
-                            v-if="!compactTiles && menu.documentation"
-                            v-bind="file.docs"
-                          >
-                            <AppIcon
-                              name="book-open-variant"
-                              :size="getCJLoupeUrl( file ) ? 12 : 14"
-                            />
-                          </a>
                         </template>
                       </DownloadButton>
                       <div
@@ -192,12 +184,28 @@
                         class="tile-copy-actions"
                       >
                         <CopyButton
+                          v-if="compactTiles"
                           class="copy-pill"
                           :value="file.url"
                           label="URL"
                           :title="t( 'download.copyUrl' )"
                           :aria-label="t( 'download.copyUrl' ) + ' ' + file.format"
                         />
+                        <a
+                          v-if="menu.documentation"
+                          class="copy-pill"
+                          :href="appConfig.docsUrl + '/' + currentLocale + '/delivery/' + file.format.toLowerCase()"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          :title="t( 'download.formatDocs', { format: file.format } )"
+                          :aria-label="t( 'download.formatDocs', { format: file.format } )"
+                        >
+                          <AppIcon
+                            name="book-open-variant"
+                            :size="13"
+                          />
+                          Docs
+                        </a>
                         <CopyButton
                           v-if="!compactTiles && file.sha256"
                           class="copy-pill"
@@ -206,17 +214,6 @@
                           :title="file.sha256"
                           :aria-label="t( 'download.copySha' ) + ' ' + file.format"
                         />
-                        <a
-                          v-if="compactTiles && menu.documentation"
-                          class="copy-pill"
-                          v-bind="file.docs"
-                        >
-                          <AppIcon
-                            name="book-open-variant"
-                            :size="13"
-                          />
-                          Docs
-                        </a>
                       </div>
                     </li>
                   </ul>
@@ -696,14 +693,7 @@ const tileFiles = computed( () => {
 	return formats.map( ( { key, hashProperty } ) => ( {
 		format: key,
 		url: versionData[ key ].replaceAll( '{TID_X}', x ).replaceAll( '{TID_Y}', y ).replaceAll( '{TID_Z}', z ),
-		sha256: props.tileAttributes?.[ hashProperty ],
-		docs: {
-			href: appConfig.docsUrl + '/' + currentLocale.value + '/delivery/' + key.toLowerCase(),
-			target: '_blank',
-			rel: 'noopener noreferrer',
-			title: t( 'download.formatDocs', { format: key } ),
-			'aria-label': t( 'download.formatDocs', { format: key } )
-		}
+		sha256: props.tileAttributes?.[ hashProperty ]
 	} ) );
 
 } );
