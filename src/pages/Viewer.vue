@@ -744,6 +744,10 @@ onBeforeUnmount( () => {
 }
 
 @media screen and (max-width: 768px) {
+	.viewer-notice:not(:has(~ #building-info)) {
+		bottom: 0.5rem;
+	}
+
 	#building-info {
 		right: 0.5rem;
 		max-width: calc(100vw - 1rem);
@@ -752,6 +756,19 @@ onBeforeUnmount( () => {
 	.attribute-legend {
 		bottom: calc(var(--attribution-clearance, 3rem) + 3.25rem);
 		max-width: calc(100vw - 1rem);
+	}
+}
+
+@media screen and (max-width: 480px) {
+	#map-options .download-menu-chevron,
+	#map-options .toolbar-select-chevron {
+		display: none;
+	}
+}
+
+@media screen and (max-width: 360px) {
+	#map-options .app-menu-brand {
+		display: none;
 	}
 }
 

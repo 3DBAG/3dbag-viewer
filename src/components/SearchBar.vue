@@ -567,10 +567,11 @@ onBeforeUnmount( () => {
 	font-size: 0.75rem;
 }
 
-@media screen and (max-width: 480px) {
+@media screen and (max-width: 768px) {
 	.viewer-search {
-		flex: 1 1 calc(100% - 2.75rem);
-		width: auto;
+		order: 1;
+		flex-basis: 100%;
+		min-width: min(100vw - 1rem, 21rem);
 	}
 }
 </style>
