@@ -35,15 +35,6 @@ npm run serve
 npm run build
 ```
 
-### Startup
-
-Hosted builds use `VUE_APP_RUNTIME_CONFIG=true npm run build`. The HTML starts
-one same-origin request for `/viewer-config.json` while the browser downloads
-the app module and styles. The module runs only after configuration validation.
-Keep the app imports in `src/mount.js` because modules read the URLs as they
-initialize. Without the flag the viewer uses its build-time defaults and
-does not request the JSON file.
-
 ### Environment-specific URLs
 
 The viewer resolves the URLs in `src/assets/manifest.json` at build time.
@@ -51,7 +42,10 @@ Production URLs are the defaults. To build against a local services stack, copy
 `.env.local.example` to `.env.local` and run `npm run build` or `npm run serve`.
 
 The main service variables are `VUE_APP_WEB_URL`, `VUE_APP_DOCS_URL`,
-`VUE_APP_API_URL`, `VUE_APP_DATA_URL`, and `VUE_APP_DASHBOARD_URL`.
+`VUE_APP_API_URL`, `VUE_APP_DATA_URL`, `VUE_APP_LABS_URL`, and `VUE_APP_DASHBOARD_URL`.
+Hosted release slots can also set `VUE_APP_STAGING_URL` along with matching
+`VUE_APP_STAGING_<SITE>_URL` origins so the same build selects staging services
+automatically when opened on the staging origin.
 
 To use the local dashboard with `npm run serve`, start `just run` in the
 `3dbag-dashboard` checkout and add the following to `.env.development.local`
