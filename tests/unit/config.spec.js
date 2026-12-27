@@ -1,4 +1,4 @@
-import { isStagingOrigin, loadRuntimeConfig, validateRuntimeConfig, resolveConfiguredUrl, resolveVersionManifest } from '@/config';
+import { createAppConfig, isStagingOrigin, resolveConfiguredUrl, resolveVersionManifest } from '@/config';
 
 describe( 'viewer URL configuration', () => {
 	it( 'rewrites application service origins', () => {
@@ -40,6 +40,13 @@ describe( 'viewer URL configuration', () => {
 
 		expect( resolveVersionManifest( manifest ) ).toEqual( manifest );
 	} );
+
+	it( 'rewrites only the service origin and preserves the suffix', () => {
+		const config = { apiUrl: 'https://api-staging.example:8445' };
+		const suffix = '/a%2Fb/{TID_X}?url=https://3dbag.nl';
+		expect( resolveConfiguredUrl( 'https://api.3dbag.nl' + suffix, config ) ).toBe( config.apiUrl + suffix );
+		expect( resolveConfiguredUrl( 'https://3dbag.nl.example', config ) ).toBe( 'https://3dbag.nl.example' );
+	} );
 } );
 
 it( 'shows the preview only on the configured staging origin', () => {
@@ -50,51 +57,34 @@ it( 'shows the preview only on the configured staging origin', () => {
 	expect( isStagingOrigin( staging, '' ) ).toBe( false );
 } );
 
-describe( 'hosted viewer configuration', () => {
-
-	const config = {
-		environment: 'staging',
-		edition: 'v2026.12.15-rc_1',
-		webUrl: 'https://staging.bag-lab.local:8445',
-		productionWebUrl: 'https://bag-lab.local:8444',
-		latestUrl: 'https://latest-staging.bag-lab.local:8445',
-		dataUrl: 'https://data-staging.bag-lab.local:8445',
-		apiUrl: 'https://api-staging.bag-lab.local:8445',
-		dashboardUrl: 'https://dashboard-staging.bag-lab.local:8445',
-		docsUrl: 'https://docs-staging.bag-lab.local:8445',
-		labsUrl: 'https://labs-staging.bag-lab.local:8445'
+it( 'selects staging service origins synchronously when served from the staging origin', () => {
+	const slotEnv = {
+		VUE_APP_WEB_URL: 'https://bag-lab.local:8444',
+		VUE_APP_DOCS_URL: 'https://docs.bag-lab.local:8444',
+		VUE_APP_API_URL: 'https://api.bag-lab.local:8444',
+		VUE_APP_DATA_URL: 'https://data.bag-lab.local:8444',
+		VUE_APP_DASHBOARD_URL: 'https://dashboard.bag-lab.local:8444',
+		VUE_APP_LABS_URL: 'https://labs.bag-lab.local:8444',
+		VUE_APP_STAGING_URL: 'https://staging.bag-lab.local:8445',
+		VUE_APP_STAGING_DOCS_URL: 'https://docs-staging.bag-lab.local:8445',
+		VUE_APP_STAGING_API_URL: 'https://api-staging.bag-lab.local:8445',
+		VUE_APP_STAGING_DATA_URL: 'https://data-staging.bag-lab.local:8445',
+		VUE_APP_STAGING_DASHBOARD_URL: 'https://dashboard-staging.bag-lab.local:8445',
+		VUE_APP_STAGING_LABS_URL: 'https://labs-staging.bag-lab.local:8445',
 	};
 
-	afterEach( () => vi.unstubAllGlobals() );
+	const prod = createAppConfig( slotEnv, 'https://bag-lab.local:8444' );
+	expect( prod.webUrl ).toBe( 'https://bag-lab.local:8444' );
+	expect( prod.dataUrl ).toBe( 'https://data.bag-lab.local:8444' );
+	expect( prod.apiUrl ).toBe( 'https://api.bag-lab.local:8444' );
+	expect( prod.latestUrl ).toBe( 'https://data.bag-lab.local:8444/latest' );
 
-	it( 'uses the early response and checks the current origin', async () => {
-		const fetchConfig = vi.fn();
-		vi.stubGlobal( 'fetch', fetchConfig );
-		vi.stubGlobal( '__viewerConfigRequest', Promise.resolve( { ok: true, json: async () => config } ) );
-		await expect( loadRuntimeConfig() ).rejects.toThrow( 'Viewer configuration does not match this site' );
-		expect( fetchConfig ).not.toHaveBeenCalled();
-	} );
-
-	it.each( [ null, { ok: false } ] )( 'reports an unavailable configuration %j', async response => {
-		vi.stubGlobal( '__viewerConfigRequest', Promise.resolve( response ) );
-		await expect( loadRuntimeConfig() ).rejects.toThrow( 'Viewer configuration unavailable' );
-	} );
-
-	it( 'accepts HTTPS origins with ports and preserves the exact edition', () => {
-		expect( validateRuntimeConfig( config, config.webUrl ) ).toEqual( config );
-	} );
-
-	it.each( [
-		{ environment: 'production' }, { edition: 'v1/../v2' }, { extra: 'unexpected' },
-		{ apiUrl: 'http://api.example' }, { docsUrl: 'https://docs.example/path' },
-		{ dataUrl: 'https://data.3dbag.nl:8444' }, { latestUrl: undefined }
-	] )( 'rejects invalid or mixed configuration %j', patch => {
-		expect( () => validateRuntimeConfig( { ...config, ...patch }, config.webUrl ) ).toThrow();
-	} );
-
-	it( 'rewrites only the service origin and preserves the suffix', () => {
-		const suffix = '/a%2Fb/{TID_X}?url=https://3dbag.nl';
-		expect( resolveConfiguredUrl( 'https://api.3dbag.nl' + suffix, config ) ).toBe( config.apiUrl + suffix );
-		expect( resolveConfiguredUrl( 'https://3dbag.nl.example', config ) ).toBe( 'https://3dbag.nl.example' );
-	} );
+	const stage = createAppConfig( slotEnv, 'https://staging.bag-lab.local:8445' );
+	expect( stage.webUrl ).toBe( 'https://bag-lab.local:8444' );
+	expect( stage.docsUrl ).toBe( 'https://docs-staging.bag-lab.local:8445' );
+	expect( stage.apiUrl ).toBe( 'https://api-staging.bag-lab.local:8445' );
+	expect( stage.dataUrl ).toBe( 'https://data-staging.bag-lab.local:8445' );
+	expect( stage.latestUrl ).toBe( 'https://data-staging.bag-lab.local:8445/latest' );
+	expect( stage.dashboardUrl ).toBe( 'https://dashboard-staging.bag-lab.local:8445' );
+	expect( stage.labsUrl ).toBe( 'https://labs-staging.bag-lab.local:8445' );
 } );
