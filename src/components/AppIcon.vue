@@ -1,6 +1,7 @@
 <template>
   <component
     :is="iconComponent"
+    :style="{ width: size + 'px', height: size + 'px' }"
     :size="size"
     :stroke-width="1.75"
     aria-hidden="true"

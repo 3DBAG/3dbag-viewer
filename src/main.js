@@ -1,10 +1,10 @@
 import { createApp } from 'vue';
 import { createAgent, registerTools } from '@ui-sdk/vue/agent';
+import '@/styles/main.css';
 import App from './App.vue';
 import router from './router';
 import i18n from './locale/i18n';
 import { APP_STATE_KEY, createAppState } from './appState';
-import '@/styles/main.css';
 
 const agent = createAgent();
 registerTools( agent, { allow: step => ! step.confirm } );
