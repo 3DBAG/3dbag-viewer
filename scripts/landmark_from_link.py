@@ -6,7 +6,7 @@ link = "https://3dbag.nl/en/viewer?rdx=31667.77192763792&rdy=391499.98936471523&
 name = "Stadhuis, Middelburg"
 city = "middelburg"
 
-res = re.findall("(?<=\=)(.*?)(?=\&)", link)
+res = re.findall(r"(?<=\=)(.*?)(?=\&)", link)
 oz = link.split("=")[-1]
 
 out = { city: { "name": name, "rdx": res[0], "rdy": res[1], "ox": res[2], "oy": res[3], "oz": oz } }
